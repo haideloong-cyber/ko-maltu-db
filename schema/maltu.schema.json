@@ -56,7 +56,13 @@
         "dialect_jeolla",
         "dialect_chungcheong",
         "dialect_gangwon",
-        "dialect_jeju"
+        "dialect_jeju",
+        "historical_king",
+        "historical_scholar",
+        "chuuni_dramatic",
+        "sports_caster",
+        "developer_slang",
+        "office_meme"
       ]
     },
     "persona": { "type": "string" },
