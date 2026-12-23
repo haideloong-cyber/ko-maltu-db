@@ -1,7 +1,7 @@
 # ko-maltu-db (한국어 사람 말투 병렬 데이터셋)
 
 ![Validate Dataset](https://github.com/haideloong-cyber/ko-maltu-db/actions/workflows/validate.yml/badge.svg)
-![version](https://img.shields.io/badge/version-v0.2.0-blue)
+![version](https://img.shields.io/badge/version-v0.3.0-blue)
 ![license](https://img.shields.io/badge/data-CC--BY--4.0-green)
 
 LLM·챗봇·창작 도구가 **번역투 없는 진짜 한국어 일상 말투**를 참고하고 변환할 수 있도록 만든 오픈소스 병렬 데이터셋입니다.
@@ -15,69 +15,73 @@ LLM·챗봇·창작 도구가 **번역투 없는 진짜 한국어 일상 말투*
 - **2단계 분류 체계**: 16개 상위 `domain` enum + 정규화된 `category`(구분자 혼용 제거)
 - **관계/상황 메타데이터**: `화자 관계`, `채널(대면/카톡/이메일)`, `감정`, `페르소나·지역`, `피해야 할 번역투(avoid_examples, 필수)`
 - **Few-shot 도구 내장**: `avoid_examples`를 negative anchor로 포함한 프롬프트 생성기(`scripts/build_fewshot.py`)와 Hugging Face 패키징(`scripts/export_hf.py`)
+- **경량 평가 하네스**: 표준 라이브러리만으로 도는 `scripts/eval_style.py` — `avoid_examples` 회피율·스타일 어미 적합도·`base_text` 복사 회피율을 `--self-test`와 `--predictions`로 채점
 - **클린 라이선스**: 무단 크롤링 원문 대신 직접 작성·합성 후 검수를 거친 문장만 수록
 
-## 데이터 현황 (v0.2.0)
+## 데이터 현황 (v0.3.0)
 
 | 파일 | 상황 (`group_id`) | 레코드 | 말투 |
 | --- | --- | --- | --- |
 | `data/seed/sample_parallel.jsonl` | 5개 (`s0001`~`s0005`) | 40건 | 18종 |
 | `data/seed/everyday_ko_v1.jsonl` | 30개 (`s0006`~`s0035`) | 288건 | 18종 |
 | `data/seed/everyday_ko_v2.jsonl` | 26개 (`s0036`~`s0061`) | 260건 | 18종 |
+| `data/seed/everyday_ko_balance_v3.jsonl` | 43개 (기존 36개 그룹 보충 + 신규 `s0062`~`s0068`) | 120건 | 17종 |
 | `data/personas/characters_and_dialects_v1.jsonl` | 14개 (`p0001`~`p0014`) | 168건 | 12종 (캐릭터·사투리) |
 | `data/personas/archetypes_v1.jsonl` | 14개 (`p0001`~`p0014`) | 84건 | 6종 (콘셉트 캐릭터) |
 | `data/personas/characters_and_dialects_v2.jsonl` | 10개 (`p0015`~`p0024`) | 180건 | 18종 (캐릭터·사투리 12종 + 콘셉트 6종) |
-| **합계** | **85개 상황** | **1,020건** | **36종** |
+| **합계** | **92개 상황** | **1,140건** | **36종** |
 
 ### domain 분포 (`python3 scripts/stats.py` 출력과 동일)
 
 | domain | 설명 | 레코드 | 비율 |
 | --- | --- | ---: | ---: |
-| `daily` | 일상·잡담 | 155 | 15.2% |
-| `request` | 부탁·요청 | 125 | 12.3% |
-| `gratitude` | 감사·칭찬·축하 | 101 | 9.9% |
-| `apology` | 사과·화해 | 84 | 8.2% |
-| `greeting` | 인사·안부 | 74 | 7.3% |
-| `comfort` | 위로·공감 | 65 | 6.4% |
-| `commerce` | 거래·결제 | 56 | 5.5% |
-| `schedule` | 일정·약속 | 54 | 5.3% |
-| `refusal` | 거절·양보 | 52 | 5.1% |
-| `social` | 모임·초대·공지 | 50 | 4.9% |
-| `service` | 서비스 이용 | 50 | 4.9% |
-| `work` | 직장·업무 | 40 | 3.9% |
-| `family_romance` | 가족·연인 | 39 | 3.8% |
-| `opinion` | 의견·피드백 | 29 | 2.8% |
-| `inquiry` | 문의·확인 | 27 | 2.6% |
-| `complaint` | 불만·환불 | 19 | 1.9% |
+| `daily` | 일상·잡담 | 156 | 13.7% |
+| `request` | 부탁·요청 | 131 | 11.5% |
+| `gratitude` | 감사·칭찬·축하 | 108 | 9.5% |
+| `apology` | 사과·화해 | 87 | 7.6% |
+| `service` | 서비스 이용 | 80 | 7.0% |
+| `greeting` | 인사·안부 | 78 | 6.8% |
+| `schedule` | 일정·약속 | 73 | 6.4% |
+| `commerce` | 거래·결제 | 67 | 5.9% |
+| `comfort` | 위로·공감 | 66 | 5.8% |
+| `social` | 모임·초대·공지 | 54 | 4.7% |
+| `refusal` | 거절·양보 | 53 | 4.6% |
+| `work` | 직장·업무 | 47 | 4.1% |
+| `family_romance` | 가족·연인 | 42 | 3.7% |
+| `inquiry` | 문의·확인 | 37 | 3.2% |
+| `opinion` | 의견·피드백 | 32 | 2.8% |
+| `complaint` | 불만·환불 | 29 | 2.5% |
 
 ### 채널·지역 분포
 
 | channel | 레코드 | 비율 | | region | 레코드 | 비율 |
 | --- | ---: | ---: | --- | --- | ---: | ---: |
-| `spoken` | 560 | 54.9% | | (미기재) | 588 | 57.6% |
-| `chat` | 450 | 44.1% | | `standard` | 312 | 30.6% |
-| `email` | 10 | 1.0% | | `gyeongsang` | 24 | 2.4% |
-| | | | | `jeolla` | 24 | 2.4% |
-| | | | | `chungcheong` | 24 | 2.4% |
-| | | | | `gangwon` | 24 | 2.4% |
-| | | | | `jeju` | 24 | 2.4% |
+| `spoken` | 614 | 53.9% | | (미기재) | 708 | 62.1% |
+| `chat` | 516 | 45.3% | | `standard` | 312 | 27.4% |
+| `email` | 10 | 0.9% | | `gyeongsang` | 24 | 2.1% |
+| | | | | `jeolla` | 24 | 2.1% |
+| | | | | `chungcheong` | 24 | 2.1% |
+| | | | | `gangwon` | 24 | 2.1% |
+| | | | | `jeju` | 24 | 2.1% |
 
 ### 스플릿별 (group_id × style) 채움률
 
 | 스플릿 | 상황 | 말투 | 채워진 칸 | 전체 칸 | 채움률 | 레코드 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `seed/` | 61 | 18 | 588 | 1,098 | 53.6% | 588 |
+| `seed/` | 68 | 18 | 708 | 1,224 | 57.8% | 708 |
 | `personas/` | 24 | 18 | 432 | 432 | 100.0% | 432 |
 
 **부족한 스타일 Top 5 (`seed/`, 상황 대비 커버율)**
 
 | style | 커버한 상황 | 커버율 | 레코드 |
 | --- | ---: | ---: | ---: |
-| `customer_support` | 11/61 | 18.0% | 11 |
-| `empathy_care` | 20/61 | 32.8% | 20 |
-| `historical_gentle` | 20/61 | 32.8% | 20 |
-| `senior_blunt` | 22/61 | 36.1% | 22 |
-| `energetic_extrovert` | 25/61 | 41.0% | 25 |
+| `customer_support` | 18/68 | 26.5% | 18 |
+| `witty_deadpan` | 29/68 | 42.6% | 29 |
+| `formal_deferential` | 30/68 | 44.1% | 30 |
+| `historical_gentle` | 30/68 | 44.1% | 30 |
+| `casual_shy` | 35/68 | 51.5% | 35 |
+
+v0.3.0에서 집중 보충한 5종의 변화(상황 수·레코드 수, 보충 전 → 후): `customer_support` 11→18 (18.0%→26.5%), `empathy_care` 20→37 (32.8%→54.4%), `historical_gentle` 20→30 (32.8%→44.1%), `senior_blunt` 22→36 (36.1%→52.9%), `energetic_extrovert` 25→41 (41.0%→60.3%).
 
 `personas/`는 24개 상황 × 18종 말투가 모두 100% 채워져 있습니다. 전체 카테고리·말투별 상세 통계는 `python3 scripts/stats.py`로 확인합니다.
 
@@ -86,6 +90,7 @@ LLM·챗봇·창작 도구가 **번역투 없는 진짜 한국어 일상 말투*
 - `sample_parallel.jsonl`: 기본 예시 5개 상황 × 8개 말투 = 40건
 - `everyday_ko_v1.jsonl`: 일상 30개 상황(`s0006`~`s0035`) × 8~11개 말투 = 288건
 - `everyday_ko_v2.jsonl`: 겹치지 않는 일상 장면 26개(`s0036`~`s0061`) × 10개 말투 = 260건 — 택배 오배송 문의, 병원 예약·증상, 카페 주문 변경, 층간소음·주차 양해, 중고거래 가격 제안·직거래, 회식 장소·메뉴 조율, 연차 신청, 업무 인수인계·마감 연장, 돈 빌리기·더치페이, 선물 추천, 사진 부탁, 소개팅·모임 첫인사, 운동 다짐, 발표 전 긴장, 연인 서운함, 부모님 안부·용돈, 집들이 초대, 여행 일정, A/S 접수, 구독 해지 문의, 단톡방 공지 등
+- `everyday_ko_balance_v3.jsonl`: v0.3.0 밸런스 보충 120건 — 부족 스타일 5종 집중 보강(`empathy_care` +17, `energetic_extrovert` +16, `senior_blunt` +14, `historical_gentle` +10, `customer_support` +7)과 고객 응대·상담 상황 신규 7개(`s0062`~`s0068`) × 10개 말투. 기존 36개 그룹(`s0001`, `s0002`, `s0003`, `s0004`, `s0006`, `s0007`, `s0009`, `s0011`, `s0012`, `s0013`, `s0014`, `s0016`, `s0017`, `s0018`, `s0019`, `s0020`, `s0024`, `s0025`, `s0028`, `s0030`, `s0031`, `s0032`, `s0033`, `s0034`, `s0035`, `s0042`, `s0043`, `s0044`, `s0045`, `s0046`, `s0047`, `s0050`, `s0052`, `s0057`, `s0058`, `s0061`)에 빠진 말투를 보충하고, 응대 상황 7개(미용실 예약 변경, 카드 이중 결제 취소, 환불 처리 지연 문의, 호텔 체크인 시간 문의, 예약 일정 변경 문의, 현금영수증 발급 문의, 배송지 주소 변경 문의)는 신규 그룹으로 추가
 - `characters_and_dialects_v1.jsonl`: 14개 장면(`p0001`~`p0014`) × 12개 캐릭터·사투리 말투 = 168건. `persona`, `region`, `avoid_examples` 포함
 - `archetypes_v1.jsonl`: 같은 14개 장면 × 콘셉트 캐릭터 6종 = 84건
 - `characters_and_dialects_v2.jsonl`: 신규 10개 장면(`p0015`~`p0024`) × 18종(캐릭터·사투리 12 + 콘셉트 6) = 180건
@@ -95,25 +100,28 @@ LLM·챗봇·창작 도구가 **번역투 없는 진짜 한국어 일상 말투*
 ```text
 ko-maltu-db/
 ├─ data/
-│  ├─ SHA256SUMS                 # 데이터 파일 6개 체크섬 (sha256sum -c data/SHA256SUMS)
+│  ├─ SHA256SUMS                 # 데이터 파일 7개 체크섬 (sha256sum -c data/SHA256SUMS)
 │  ├─ seed/
 │  │  ├─ sample_parallel.jsonl   # 기본 예시 데이터 (5개 상황 × 8개 말투 = 40건)
 │  │  ├─ everyday_ko_v1.jsonl    # 일상 확장 시드 데이터 (30개 상황 × 8~11개 말투 = 288건)
-│  │  └─ everyday_ko_v2.jsonl    # 일상 확장 시드 데이터 v2 (26개 상황 × 10개 말투 = 260건)
+│  │  ├─ everyday_ko_v2.jsonl    # 일상 확장 시드 데이터 v2 (26개 상황 × 10개 말투 = 260건)
+│  │  └─ everyday_ko_balance_v3.jsonl  # v0.3.0 밸런스 보충 + 고객 응대 신규 상황 7개 (120건)
 │  └─ personas/
 │     ├─ characters_and_dialects_v1.jsonl  # 캐릭터·사투리 (14개 상황 × 12개 말투 = 168건)
 │     ├─ archetypes_v1.jsonl              # 콘셉트 캐릭터 6종 (14개 상황 × 6개 말투 = 84건)
 │     └─ characters_and_dialects_v2.jsonl  # 캐릭터·사투리 12종 + 콘셉트 6종 (10개 상황 × 18개 말투 = 180건)
 ├─ schema/
-│  └─ maltu.schema.json          # JSONL 레코드 검증 스키마 (v0.2.0)
+│  └─ maltu.schema.json          # JSONL 레코드 검증 스키마 (v0.3.0, 구조는 v0.2.0과 동일)
 ├─ scripts/
 │  ├─ validate.py                # 스키마·패턴·enum·중복·그룹 일관성 엄격 검증
+│  ├─ eval_style.py              # 경량 평가 하네스 (avoid_examples 회피율·스타일 어미 적합도·base_text 복사 회피율)
 │  ├─ stats.py                   # 마크다운 통계 리포트(--summary로 GITHUB_STEP_SUMMARY 지원)
 │  ├─ build_fewshot.py           # avoid_examples negative anchor 포함 Few-shot 프롬프트 빌더
 │  ├─ export_hf.py               # data/ 전체를 dist/ko_maltu_db.jsonl(+Parquet)로 병합
 │  └─ migrate_v0_2_0.py          # v0.1.0 → v0.2.0 데이터 마이그레이션(domain·category·6건 수정)
 ├─ tests/
-│  └─ test_validate.py           # 표준 unittest 검증기 단위 테스트
+│  ├─ test_validate.py           # 검증기 단위 테스트 (32건)
+│  └─ test_eval_style.py         # 평가 하네스 단위 테스트 (24건)
 ├─ dataset_card/
 │  └─ README.md                  # Hugging Face Datasets YAML 메타데이터 카드
 ├─ .github/
@@ -161,6 +169,13 @@ ko-maltu-db/
 - 1,020건 전부 `domain` 추가 + `category` 정규화 마이그레이션 완료(`scripts/migrate_v0_2_0.py`, idempotent).
 - `base_text == text`였던 6건(`p0013_market_merchant`, `s0009_chat_short`, `s0048_casual_friend`, `s0049_casual_friend`, `s0052_senior_blunt`, `s0057_casual_blunt`)은 말투에 맞는 변환문으로 수정.
 - 응대자(`customer_support`)가 고객 발화와 한 `group_id`에 짝지어진 5개 그룹(`s0005`, `s0022`, `s0023`, `s0026`, `s0027`)만 `situation`/`base_text`가 레코드별로 다를 수 있습니다. 이 예외에서도 `domain`/`category`는 동일해야 합니다(검증기 `RESPONDER_EXCEPTION_GROUPS`에 명시).
+- **`relationship`(화자 관계)은 같은 `group_id` 안에서 달라도 됩니다(의도된 설계).** `personas/`(`p0001`~`p0024`)처럼 화자 페르소나·아키타입(할머니·상인·택시기사·왕·선비 등) 성격에 따라 동일 `group_id` 안에서 관계가 달라지는 것은 허용됩니다. `seed/`에서도 말투·화자에 따라 관계가 달라질 수 있습니다(예: `s0001`의 `polite_neutral`=`지인`, `casual_friend`=`친한 친구`). `domain`·`category`·`situation`·`base_text` 일관성은 계속 엄격히 검증합니다(응대자 예외 5개 그룹 제외).
+
+### v0.3.0 변경 사항 (스키마 구조 변경 없음)
+
+- `data/seed/everyday_ko_balance_v3.jsonl` **120건 추가** — `seed/`에서 비중이 낮던 말투 5종(`customer_support`, `empathy_care`, `historical_gentle`, `senior_blunt`, `energetic_extrovert`)을 자연스러운 상황에 집중 보충하고, 고객 응대·상담 상황 7개(`s0062`~`s0068`) × 10개 말투를 신규 그룹으로 추가(총 **92개 상황 · 1,140건**).
+- **`relationship` 가변성 규칙 문서화** — 동일 `group_id` 안에서 화자 페르소나·아키타입·말투에 따라 `relationship`이 달라지는 것은 의도된 설계로 허용됨을 `README.md`, `CONTRIBUTING.md`, `scripts/validate.py`에 명시.
+- **경량 평가 하네스 `scripts/eval_style.py` + `tests/test_eval_style.py`** — 표준 라이브러리만으로 `avoid_examples` 회피율·스타일 어미 적합도·`base_text` 복사 회피율을 채점(`--self-test` / `--predictions`).
 
 ## 도구
 
@@ -168,10 +183,30 @@ ko-maltu-db/
 
 ```bash
 python3 scripts/validate.py              # 0 errors면 통계 출력, GITHUB_STEP_SUMMARY 있으면 마크다운 append
-python3 -m unittest discover -s tests -v # 검증기 단위 테스트 31건
+python3 -m unittest discover -s tests -v # 단위 테스트 56건 (검증기 32 + 평가 하네스 24)
 ```
 
-`validate.py`는 `schema/maltu.schema.json`의 `type`, `required`, `enum`, `minLength`, `maxLength`, `pattern`, `items`, `minItems`, `maxItems`, `uniqueItems`, `additionalProperties`를 모두 실제로 검증합니다. 추가로 중복 `id`·`(group_id, style)`·`text`, `base_text == text`, 그룹 내 `domain`/`category`/`situation`/`base_text` 일관성을 검사합니다.
+`validate.py`는 `schema/maltu.schema.json`의 `type`, `required`, `enum`, `minLength`, `maxLength`, `pattern`, `items`, `minItems`, `maxItems`, `uniqueItems`, `additionalProperties`를 모두 실제로 검증합니다. 추가로 중복 `id`·`(group_id, style)`·`text`, `base_text == text`, 그룹 내 `domain`/`category`/`situation`/`base_text` 일관성을 검사합니다. `relationship`(화자 관계)은 페르소나·아키타입·말투에 따라 같은 `group_id` 안에서 달라질 수 있어 검증 대상에서 제외합니다(의도된 설계).
+
+### 스타일·번역투 경량 평가 하네스 (`scripts/eval_style.py`)
+
+표준 라이브러리만으로 동작하는 경량 평가 하네스입니다(외부 의존성 0개).
+
+```bash
+python3 scripts/eval_style.py --self-test                            # 데이터셋 골드 텍스트로 자체 점검
+python3 scripts/eval_style.py --predictions preds.jsonl              # 예측 JSONL 평가
+python3 scripts/eval_style.py --predictions preds.jsonl --show-violations 20 --json report.json
+```
+
+예측 JSONL은 한 줄에 `{"id": "s0001_polite_neutral", "text": "..."}` 또는 `{"id": "s0001_polite_neutral", "pred": "..."}` 형식으로 씁니다. 기준 데이터셋(`data/`)에서 같은 `id`의 레코드를 찾아 세 지표를 계산합니다.
+
+| 지표 | 계산 방식 |
+| --- | --- |
+| **`avoid_examples` 회피율** | 예측문이 해당 레코드 `avoid_examples`의 번역투 문장을 그대로 포함(또는 동일)하거나, 정답(`text`)에는 없는 `avoid_examples` 고유 4-gram(번역투 핵심 구문)의 50% 이상을 겹쳐 쓰면 위반 |
+| **스타일 어미 적합도** | `style`별 기대 종결어미·표식 패턴(36종, `STYLE_PATTERNS`)에 하나 이상 맞는 비율. `chat_short`은 35자 이하 짧은 메신저 문장도 인정. 일상 18종·캐릭터/사투리 12종·콘셉트 6종 그룹별 요약도 출력 |
+| **`base_text` 복사 회피율** | 예측문이 `base_text`와 같으면(앞뒤·중복 공백만 무시) 위반 |
+
+`--self-test`는 데이터셋 1,140건의 골드 `text`를 그대로 예측으로 넣어 `avoid_examples` 회피율 100%·스타일 어미 적합도 100%·`base_text` 복사 회피율 100%를 확인하고, `base_text`·`avoid_examples[0]`을 그대로 넣은 탐지 프로브가 모두 위반으로 잡히는지도 점검합니다.
 
 ### 통계 리포트
 
@@ -222,39 +257,13 @@ python3 scripts/migrate_v0_2_0.py           # 적용(여러 번 실행해도 동
 
 ## 자동 검증 (GitHub Actions)
 
-`.github/workflows/validate.yml`이 `main` 브랜치 `push`와 모든 `pull_request`에서 실행되어 `python3 scripts/validate.py`로 전체 데이터를 검증합니다. 새 데이터 파일을 추가해도 `data/` 아래에 두기만 하면 자동으로 검사 대상에 포함됩니다.
+`.github/workflows/validate.yml`이 `main` 브랜치 `push`와 모든 `pull_request`에서 실행되어 다음을 확인합니다.
 
-> **워크플로 업데이트 제안** — 현재 저장소 토큰의 `workflows` 쓰기 권한이 없어 `validate.yml`은 수정하지 않았습니다. 저장소 관리자가 아래처럼 업데이트하면 Node.js 20 deprecation을 없애고(2026-09-16 Node 20 지원 종료) 검증 요약과 통계를 Actions Summary에 남길 수 있습니다.
->
-> ```yaml
-> name: Validate Dataset
->
-> on:
->   push:
->     branches: [main]
->   pull_request:
->
-> jobs:
->   validate:
->     runs-on: ubuntu-latest
->     steps:
->       - name: Checkout repository
->         uses: actions/checkout@v5        # node24 (최신 v6도 가능)
->
->       - name: Set up Python 3.12
->         uses: actions/setup-python@v6     # node24
->         with:
->           python-version: "3.12"
->
->       - name: Validate all JSONL records under data/
->         run: python3 scripts/validate.py   # GITHUB_STEP_SUMMARY에 요약 markdown 자동 append
->
->       - name: Run validator unit tests
->         run: python3 -m unittest discover -s tests -v
->
->       - name: Append dataset stats to job summary
->         run: python3 scripts/stats.py --summary
-> ```
+1. `python3 scripts/validate.py` — `data/` 아래 전체 JSONL 검증 + Actions Summary(도메인·채널 분포) 기록
+2. `python3 -m unittest discover -s tests -v` — 검증기·평가 하네스 단위 테스트 실행
+3. `python3 scripts/stats.py --summary` — 통계(요약·분포·채움률·부족 스타일 Top 5)를 Actions Summary에 append
+
+워크플로는 `actions/checkout@v5`, `actions/setup-python@v6`(Node 24), Python 3.12를 사용합니다. 새 데이터 파일을 추가해도 `data/` 아래에 두기만 하면 자동으로 검사 대상에 포함됩니다.
 
 ## 로드맵
 
@@ -266,8 +275,9 @@ python3 scripts/migrate_v0_2_0.py           # 적용(여러 번 실행해도 동
 - [x] 일상 확장 시드 데이터 v2 — 일상 상황 26개 추가, 260건
 - [x] 캐릭터·사투리·콘셉트 v2 — 10개 상황 × 18종 = 180건 (**총 85개 상황 · 1,020건**, 36종 말투)
 - [x] **v0.2.0 품질 고도화** — `domain`+정규화 `category` 2단계 분류, `avoid_examples` 필수화, 엄격 검증기·단위 테스트·통계 리포트·Few-shot 빌더·HF 패키징·SHA256SUMS
-- [ ] 일상 상황 100개 × 18개 말투 = 1,800건 1차 데이터 구축 (현재 일상 61개 상황 · 588건, 전체 85개 상황 · 1,020건)
-- [ ] `seed/` 부족 말투 보강 (`customer_support`, `empathy_care`, `historical_gentle`, `senior_blunt`, `energetic_extrovert`)
+- [x] **v0.3.0 밸런스·평가 하네스** — `seed/` 부족 말투 5종 보강 + 고객 응대 신규 상황 7개(`s0062`~`s0068`), `relationship` 가변성 규칙 문서화, `scripts/eval_style.py` 경량 평가 하네스·단위 테스트 (**총 92개 상황 · 1,140건**)
+- [x] `seed/` 부족 말투 보강 (`customer_support`, `empathy_care`, `historical_gentle`, `senior_blunt`, `energetic_extrovert`)
+- [ ] 일상 상황 100개 × 18개 말투 = 1,800건 1차 데이터 구축 (현재 일상 68개 상황 · 708건, 전체 92개 상황 · 1,140건)
 - [ ] 관계별(친한 친구 / 연인 / 직장 상사 / 고객 / 가족) 화용 변화 세트 추가
 - [x] 지역 방언(경상·전라·충청·강원·제주) 선택 확장
 - [x] LLM Few-shot 프롬프트 빌더 및 Hugging Face 패키징 준비 (`build_fewshot.py`, `export_hf.py`, `dataset_card/`)

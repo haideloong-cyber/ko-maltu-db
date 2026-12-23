@@ -20,6 +20,11 @@
        (s0005 가게 영업 확인, s0022 환불 요청, s0023 불량 교환·환불,
         s0026 식당 예약 문의, s0027 배송 문의)
        예외 그룹에서도 domain·category는 동일해야 한다.
+   - 같은 `group_id` 안에서 `relationship`(화자 관계)은 달라도 된다(의도된 설계, 검증 대상 아님).
+     `personas/`(p0001~p0024)처럼 화자 페르소나·아키타입(할머니·상인·택시기사·왕·선비 등)
+     성격에 따라 동일 group_id 안에서도 관계 설정이 달라지며(예: 손주/단골 손님/신하),
+     `seed/`에서도 말투·화자에 따라 관계가 달라질 수 있다(예: polite_neutral='지인',
+     casual_friend='친한 친구'). domain·category·situation·base_text 일관성만 엄격히 검증한다.
 
 성공 시 통계를 출력하고, 환경변수 GITHUB_STEP_SUMMARY가 설정되어 있으면 같은 내용을
 마크다운으로 append한다. 실패 시 0이 아닌 종료 코드로 끝난다.
@@ -178,6 +183,11 @@ def validate_record(rec: Any, schema: dict, where: str = "") -> list[str]:
 
 def validate_records(pairs: Iterable[tuple[str, Any]], schema: dict) -> list[str]:
     """여러 레코드에 걸친 규칙(중복·그룹 일관성)을 검증한다.
+
+    그룹 내 일관성 검증 대상은 `domain`·`category`·`situation`·`base_text`뿐이다.
+    `relationship`(화자 관계)은 페르소나·아키타입 화자나 말투에 따라 같은 group_id 안에서도
+    달라지는 것이 의도된 설계이므로 검증하지 않는다(예: p0001의 '손주'·'단골 손님'·'신하',
+    s0001의 '지인'·'친한 친구').
 
     pairs: (위치 라벨, 레코드 dict)의 모음.
     """

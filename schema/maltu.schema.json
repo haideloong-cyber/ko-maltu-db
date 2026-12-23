@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "ko-maltu-db record (v0.2.0)",
-  "description": "한국어 말투 병렬 데이터셋 ko-maltu-db의 레코드 1건 스키마. scripts/validate.py가 이 파일의 keyword(type, required, enum, minLength, pattern, items, minItems, uniqueItems, additionalProperties)를 모두 엄격히 검증한다.",
+  "title": "ko-maltu-db record (v0.3.0)",
+  "description": "한국어 말투 병렬 데이터셋 ko-maltu-db의 레코드 1건 스키마. scripts/validate.py가 이 파일의 keyword(type, required, enum, minLength, pattern, items, minItems, uniqueItems, additionalProperties)를 모두 엄격히 검증한다. 같은 group_id 안에서도 relationship(화자 관계)은 페르소나·아키타입·말투에 따라 달라질 수 있다(의도된 설계).",
   "type": "object",
   "required": [
     "id",
@@ -62,7 +62,7 @@
     },
     "situation": { "type": "string", "minLength": 3 },
     "channel": { "type": "string", "enum": ["spoken", "chat", "email", "comment"] },
-    "relationship": { "type": "string", "minLength": 1 },
+    "relationship": { "type": "string", "minLength": 1, "description": "화자 관계. 같은 group_id 안에서도 화자 페르소나·아키타입(할머니·상인·택시기사·왕·선비 등)이나 말투에 따라 달라지는 것이 허용된다(예: 손주/단골 손님/신하, 지인/친한 친구)." },
     "emotion": { "type": "string", "minLength": 1 },
     "style": {
       "type": "string",

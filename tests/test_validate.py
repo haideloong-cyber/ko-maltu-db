@@ -285,6 +285,19 @@ class ValidateRecordsTests(unittest.TestCase):
         errors = V.validate_records(self.pairs_with(r1, r2), self.schema)
         self.assertHasError(errors, "inconsistent category")
 
+    def test_relationship_may_vary_within_a_group(self):
+        # 페르소나·아키타입(할머니·상인·택시기사·왕·선비 등) 말투에 따라 같은 group_id 안에서도
+        # relationship(화자 관계)이 달라지는 것은 의도된 설계이므로 검증 오류로 보지 않는다.
+        r1 = valid_record()
+        r1["relationship"] = "손주"
+        r2 = copy.deepcopy(r1)
+        r2["id"] = "s9001_polite_neutral"
+        r2["style"] = "polite_neutral"
+        r2["relationship"] = "오랜 지인"
+        r2["text"] = "안녕하세요, 오늘 뭐 하세요? 시간 되시면 이야기해요."
+        errors = V.validate_records(self.pairs_with(r1, r2), self.schema)
+        self.assertEqual(errors, [])
+
 
 class RepoDatasetTests(unittest.TestCase):
     """실제 저장소 데이터가 검증기를 통과하는지 확인한다."""
@@ -305,8 +318,8 @@ class RepoDatasetTests(unittest.TestCase):
                     pairs.append((where, rec))
         errors.extend(V.validate_records(pairs, schema))
         self.assertEqual(errors, [], msg="\n".join(errors[:20]))
-        self.assertEqual(len(pairs), 1020)
-        self.assertEqual(len({r["group_id"] for _, r in pairs}), 85)
+        self.assertEqual(len(pairs), 1140)
+        self.assertEqual(len({r["group_id"] for _, r in pairs}), 92)
         self.assertEqual(len({r["style"] for _, r in pairs}), 36)
 
 

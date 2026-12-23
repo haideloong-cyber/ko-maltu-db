@@ -2,7 +2,7 @@
 """data/ 아래 JSONL 전체를 Hugging Face Datasets 업로드용 단일 파일로 병합한다.
 
 출력
-- dist/ko_maltu_db.jsonl   : 모든 레코드를 병합한 단일 JSONL (기본 1,020건)
+- dist/ko_maltu_db.jsonl   : 모든 레코드를 병합한 단일 JSONL (현재 1,140건)
 - dist/ko_maltu_db.parquet : PyArrow가 설치되어 있을 때만 함께 생성
 - dist/README.md           : dataset_card/README.md 복사본 (HF Dataset Card)
 - dist/SHA256SUMS          : dist 산출물 체크섬

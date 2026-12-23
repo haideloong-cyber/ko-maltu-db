@@ -28,17 +28,17 @@ configs:
 **한국어 사람 말투 병렬 데이터셋** — 같은 의도의 발화를 여러 말투(`style`)·관계·채널로 나란히 담은 데이터셋입니다.
 LLM·챗봇·창작 도구가 번역투 없는 자연스러운 한국어 말투 변환을 학습하거나 Few-shot으로 참고할 수 있도록 만들었습니다.
 
-> GitHub 저장소: [haideloong-cyber/ko-maltu-db](https://github.com/haideloong-cyber/ko-maltu-db) · 버전 `v0.2.0`
+> GitHub 저장소: [haideloong-cyber/ko-maltu-db](https://github.com/haideloong-cyber/ko-maltu-db) · 버전 `v0.3.0`
 
 ## 데이터 요약
 
 | 항목 | 값 |
 | --- | ---: |
-| 레코드 | 1,020건 |
-| 상황 (`group_id`) | 85개 (`s0001`~`s0061`, `p0001`~`p0024`) |
+| 레코드 | 1,140건 |
+| 상황 (`group_id`) | 92개 (`s0001`~`s0068`, `p0001`~`p0024`) |
 | 말투 (`style`) | 36종 |
 | 도메인 (`domain`) | 16종 |
-| JSONL 원본 파일 | 6개 (`data/seed/` 3개, `data/personas/` 3개) |
+| JSONL 원본 파일 | 7개 (`data/seed/` 4개, `data/personas/` 3개) |
 
 ## 사용법
 
@@ -88,7 +88,7 @@ Few-shot 프롬프트의 **negative anchor**로 활용할 수 있습니다.
 | `category` | string | ✅ | 정규화된 세부 카테고리(공백·`·`만 사용) |
 | `situation` | string | ✅ | 상황 설명 |
 | `channel` | string | ✅ | `spoken` / `chat` / `email` / `comment` |
-| `relationship` | string | ✅ | 화자 관계 |
+| `relationship` | string | ✅ | 화자 관계(같은 `group_id` 안에서 페르소나·말투에 따라 달라질 수 있음) |
 | `emotion` | string | ✅ | 감정 |
 | `style` | string | ✅ | 말투 코드 36종 enum |
 | `base_text` | string | ✅ | 중립적인 원문(변환 전) |
@@ -104,22 +104,22 @@ Few-shot 프롬프트의 **negative anchor**로 활용할 수 있습니다.
 
 | domain | 설명 | 레코드 |
 | --- | --- | ---: |
-| `daily` | 일상·잡담 | 155 |
-| `request` | 부탁·요청 | 125 |
-| `gratitude` | 감사·칭찬·축하 | 101 |
-| `apology` | 사과·화해 | 84 |
-| `greeting` | 인사·안부 | 74 |
-| `comfort` | 위로·공감 | 65 |
-| `commerce` | 거래·결제 | 56 |
-| `schedule` | 일정·약속 | 54 |
-| `refusal` | 거절·양보 | 52 |
-| `social` | 모임·초대·공지 | 50 |
-| `service` | 서비스 이용 | 50 |
-| `work` | 직장·업무 | 40 |
-| `family_romance` | 가족·연인 | 39 |
-| `opinion` | 의견·피드백 | 29 |
-| `inquiry` | 문의·확인 | 27 |
-| `complaint` | 불만·환불 | 19 |
+| `daily` | 일상·잡담 | 156 |
+| `request` | 부탁·요청 | 131 |
+| `gratitude` | 감사·칭찬·축하 | 108 |
+| `apology` | 사과·화해 | 87 |
+| `service` | 서비스 이용 | 80 |
+| `greeting` | 인사·안부 | 78 |
+| `schedule` | 일정·약속 | 73 |
+| `commerce` | 거래·결제 | 67 |
+| `comfort` | 위로·공감 | 66 |
+| `social` | 모임·초대·공지 | 54 |
+| `refusal` | 거절·양보 | 53 |
+| `work` | 직장·업무 | 47 |
+| `family_romance` | 가족·연인 | 42 |
+| `inquiry` | 문의·확인 | 37 |
+| `opinion` | 의견·피드백 | 32 |
+| `complaint` | 불만·환불 | 29 |
 
 ## 말투 (`style`) 구성
 
@@ -133,7 +133,7 @@ Few-shot 프롬프트의 **negative anchor**로 활용할 수 있습니다.
 
 | 스플릿 | 상황 | 말투 종류 | (group_id × style) 채움률 |
 | --- | ---: | ---: | ---: |
-| `seed/` (일상) | 61 | 18 | 588 / 1,098 = 53.6% |
+| `seed/` (일상) | 68 | 18 | 708 / 1,224 = 57.8% |
 | `personas/` (캐릭터·사투리) | 24 | 18 | 432 / 432 = 100.0% |
 
 ## 데이터 품질과 한계
@@ -157,7 +157,7 @@ Few-shot 프롬프트의 **negative anchor**로 활용할 수 있습니다.
   author  = {haideloong-cyber and ko-maltu-db contributors},
   title   = {ko-maltu-db: Korean Everyday Speech Style Parallel Dataset},
   year    = {2026},
-  version = {v0.2.0},
+  version = {v0.3.0},
   license = {CC-BY-4.0},
   url     = {https://github.com/haideloong-cyber/ko-maltu-db}
 }

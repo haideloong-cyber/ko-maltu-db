@@ -14,6 +14,12 @@
    - `avoid_examples`는 **필수**입니다. 1개 이상, 중복 없이, 항목당 2자 이상 적습니다.
    - 같은 `group_id` 안에서 `situation`과 `base_text`는 원칙적으로 같아야 합니다.
      예외는 고객 발화와 응대자(`customer_support`) 발화가 짝지어진 5개 그룹(`s0005`, `s0022`, `s0023`, `s0026`, `s0027`)뿐입니다.
+   - 같은 `group_id` 안에서 `domain`·`category`는 항상 같아야 합니다.
+   - **`relationship`(화자 관계)은 같은 `group_id` 안에서 달라도 됩니다(의도된 설계).**
+     `personas/`(`p0001`~`p0024`)처럼 화자 페르소나·아키타입(할머니·상인·택시기사·왕·선비 등) 성격에 따라
+     동일 `group_id` 안에서 관계가 달라지는 것은 허용됩니다(예: `p0001`의 `손주`·`시장 단골손님`·`오랜만에 마주친 신하`).
+     `seed/`에서도 말투·화자에 따라 관계가 달라질 수 있습니다(예: `s0001`의 `polite_neutral`=`지인`, `casual_friend`=`친한 친구`).
+     다만 `domain`·`category`·`situation`·`base_text` 일관성은 계속 엄격히 검증합니다(응대자 예외 5개 그룹 제외).
 4. `data/` 아래 `.jsonl` 파일에 한 줄씩 추가한 뒤 검증과 테스트를 돌립니다.
    ```bash
    python3 scripts/validate.py
@@ -50,9 +56,10 @@
 ## 스키마·검증 안내
 
 - 스키마: `schema/maltu.schema.json` (JSON Schema draft 2020-12)
-- 검증기: `scripts/validate.py` — `type`, `required`, `enum`, `minLength`, `maxLength`, `pattern`, `items`, `minItems`, `maxItems`, `uniqueItems`, `additionalProperties`를 모두 검사하고, `id == {group_id}_{style}`, `base_text != text`, 중복 `id`·`(group_id, style)`·`text`, 그룹 내 `domain`/`category` 일관성(및 예외 그룹 제외 `situation`/`base_text` 일관성)을 확인합니다.
-- 단위 테스트: `tests/test_validate.py` (표준 `unittest`, `pytest`에서도 실행 가능)
+- 검증기: `scripts/validate.py` — `type`, `required`, `enum`, `minLength`, `maxLength`, `pattern`, `items`, `minItems`, `maxItems`, `uniqueItems`, `additionalProperties`를 모두 검사하고, `id == {group_id}_{style}`, `base_text != text`, 중복 `id`·`(group_id, style)`·`text`, 그룹 내 `domain`/`category` 일관성(및 예외 그룹 제외 `situation`/`base_text` 일관성)을 확인합니다. `relationship`(화자 관계)은 페르소나·아키타입·말투에 따라 그룹 안에서 달라지는 것이 허용됩니다.
+- 단위 테스트: `tests/test_validate.py`, `tests/test_eval_style.py` (표준 `unittest`, `pytest`에서도 실행 가능)
 - 통계: `python3 scripts/stats.py`
+- 경량 평가 하네스: `python3 scripts/eval_style.py --self-test` / `--predictions preds.jsonl` (`avoid_examples` 회피율·스타일 어미 적합도·`base_text` 복사 회피율)
 
 ## 라이선스 범위
 
