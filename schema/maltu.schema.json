@@ -44,7 +44,31 @@
         "witty_deadpan",
         "customer_support",
         "historical_gentle",
-        "robot_concise"
+        "robot_concise",
+        "elder_grandma",
+        "elder_grandpa",
+        "market_merchant",
+        "taxi_driver",
+        "parttime_clerk",
+        "boss_oldschool",
+        "teen_casual",
+        "dialect_gyeongsang",
+        "dialect_jeolla",
+        "dialect_chungcheong",
+        "dialect_gangwon",
+        "dialect_jeju"
+      ]
+    },
+    "persona": { "type": "string" },
+    "region": {
+      "type": "string",
+      "enum": [
+        "standard",
+        "gyeongsang",
+        "jeolla",
+        "chungcheong",
+        "gangwon",
+        "jeju"
       ]
     },
     "base_text": { "type": "string", "minLength": 2 },

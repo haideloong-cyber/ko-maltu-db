@@ -19,9 +19,12 @@ LLM·챗봇·창작 도구가 **번역투 없는 진짜 한국어 일상 말투*
 | --- | --- | --- | --- |
 | `data/seed/sample_parallel.jsonl` | 5개 (`s0001`~`s0005`) | 40건 | 18종 |
 | `data/seed/everyday_ko_v1.jsonl` | 30개 (`s0006`~`s0035`) | 288건 | 18종 |
-| **합계** | **35개 상황** | **328건** | **18종** |
+| `data/personas/characters_and_dialects_v1.jsonl` | 14개 (`p0001`~`p0014`) | 168건 | 12종 (캐릭터·사투리) |
+| **합계** | **49개 상황** | **496건** | **30종** |
 
 `everyday_ko_v1.jsonl`은 18개 일상 카테고리를 골고루 다루며, 상황마다 8~11개 말투를 병렬로 담았습니다.
+
+`characters_and_dialects_v1.jsonl`은 안부·흥정·길 안내·날씨·감사·사과·위로·칭찬·거절·재촉·놀람·계산·배웅·실수 넘기기 등 14개 장면마다 12개 캐릭터·사투리 말투를 병렬로 담았습니다. 모든 레코드에는 화자 역할을 나타내는 `persona`, 지역을 나타내는 `region`, 피해야 할 표현을 담은 `avoid_examples`가 포함됩니다.
 
 | 카테고리 | 상황 (`group_id`) | 레코드 |
 | --- | --- | --- |
@@ -49,9 +52,11 @@ LLM·챗봇·창작 도구가 **번역투 없는 진짜 한국어 일상 말투*
 ```text
 ko-maltu-db/
 ├─ data/
-│  └─ seed/
-│     ├─ sample_parallel.jsonl   # 기본 예시 데이터 (5개 상황 × 8개 말투 = 40건)
-│     └─ everyday_ko_v1.jsonl    # 일상 확장 시드 데이터 (30개 상황 × 8~11개 말투 = 288건)
+│  ├─ seed/
+│  │  ├─ sample_parallel.jsonl   # 기본 예시 데이터 (5개 상황 × 8개 말투 = 40건)
+│  │  └─ everyday_ko_v1.jsonl    # 일상 확장 시드 데이터 (30개 상황 × 8~11개 말투 = 288건)
+│  └─ personas/
+│     └─ characters_and_dialects_v1.jsonl  # 캐릭터·사투리 (14개 상황 × 12개 말투 = 168건)
 ├─ schema/
 │  └─ maltu.schema.json          # JSONL 레코드 검증 스키마
 ├─ scripts/
@@ -88,13 +93,15 @@ ko-maltu-db/
 }
 ```
 
+캐릭터·사투리 레코드에는 선택 필드인 `persona`(예: `"시장 반찬가게 사장님"`)와 `region`(`standard`, `gyeongsang`, `jeolla`, `chungcheong`, `gangwon`, `jeju`)이 추가됩니다. 두 필드는 선택 사항이므로 기존 레코드는 그대로 유효합니다.
+
 ## 로컬 검증
 
 ```bash
 python3 scripts/validate.py
 ```
 
-`data/` 아래 모든 `.jsonl` 파일의 필수 필드, 허용 `style` 코드, ID 중복, 말투별 분포를 검사합니다.
+`data/` 아래 모든 `.jsonl` 파일의 필수·선택 필드, 허용 `style`/`region` 코드, ID 중복, 말투별 분포를 검사합니다.
 
 ## 자동 검증 (GitHub Actions)
 
@@ -105,9 +112,10 @@ python3 scripts/validate.py
 - [x] 스키마 · 18종 일상 말투 분류표 · 시드 데이터(40건) · 검증 스크립트
 - [x] 일상 확장 시드 데이터 v1 — 일상 상황 30개 추가, 총 35개 상황 · 328건
 - [x] GitHub Actions 자동 검증 워크플로(`validate.yml`) 추가
-- [ ] 일상 상황 100개 × 18개 말투 = 1,800건 1차 데이터 구축 (현재 35개 상황 · 328건)
+- [x] 캐릭터·페르소나 & 지역 사투리 12종 추가 — 14개 상황 · 168건 (총 49개 상황 · 496건, 30종 말투)
+- [ ] 일상 상황 100개 × 18개 말투 = 1,800건 1차 데이터 구축 (현재 일상 35개 상황 · 328건, 전체 49개 상황 · 496건)
 - [ ] 관계별(친한 친구 / 연인 / 직장 상사 / 고객 / 가족) 화용 변화 세트 추가
-- [ ] 지역 방언(경상·전라·충청·강원·제주) 선택 확장
+- [x] 지역 방언(경상·전라·충청·강원·제주) 선택 확장
 - [ ] LLM Few-shot 프롬프트 빌더 및 Hugging Face Datasets 업로드
 
 ## 라이선스
