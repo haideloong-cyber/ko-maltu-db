@@ -4,6 +4,14 @@
 
 상황 분류는 v0.2.0부터 **상위 `domain` 16종 enum + 정규화된 `category`**의 2단계로 관리합니다. `category`에는 슬래시(`/`)를 쓰지 않고 공백과 `·`만 씁니다.
 
+v0.4.0부터는 같은 16개 `domain`·36종 `style`을 공유하는 **3트랙**으로 데이터를 구성합니다.
+
+| 트랙 | 폴더 | 핵심 구조 | `tension` 사용 |
+| --- | --- | --- | --- |
+| A · 리라이트 (`rewrite`) | `data/seed/`, `data/personas/` | `base_text` → 말투별 `text` (병렬) | 없음 |
+| B · 순수 생성형 (`generative`) | `data/generative/` | `situation`+`intent` → `text` | 레코드별 `tension` (`low`/`mid`/`high`/`explosive`) |
+| C · 멀티턴 (`multiturn`) | `data/multiturn/` | 2~4턴 대화, 턴별 `style`·`emotion`·`tension` | 턴별 `tension` + `style_shift` |
+
 ## 도메인 분류 (`domain`, 16종)
 
 | `domain` | 이름 | 세부 `category` (상황별) |
@@ -100,3 +108,22 @@
 4. **저작권 클린**: 웹소설·드라마·커뮤니티 댓글을 그대로 복사하지 않고, 의도와 패턴만 참고해 새로 작성합니다.
 5. **캐릭터·사투리 존중**: 나이·직업·지역을 희화화하거나 과장된 말투로 고정관념을 강화하지 않습니다.
 6. **`relationship` 가변성**: 같은 `group_id` 안에서도 화자 페르소나·아키타입(할머니·상인·택시기사·왕·선비 등)이나 말투에 따라 `relationship`(화자 관계)이 달라지는 것은 의도된 설계로 허용합니다. 단 `domain`·`category`·`situation`·`base_text`는 같은 `group_id` 안에서 일관되어야 합니다(응대자 예외 5개 그룹 `s0005`, `s0022`, `s0023`, `s0026`, `s0027`만 `situation`/`base_text` 예외).
+
+## 트랙 B · 순수 생성형 작성 원칙 (`data/generative/`)
+
+- **구조**: `situation`(상황) + `intent`(의도) → `text`. `base_text`나 `group_id`는 두지 않습니다.
+- **진짜 한국어 리듬**: 번역투 어순을 피하고 생략·도치·말줄임·감탄사·축약을 살립니다. `features`는 다음 20종 enum에서 1~4개(중복 금지)를 고릅니다: `주어 생략`, `조사 생략`, `도치`, `말줄임`, `감탄사`, `축약`, `반복`, `리액션`, `호격`, `맞장구`, `말끝 흐림`, `구어 어순`, `완곡 표현`, `감정 어휘`, `존대 전환`, `방언 어휘`, `사투리 어미`, `캐릭터 표지`, `전문 용어`, `생략`.
+- **`tension`**: 대화의 긴장도 4단계 `low` → `mid` → `high` → `explosive`. 일상 잡담은 `low`, 갈등·항의는 `high`~`explosive`.
+- **`channel`**: `spoken` / `chat` / `email` (리라이트의 `comment`는 쓰지 않음).
+- **`avoid_examples`**: 필수, 1개 이상, 중복 금지. `text`에는 번역투 금지어(`당신`, `그것`, `그녀`, `하는 것이`, `하는 것을`, `할 수 있습니다`, `할 수 있다`, `에 대해`, `에 있어서`, `을 통해`, `로 인해`, `것입니다`, `것이죠`, `에 의하여`, `에 의해`, `하는 것입니다`)가 없어야 합니다.
+- **`id`**: `g0001`~ 형태 + `_style` (`^g[0-9]{4}_[a-z0-9_]+$`). `source`는 `"original_seed"`, `verified`는 `true`.
+- **밸런스**: 36종 말투를 고르게 배분합니다. 특히 `customer_support`, `witty_deadpan`, `formal_deferential`, `historical_gentle`, `casual_shy`를 충분히 포함합니다.
+
+## 트랙 C · 멀티턴 작성 원칙 (`data/multiturn/`)
+
+- **구조**: `id`(`^m[0-9]{4}$`), `domain`·`category`·`situation`·`channel`, `participants`(역할명 2개), `style_shift`(boolean), `turns`(2~4개), `avoid_examples`(필수).
+- **`turns`**: 각 턴은 `turn`(1부터 연속), `speaker`(`A`→`B`→`A`→`B` 교대), `style`(36종), `emotion`, `tension`, `text`.
+- **`style_shift`**: 대화 중 감정·상황에 따라 어미·톤이 바뀌면 `true`. 예) `polite_warm`(미안) → `casual_blunt`(짜증) → `casual_shy`(화해).
+- **긴장 전이**: `low → mid → high → low`(화해), `mid → explosive → low`, `high → low` 같은 자연스러운 변화를 담습니다. 모든 대화가 같은 패턴으로 끝나지 않게 합니다.
+- **`avoid_examples`**: 전체 대화에서 흔히 나오는 번역투/어미 깨짐 예시를 1개 이상 적습니다.
+- 턴 `text`는 다른 레코드·다른 턴과 중복되면 안 되고, 리라이트·생성형 트랙의 `text`와도 겹치면 검증에 실패합니다.

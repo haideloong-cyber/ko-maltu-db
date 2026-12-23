@@ -27,10 +27,27 @@
    ```
 5. 데이터를 수정했다면 체크섬을 다시 만들고 확인합니다.
    ```bash
-   sha256sum data/seed/*.jsonl data/personas/*.jsonl > data/SHA256SUMS
+   sha256sum data/seed/*.jsonl data/personas/*.jsonl data/generative/*.jsonl data/multiturn/*.jsonl > data/SHA256SUMS
    sha256sum -c data/SHA256SUMS
    ```
 6. 검증이 통과하면 Pull Request를 열어 주세요.
+
+## 트랙 B · 순수 생성형 (`data/generative/`) 기여
+
+- 레코드는 `situation`(상황) + `intent`(의도) → `text` 구조입니다. `base_text`와 `group_id`는 두지 않습니다.
+- `id`는 `^g[0-9]{4}_[a-z0-9_]+$`(예: `g0201_casual_friend`), `record_type`은 `"generative"`입니다.
+- 필수 필드: `domain`, `category`, `situation`, `intent`, `channel`(`spoken`/`chat`/`email`), `relationship`, `emotion`, `tension`(`low`/`mid`/`high`/`explosive`), `style`, `text`, `features`(1~4개), `avoid_examples`, `source`(`“original_seed”`), `verified`(`true`).
+- `features`는 `taxonomy.md`의 20종 목록에서 고르고, `text`에는 번역투 금지어(`당신`, `그것`, `하는 것이`, `할 수 있습니다`, `에 대해`, `것입니다` 등)를 넣지 않습니다.
+- 중복 `id`·중복 `text` 금지는 물론, 리라이트·멀티턴 트랙의 발화와도 겹치면 안 됩니다.
+- 36종 말투를 고르게 배분하고, 16개 도메인을 고루 다룹니다. 특히 기존에 적었던 `customer_support`, `witty_deadpan`, `formal_deferential`, `historical_gentle`, `casual_shy`를 환영합니다.
+
+## 트랙 C · 멀티턴 (`data/multiturn/`) 기여
+
+- `id`는 `^m[0-9]{4}$`(예: `m0061`), `record_type`은 `"multiturn"`입니다.
+- `turns`는 2~4개이고, 각 턴의 `turn`은 1부터 연속, `speaker`는 `A`→`B`→`A`→`B` 교대여야 합니다. 각 턴은 `style`, `emotion`, `tension`, `text`를 가집니다.
+- `participants`는 역할명 2개, `style_shift`는 대화 중 어미·톤이 바뀌는지 여부(boolean)입니다.
+- `low → mid → high → low`(화해), `mid → explosive → low` 같은 긴장 전이와, 턴별 `style` 변화를 자연스럽게 담아 주세요.
+- `avoid_examples`는 필수(1개 이상, 중복 금지)이며, 모든 턴 `text`에서 번역투 금지어를 피합니다.
 
 ## 절대 넣으면 안 되는 것
 
@@ -55,11 +72,12 @@
 
 ## 스키마·검증 안내
 
-- 스키마: `schema/maltu.schema.json` (JSON Schema draft 2020-12)
-- 검증기: `scripts/validate.py` — `type`, `required`, `enum`, `minLength`, `maxLength`, `pattern`, `items`, `minItems`, `maxItems`, `uniqueItems`, `additionalProperties`를 모두 검사하고, `id == {group_id}_{style}`, `base_text != text`, 중복 `id`·`(group_id, style)`·`text`, 그룹 내 `domain`/`category` 일관성(및 예외 그룹 제외 `situation`/`base_text` 일관성)을 확인합니다. `relationship`(화자 관계)은 페르소나·아키타입·말투에 따라 그룹 안에서 달라지는 것이 허용됩니다.
-- 단위 테스트: `tests/test_validate.py`, `tests/test_eval_style.py` (표준 `unittest`, `pytest`에서도 실행 가능)
-- 통계: `python3 scripts/stats.py`
-- 경량 평가 하네스: `python3 scripts/eval_style.py --self-test` / `--predictions preds.jsonl` (`avoid_examples` 회피율·스타일 어미 적합도·`base_text` 복사 회피율)
+- 스키마: `schema/maltu.schema.json`(트랙 A), `schema/generative.schema.json`(트랙 B), `schema/multiturn.schema.json`(트랙 C) — 공통 JSON Schema draft 2020-12
+- 검증기: `scripts/validate.py` — `data/` 하위 폴더를 보고 3트랙으로 자동 라우팅해 `type`, `required`, `enum`, `minLength`, `maxLength`, `pattern`, `items`, `minItems`, `maxItems`, `uniqueItems`, `additionalProperties`를 모두 검사합니다. 트랙 A는 `id == {group_id}_{style}`, `base_text != text`, 중복 `id`·`(group_id, style)`·`text`, 그룹 내 `domain`/`category` 일관성(및 예외 그룹 제외 `situation`/`base_text` 일관성)을 확인합니다. 트랙 B·C는 중복 `id`·중복 `text`(트랙 C는 턴별), 번역투 금지어, `verified: true`, 턴 번호 연속성·화자 A/B 교대를 검사하고, 트랙을 넘어 `id`·발화 `text`가 겹치지 않는지도 확인합니다. `relationship`(화자 관계)은 페르소나·아키타입·말투에 따라 그룹 안에서 달라지는 것이 허용됩니다.
+- 단위 테스트: `tests/test_validate.py`, `tests/test_eval_style.py`, `tests/test_v04_tracks.py` (표준 `unittest`, `pytest`에서도 실행 가능)
+- 통계: `python3 scripts/stats.py` (3트랙 요약·tension 분포·style_shift 비율)
+- 경량 평가 하네스: `python3 scripts/eval_style.py --self-test` / `--predictions preds.jsonl` (리라이트 트랙 1,140건 대상 · `avoid_examples` 회피율·스타일 어미 적합도·`base_text` 복사 회피율)
+- LoRA SFT 변환: `python3 scripts/export_sft.py --format openai|sharegpt --tracks rewrite,generative,multiturn --out dist/sft_openai.jsonl`
 
 ## 라이선스 범위
 

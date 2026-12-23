@@ -1,0 +1,192 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ko-maltu-db multiturn conversation (v0.4.0)",
+  "description": "트랙 C(멀티턴 대화) 레코드 스키마. 한 대화 안에서 발화자·감정·긴장도(tension) 변화에 따라 어미·존반말·호흡이 자연스럽게 흔들리는 2~4턴 대화를 담는다.",
+  "type": "object",
+  "required": [
+    "id",
+    "record_type",
+    "domain",
+    "category",
+    "situation",
+    "channel",
+    "participants",
+    "style_shift",
+    "turns",
+    "avoid_examples",
+    "source",
+    "verified"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 5,
+      "pattern": "^m[0-9]{4}$"
+    },
+    "record_type": {
+      "type": "string",
+      "enum": [
+        "multiturn"
+      ]
+    },
+    "domain": {
+      "type": "string",
+      "enum": [
+        "greeting",
+        "schedule",
+        "request",
+        "refusal",
+        "apology",
+        "gratitude",
+        "comfort",
+        "daily",
+        "inquiry",
+        "complaint",
+        "service",
+        "opinion",
+        "work",
+        "family_romance",
+        "social",
+        "commerce"
+      ]
+    },
+    "category": {
+      "type": "string",
+      "minLength": 2,
+      "pattern": "^[가-힣A-Za-z0-9·]+( [가-힣A-Za-z0-9·]+)*$"
+    },
+    "situation": {
+      "type": "string",
+      "minLength": 3
+    },
+    "channel": {
+      "type": "string",
+      "enum": [
+        "spoken",
+        "chat",
+        "email"
+      ]
+    },
+    "participants": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "발화자 A·B의 역할명 2개."
+    },
+    "style_shift": {
+      "type": "boolean",
+      "description": "대화 중 감정·상황에 따라 어미·톤이 바뀌는지 여부."
+    },
+    "turns": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "required": [
+          "turn",
+          "speaker",
+          "style",
+          "emotion",
+          "tension",
+          "text"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "turn": {
+            "type": "integer"
+          },
+          "speaker": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ]
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "polite_neutral",
+              "polite_warm",
+              "formal_deferential",
+              "formal_soft",
+              "casual_friend",
+              "casual_playful",
+              "casual_blunt",
+              "casual_shy",
+              "chat_short",
+              "senior_warm",
+              "senior_blunt",
+              "energetic_extrovert",
+              "dry_logical",
+              "empathy_care",
+              "witty_deadpan",
+              "customer_support",
+              "historical_gentle",
+              "robot_concise",
+              "elder_grandma",
+              "elder_grandpa",
+              "market_merchant",
+              "taxi_driver",
+              "parttime_clerk",
+              "boss_oldschool",
+              "teen_casual",
+              "dialect_gyeongsang",
+              "dialect_jeolla",
+              "dialect_chungcheong",
+              "dialect_gangwon",
+              "dialect_jeju",
+              "historical_king",
+              "historical_scholar",
+              "chuuni_dramatic",
+              "sports_caster",
+              "developer_slang",
+              "office_meme"
+            ]
+          },
+          "emotion": {
+            "type": "string",
+            "minLength": 1
+          },
+          "tension": {
+            "type": "string",
+            "enum": [
+              "low",
+              "mid",
+              "high",
+              "explosive"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 2
+          }
+        }
+      }
+    },
+    "avoid_examples": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 2
+      }
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "original_seed"
+      ]
+    },
+    "verified": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false
+}

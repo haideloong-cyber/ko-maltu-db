@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""ko-maltu-db 데이터 통계를 마크다운으로 출력한다.
+"""ko-maltu-db 3트랙 데이터 통계를 마크다운으로 출력한다.
+
+트랙
+- `rewrite`    : 트랙 A 리라이트(`data/seed/`, `data/personas/`)
+- `generative` : 트랙 B 순수 생성형(`data/generative/`)
+- `multiturn`  : 트랙 C 멀티턴 대화(`data/multiturn/`)
 
 출력 내용
-- 전체 요약: 파일 수, 상황(group) 수, 말투(style) 수, 총 레코드 수
-- 파일별 현황
-- domain / category / channel / region 분포
-- seed/ vs personas/ 스플릿별 (group_id × style) 채움률과 부족한 스타일 Top 5
+- 전체 요약: 3트랙 건수(리라이트·생성형·멀티턴 대화/턴), 파일 수, 말투·도메인 수
+- 트랙별 현황과 분포(domain/category/channel/region/style)
+- `tension` 분포(생성형 레코드, 멀티턴 턴)와 `style_shift` 비율
+- 리라이트 트랙의 스플릿별 (group_id × style) 채움률과 부족한 스타일 Top 5
 
 사용:
     python3 scripts/stats.py                 # 마크다운을 표준출력으로
@@ -25,6 +30,9 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
+
+TRACKS = ("rewrite", "generative", "multiturn")
+TENSION_ORDER = ("low", "mid", "high", "explosive")
 
 DOMAIN_LABELS_KO: dict[str, str] = {
     "greeting": "인사·안부",
@@ -46,6 +54,16 @@ DOMAIN_LABELS_KO: dict[str, str] = {
 }
 
 
+def split_track(split: str) -> str:
+    if split in ("seed", "personas"):
+        return "rewrite"
+    if split == "generative":
+        return "generative"
+    if split == "multiturn":
+        return "multiturn"
+    return "rewrite"
+
+
 def iter_records(data_dir: Path) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     for path in sorted(data_dir.rglob("*.jsonl")):
@@ -60,38 +78,54 @@ def iter_records(data_dir: Path) -> list[dict[str, Any]]:
                     raise SystemExit(f"{path}:{line_no}: invalid JSON ({e})")
                 rec["_file"] = str(path.relative_to(data_dir.parent))
                 rec["_split"] = path.relative_to(data_dir).parts[0]
+                rec["_track"] = split_track(rec["_split"])
                 records.append(rec)
     return records
 
 
 def compute_stats(records: list[dict[str, Any]]) -> dict[str, Any]:
+    rewrite = [r for r in records if r["_track"] == "rewrite"]
+    generative = [r for r in records if r["_track"] == "generative"]
+    multiturn = [r for r in records if r["_track"] == "multiturn"]
+
     files = sorted({r["_file"] for r in records})
-    groups = sorted({r["group_id"] for r in records})
-    styles = sorted({r["style"] for r in records})
+    groups = sorted({r["group_id"] for r in rewrite})
+    styles = sorted(
+        {r["style"] for r in rewrite if "style" in r}
+        | {a["style"] for r in multiturn for a in r.get("turns", []) if "style" in a}
+    )
 
     file_counts: Counter[str] = Counter(r["_file"] for r in records)
     file_groups: dict[str, set[str]] = defaultdict(set)
     file_styles: dict[str, set[str]] = defaultdict(set)
+    file_track: dict[str, str] = {}
     for r in records:
-        file_groups[r["_file"]].add(r["group_id"])
-        file_styles[r["_file"]].add(r["style"])
+        file_track[r["_file"]] = r["_track"]
+        if r["_track"] == "rewrite":
+            file_groups[r["_file"]].add(r["group_id"])
+            file_styles[r["_file"]].add(r["style"])
+        elif r["_track"] == "generative":
+            file_styles[r["_file"]].add(r["style"])
+        else:
+            for a in r.get("turns", []):
+                file_styles[r["_file"]].add(a["style"])
 
-    by_domain: Counter[str] = Counter(r["domain"] for r in records)
-    by_category: Counter[str] = Counter(r["category"] for r in records)
-    by_channel: Counter[str] = Counter(r["channel"] for r in records)
-    by_region: Counter[str] = Counter(r.get("region", "(미기재)") for r in records)
-    by_style: Counter[str] = Counter(r["style"] for r in records)
+    # 리라이트 트랙 분포
+    by_domain: Counter[str] = Counter(r["domain"] for r in rewrite)
+    by_category: Counter[str] = Counter(r["category"] for r in rewrite)
+    by_channel: Counter[str] = Counter(r["channel"] for r in rewrite)
+    by_region: Counter[str] = Counter(r.get("region", "(미기재)") for r in rewrite)
+    by_style: Counter[str] = Counter(r["style"] for r in rewrite)
 
-    # domain -> category 분포
     domain_categories: dict[str, Counter[str]] = defaultdict(Counter)
-    for r in records:
+    for r in rewrite:
         domain_categories[r["domain"]][r["category"]] += 1
 
-    # 스플릿별(group_id × style) 채움률
+    # 스플릿별(group_id × style) 채움률 (리라이트 트랙만)
     splits: dict[str, dict[str, Any]] = {}
-    split_names = sorted({r["_split"] for r in records})
+    split_names = sorted({r["_split"] for r in rewrite})
     for split in split_names:
-        sub = [r for r in records if r["_split"] == split]
+        sub = [r for r in rewrite if r["_split"] == split]
         s_groups = sorted({r["group_id"] for r in sub})
         s_styles = sorted({r["style"] for r in sub})
         pairs = {(r["group_id"], r["style"]) for r in sub}
@@ -101,7 +135,6 @@ def compute_stats(records: list[dict[str, Any]]) -> dict[str, Any]:
         style_group_counts: Counter[str] = Counter()
         for gid, st in pairs:
             style_group_counts[st] += 1
-        # 부족한 스타일 = 그룹 커버리지가 낮은 순(동률이면 레코드 수가 적은 순, 이름 순)
         style_rows = []
         for st in s_styles:
             covered = style_group_counts[st]
@@ -126,14 +159,51 @@ def compute_stats(records: list[dict[str, Any]]) -> dict[str, Any]:
             "all_fully_covered": all(x["coverage_pct"] == 100.0 for x in style_rows),
         }
 
+    # 생성형 트랙 분포
+    gen_by_domain: Counter[str] = Counter(r["domain"] for r in generative)
+    gen_by_category: Counter[str] = Counter(r["category"] for r in generative)
+    gen_by_channel: Counter[str] = Counter(r["channel"] for r in generative)
+    gen_by_style: Counter[str] = Counter(r["style"] for r in generative)
+    gen_by_tension: Counter[str] = Counter(r.get("tension", "(미기재)") for r in generative)
+    gen_by_region: Counter[str] = Counter(r.get("region", "(미기재)") for r in generative)
+    gen_features: Counter[str] = Counter(
+        f for r in generative for f in r.get("features", []) if isinstance(f, str)
+    )
+
+    # 멀티턴 트랙 분포
+    mt_turns = [a for r in multiturn for a in r.get("turns", []) if isinstance(a, dict)]
+    mt_turns_per_conv: Counter[int] = Counter(len(r.get("turns", [])) for r in multiturn)
+    mt_speakers: Counter[str] = Counter(a.get("speaker", "?") for a in mt_turns)
+    mt_by_style: Counter[str] = Counter(a.get("style", "") for a in mt_turns)
+    mt_by_tension: Counter[str] = Counter(a.get("tension", "(미기재)") for a in mt_turns)
+    mt_by_domain: Counter[str] = Counter(r["domain"] for r in multiturn)
+    mt_by_channel: Counter[str] = Counter(r["channel"] for r in multiturn)
+    mt_style_shift_true = sum(1 for r in multiturn if r.get("style_shift") is True)
+    mt_style_shift_ratio = (
+        mt_style_shift_true / len(multiturn) * 100.0 if multiturn else 0.0
+    )
+    mt_transitions: Counter[str] = Counter(
+        "→".join(
+            a.get("tension", "?") for a in r.get("turns", []) if isinstance(a, dict)
+        )
+        for r in multiturn
+    )
+
     return {
         "files": files,
         "file_counts": file_counts,
         "file_groups": file_groups,
         "file_styles": file_styles,
+        "file_track": file_track,
         "total_records": len(records),
         "total_groups": len(groups),
         "total_styles": len(styles),
+        "track_counts": {
+            "rewrite": len(rewrite),
+            "generative": len(generative),
+            "multiturn": len(multiturn),
+            "multiturn_turns": len(mt_turns),
+        },
         "by_domain": by_domain,
         "by_category": by_category,
         "by_channel": by_channel,
@@ -141,6 +211,22 @@ def compute_stats(records: list[dict[str, Any]]) -> dict[str, Any]:
         "by_style": by_style,
         "domain_categories": domain_categories,
         "splits": splits,
+        "gen_by_domain": gen_by_domain,
+        "gen_by_category": gen_by_category,
+        "gen_by_channel": gen_by_channel,
+        "gen_by_style": gen_by_style,
+        "gen_by_tension": gen_by_tension,
+        "gen_by_region": gen_by_region,
+        "gen_features": gen_features,
+        "mt_turns_per_conv": mt_turns_per_conv,
+        "mt_speakers": mt_speakers,
+        "mt_by_style": mt_by_style,
+        "mt_by_tension": mt_by_tension,
+        "mt_by_domain": mt_by_domain,
+        "mt_by_channel": mt_by_channel,
+        "mt_style_shift_true": mt_style_shift_true,
+        "mt_style_shift_ratio": mt_style_shift_ratio,
+        "mt_transitions": mt_transitions,
     }
 
 
@@ -148,44 +234,90 @@ def by_style_in_split(sub: list[dict[str, Any]], style: str) -> int:
     return sum(1 for r in sub if r["style"] == style)
 
 
+def _pct(count: int, total: int) -> str:
+    return f"{count / total * 100:.1f}%" if total else "0.0%"
+
+
 def render_markdown(stats: dict[str, Any]) -> str:
     lines: list[str] = []
     add = lines.append
+    tc = stats["track_counts"]
+    mt_turns = tc["multiturn_turns"]
 
     add("# ko-maltu-db 통계")
     add("")
-    add("## 전체 요약")
+    add("## 전체 요약 (3트랙)")
+    add("")
+    add("| 트랙 | 내용 | 건수 |")
+    add("| --- | --- | ---: |")
+    add(f"| A · `rewrite` | 리라이트(병렬) 레코드 | {tc['rewrite']:,}건 |")
+    add(f"| B · `generative` | 순수 생성형 레코드 | {tc['generative']:,}건 |")
+    add(f"| C · `multiturn` | 멀티턴 대화 | {tc['multiturn']:,}대화 / {mt_turns:,}턴 |")
+    add(f"| **합계** | JSONL 파일 {len(stats['files'])}개 | **{tc['rewrite'] + tc['generative'] + tc['multiturn']:,}건** |")
     add("")
     add("| 항목 | 값 |")
     add("| --- | ---: |")
-    add(f"| JSONL 파일 수 | {len(stats['files'])} |")
-    add(f"| 상황(group_id) 수 | {stats['total_groups']} |")
+    add(f"| 상황(group_id) 수 (리라이트) | {stats['total_groups']} |")
     add(f"| 말투(style) 수 | {stats['total_styles']} |")
-    add(f"| 총 레코드 수 | {stats['total_records']:,} |")
+    add(f"| 멀티턴 `style_shift` 비율 | {stats['mt_style_shift_true']}/{tc['multiturn']} ({stats['mt_style_shift_ratio']:.1f}%) |")
     add("")
 
     add("### 파일별 현황")
     add("")
-    add("| 파일 | 상황 | 말투 | 레코드 |")
-    add("| --- | ---: | ---: | ---: |")
+    add("| 파일 | 트랙 | 상황 | 말투 | 건수/턴 |")
+    add("| --- | --- | ---: | ---: | ---: |")
     for file in stats["files"]:
+        track = stats["file_track"][file]
+        groups = len(stats["file_groups"][file]) if track == "rewrite" else "—"
         add(
-            f"| `{file}` | {len(stats['file_groups'][file])} | "
+            f"| `{file}` | `{track}` | {groups} | "
             f"{len(stats['file_styles'][file])} | {stats['file_counts'][file]:,} |"
         )
     add("")
 
-    add("## domain 분포")
+    add("## tension 분포")
+    add("")
+    add("| tension | 생성형 레코드 | 멀티턴 턴 |")
+    add("| --- | ---: | ---: |")
+    for tension in TENSION_ORDER:
+        add(
+            f"| `{tension}` | {stats['gen_by_tension'].get(tension, 0):,} | "
+            f"{stats['mt_by_tension'].get(tension, 0):,} |"
+        )
+    add("")
+    add("### 멀티턴 긴장 전이 패턴 (상위 10)")
+    add("")
+    add("| 전이 | 대화 수 |")
+    add("| --- | ---: |")
+    for pattern, count in stats["mt_transitions"].most_common(10):
+        add(f"| `{pattern}` | {count} |")
+    add("")
+    add("| 대화당 턴 수 | 대화 수 |")
+    add("| ---: | ---: |")
+    for n in sorted(stats["mt_turns_per_conv"]):
+        add(f"| {n}턴 | {stats['mt_turns_per_conv'][n]} |")
+    add("")
+    add(f"- 멀티턴 `style_shift: true` 비율: **{stats['mt_style_shift_ratio']:.1f}%** "
+        f"({stats['mt_style_shift_true']}/{tc['multiturn']})")
+    add(f"- 멀티턴 발화자 분포: " + ", ".join(
+        f"`{sp}` {cnt}" for sp, cnt in sorted(stats["mt_speakers"].items())
+    ))
+    add("")
+
+    add("## 트랙 A · 리라이트 분포")
+    add("")
+    add("### domain 분포")
     add("")
     add("| domain | 설명 | 레코드 | 비율 |")
     add("| --- | --- | ---: | ---: |")
     total = stats["total_records"] or 1
+    rw_total = tc["rewrite"] or 1
     for domain, count in stats["by_domain"].most_common():
         label = DOMAIN_LABELS_KO.get(domain, "")
-        add(f"| `{domain}` | {label} | {count:,} | {count / total * 100:.1f}% |")
+        add(f"| `{domain}` | {label} | {count:,} | {_pct(count, rw_total)} |")
     add("")
 
-    add("## category 분포")
+    add("### category 분포")
     add("")
     add("| category | domain | 레코드 |")
     add("| --- | --- | ---: |")
@@ -198,24 +330,24 @@ def render_markdown(stats: dict[str, Any]) -> str:
         add(f"| {cat} | {domains} | {count:,} |")
     add("")
 
-    add("## channel 분포")
+    add("### channel 분포")
     add("")
     add("| channel | 레코드 | 비율 |")
     add("| --- | ---: | ---: |")
     for channel, count in stats["by_channel"].most_common():
-        add(f"| `{channel}` | {count:,} | {count / total * 100:.1f}% |")
+        add(f"| `{channel}` | {count:,} | {_pct(count, rw_total)} |")
     add("")
 
-    add("## region 분포")
+    add("### region 분포")
     add("")
     add("| region | 레코드 | 비율 |")
     add("| --- | ---: | ---: |")
     for region, count in stats["by_region"].most_common():
         label = f"`{region}`" if region != "(미기재)" else region
-        add(f"| {label} | {count:,} | {count / total * 100:.1f}% |")
+        add(f"| {label} | {count:,} | {_pct(count, rw_total)} |")
     add("")
 
-    add("## 말투(style) 분포")
+    add("### 말투(style) 분포")
     add("")
     add("| style | 레코드 |")
     add("| --- | ---: |")
@@ -223,7 +355,7 @@ def render_markdown(stats: dict[str, Any]) -> str:
         add(f"| `{style}` | {count:,} |")
     add("")
 
-    add("## 스플릿별 (group_id × style) 채움률")
+    add("### 스플릿별 (group_id × style) 채움률")
     add("")
     add("| 스플릿 | 상황 | 말투 | 채워진 칸 | 전체 칸 | 채움률 | 레코드 |")
     add("| --- | ---: | ---: | ---: | ---: | ---: | ---: |")
@@ -254,11 +386,56 @@ def render_markdown(stats: dict[str, Any]) -> str:
             )
         add("")
 
+    add("## 트랙 B · 생성형 분포")
+    add("")
+    add("| domain | 레코드 | | channel | 레코드 |")
+    add("| --- | ---: | --- | --- | ---: |")
+    g_dom = stats["gen_by_domain"].most_common()
+    g_ch = stats["gen_by_channel"].most_common()
+    for i in range(max(len(g_dom), len(g_ch))):
+        left = f"`{g_dom[i][0]}` | {g_dom[i][1]}" if i < len(g_dom) else " | "
+        right = f"`{g_ch[i][0]}` | {g_ch[i][1]}" if i < len(g_ch) else " | "
+        add(f"| {left} | {right} |")
+    add("")
+    add("| style | 레코드 |")
+    add("| --- | ---: |")
+    for style, count in stats["gen_by_style"].most_common():
+        add(f"| `{style}` | {count:,} |")
+    add("")
+    add("| region | 레코드 |")
+    add("| --- | ---: |")
+    for region, count in stats["gen_by_region"].most_common():
+        label = f"`{region}`" if region != "(미기재)" else region
+        add(f"| {label} | {count:,} |")
+    add("")
+    add("| features (상위 10) | 레코드 |")
+    add("| --- | ---: |")
+    for feat, count in stats["gen_features"].most_common(10):
+        add(f"| {feat} | {count:,} |")
+    add("")
+
+    add("## 트랙 C · 멀티턴 분포")
+    add("")
+    add("| domain | 대화 수 | | channel | 대화 수 |")
+    add("| --- | ---: | --- | --- | ---: |")
+    m_dom = stats["mt_by_domain"].most_common()
+    m_ch = stats["mt_by_channel"].most_common()
+    for i in range(max(len(m_dom), len(m_ch))):
+        left = f"`{m_dom[i][0]}` | {m_dom[i][1]}" if i < len(m_dom) else " | "
+        right = f"`{m_ch[i][0]}` | {m_ch[i][1]}" if i < len(m_ch) else " | "
+        add(f"| {left} | {right} |")
+    add("")
+    add("| 턴 style | 턴 수 |")
+    add("| --- | ---: |")
+    for style, count in stats["mt_by_style"].most_common():
+        add(f"| `{style}` | {count:,} |")
+    add("")
+
     return "\n".join(lines).rstrip() + "\n"
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="ko-maltu-db 데이터 통계 마크다운 출력")
+    ap = argparse.ArgumentParser(description="ko-maltu-db 3트랙 데이터 통계 마크다운 출력")
     ap.add_argument("--summary", action="store_true", help="$GITHUB_STEP_SUMMARY에 마크다운 append")
     ap.add_argument("--out", type=Path, help="마크다운을 지정 파일로 저장")
     ap.add_argument("--data-dir", type=Path, default=DATA_DIR, help="데이터 디렉터리 (기본: data/)")

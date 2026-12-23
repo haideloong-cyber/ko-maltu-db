@@ -237,7 +237,12 @@ def _ngrams(text: str, n: int = _NGRAM_N) -> set[str]:
 
 
 def load_records(data_dir: Path = DATA_DIR) -> dict[str, dict[str, Any]]:
-    """data/ 아래 모든 JSONL을 읽어 id → 레코드 dict로 돌려준다."""
+    """data/ 아래 리라이트 트랙(트랙 A) JSONL을 읽어 id → 레코드 dict로 돌려준다.
+
+    v0.4.0부터 data/에는 생성형(`generative/`)·멀티턴(`multiturn/`) 트랙이 추가되었다.
+    이 평가 하네스의 세 지표(avoid_examples·style·base_text)는 리라이트 레코드
+    (group_id와 base_text가 있는 레코드)를 기준으로 설계되었으므로 다른 트랙은 건너뛴다.
+    """
     records: dict[str, dict[str, Any]] = {}
     for path in sorted(data_dir.rglob("*.jsonl")):
         with path.open(encoding="utf-8") as f:
@@ -252,6 +257,8 @@ def load_records(data_dir: Path = DATA_DIR) -> dict[str, dict[str, Any]]:
                 rec_id = rec.get("id")
                 if not isinstance(rec_id, str):
                     raise SystemExit(f"{path}:{line_no}: record has no string 'id'")
+                if "group_id" not in rec or "base_text" not in rec:
+                    continue
                 records[rec_id] = rec
     return records
 

@@ -1,0 +1,215 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ko-maltu-db generative record (v0.4.0)",
+  "description": "트랙 B(순수 생성형) 레코드 스키마. base_text 없이 situation(상황)+intent(의도)에서 곧바로 한국어 원어민 구어·메신저 대사 text를 생성하는 구조. 생략·도치·말줄임·감탄사 같은 한국어 고유 리듬을 살린다.",
+  "type": "object",
+  "required": [
+    "id",
+    "record_type",
+    "domain",
+    "category",
+    "situation",
+    "intent",
+    "channel",
+    "relationship",
+    "emotion",
+    "tension",
+    "style",
+    "text",
+    "features",
+    "avoid_examples",
+    "source",
+    "verified"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 3,
+      "pattern": "^g[0-9]{4}_[a-z0-9_]+$",
+      "description": "레코드 고유 ID. '{g번호}_{style}' 형식(예: g0001_casual_friend)."
+    },
+    "record_type": {
+      "type": "string",
+      "enum": [
+        "generative"
+      ]
+    },
+    "domain": {
+      "type": "string",
+      "enum": [
+        "greeting",
+        "schedule",
+        "request",
+        "refusal",
+        "apology",
+        "gratitude",
+        "comfort",
+        "daily",
+        "inquiry",
+        "complaint",
+        "service",
+        "opinion",
+        "work",
+        "family_romance",
+        "social",
+        "commerce"
+      ]
+    },
+    "category": {
+      "type": "string",
+      "minLength": 2,
+      "pattern": "^[가-힣A-Za-z0-9·]+( [가-힣A-Za-z0-9·]+)*$",
+      "description": "정규화된 세부 카테고리. 슬래시(/) 없이 ' '와 '·'만으로 구분한다."
+    },
+    "situation": {
+      "type": "string",
+      "minLength": 3
+    },
+    "intent": {
+      "type": "string",
+      "minLength": 2,
+      "description": "화자가 이 발화로 이루려는 의도."
+    },
+    "channel": {
+      "type": "string",
+      "enum": [
+        "spoken",
+        "chat",
+        "email"
+      ]
+    },
+    "relationship": {
+      "type": "string",
+      "minLength": 1
+    },
+    "emotion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tension": {
+      "type": "string",
+      "enum": [
+        "low",
+        "mid",
+        "high",
+        "explosive"
+      ],
+      "description": "대화의 긴장도."
+    },
+    "style": {
+      "type": "string",
+      "enum": [
+        "polite_neutral",
+        "polite_warm",
+        "formal_deferential",
+        "formal_soft",
+        "casual_friend",
+        "casual_playful",
+        "casual_blunt",
+        "casual_shy",
+        "chat_short",
+        "senior_warm",
+        "senior_blunt",
+        "energetic_extrovert",
+        "dry_logical",
+        "empathy_care",
+        "witty_deadpan",
+        "customer_support",
+        "historical_gentle",
+        "robot_concise",
+        "elder_grandma",
+        "elder_grandpa",
+        "market_merchant",
+        "taxi_driver",
+        "parttime_clerk",
+        "boss_oldschool",
+        "teen_casual",
+        "dialect_gyeongsang",
+        "dialect_jeolla",
+        "dialect_chungcheong",
+        "dialect_gangwon",
+        "dialect_jeju",
+        "historical_king",
+        "historical_scholar",
+        "chuuni_dramatic",
+        "sports_caster",
+        "developer_slang",
+        "office_meme"
+      ]
+    },
+    "text": {
+      "type": "string",
+      "minLength": 2,
+      "description": "번역투 없는 한국어 원어민 대사."
+    },
+    "features": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "주어 생략",
+          "조사 생략",
+          "도치",
+          "말줄임",
+          "감탄사",
+          "축약",
+          "반복",
+          "리액션",
+          "호격",
+          "맞장구",
+          "말끝 흐림",
+          "구어 어순",
+          "완곡 표현",
+          "감정 어휘",
+          "존대 전환",
+          "방언 어휘",
+          "사투리 어미",
+          "캐릭터 표지",
+          "전문 용어",
+          "생략"
+        ]
+      },
+      "description": "이 대사에 드러난 한국어 구어 특징."
+    },
+    "avoid_examples": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 2
+      }
+    },
+    "region": {
+      "type": "string",
+      "enum": [
+        "standard",
+        "gyeongsang",
+        "jeolla",
+        "chungcheong",
+        "gangwon",
+        "jeju"
+      ]
+    },
+    "persona": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "original_seed"
+      ]
+    },
+    "verified": {
+      "type": "boolean"
+    },
+    "reviewed_by_native": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,10 +1,11 @@
 # ko-maltu-db (한국어 사람 말투 병렬 데이터셋)
 
 ![Validate Dataset](https://github.com/haideloong-cyber/ko-maltu-db/actions/workflows/validate.yml/badge.svg)
-![version](https://img.shields.io/badge/version-v0.3.0-blue)
+![version](https://img.shields.io/badge/version-v0.4.0-blue)
 ![license](https://img.shields.io/badge/data-CC--BY--4.0-green)
 
-LLM·챗봇·창작 도구가 **번역투 없는 진짜 한국어 일상 말투**를 참고하고 변환할 수 있도록 만든 오픈소스 병렬 데이터셋입니다.
+LLM·챗봇·창작 도구가 **번역투 없는 진짜 한국어 일상 말투**를 참고하고 변환할 수 있도록 만든 오픈소스 데이터셋입니다.
+v0.4.0부터 **3트랙 구조**로 구성됩니다: 같은 의도를 여러 말투로 나란히 담은 **트랙 A 리라이트**(기존 1,140건, 하위 호환 100% 유지), `base_text` 없이 상황·의도에서 곧바로 한국어 원어민 대사를 생성하는 **트랙 B 순수 생성형**(200건), 감정·긴장 변화에 따라 말투가 흔들리는 **트랙 C 멀티턴 대화**(60대화 · 192턴)입니다.
 
 기존 `SmileStyle`(2022)이 소규모 토이 데이터셋·비상업(CC-BY-NC) 라이선스였던 한계를 넘어, **상황·화자 관계·감정·실제 어미 규칙**까지 구조화하고 누구나 상업적으로도 쓸 수 있도록(데이터·문서 CC-BY-4.0, 코드 MIT) 설계했습니다.
 
@@ -17,8 +18,25 @@ LLM·챗봇·창작 도구가 **번역투 없는 진짜 한국어 일상 말투*
 - **Few-shot 도구 내장**: `avoid_examples`를 negative anchor로 포함한 프롬프트 생성기(`scripts/build_fewshot.py`)와 Hugging Face 패키징(`scripts/export_hf.py`)
 - **경량 평가 하네스**: 표준 라이브러리만으로 도는 `scripts/eval_style.py` — `avoid_examples` 회피율·스타일 어미 적합도·`base_text` 복사 회피율을 `--self-test`와 `--predictions`로 채점
 - **클린 라이선스**: 무단 크롤링 원문 대신 직접 작성·합성 후 검수를 거친 문장만 수록
+- **3트랙 구조 (v0.4.0)**: 리라이트(`rewrite`) + 순수 생성형(`generative`) + 멀티턴(`multiturn`). 생성형은 `situation`+`intent`→`text`, 멀티턴은 `turns`(2~4턴)와 턴별 `emotion`·`tension`·`style` 메타데이터를 담습니다
+- **LoRA SFT 변환기**: 표준 라이브러리만으로 도는 `scripts/export_sft.py` — `--format openai`/`sharegpt`, `--tracks rewrite,generative,multiturn` 선택 변환(전체 1,400 샘플)
 
-## 데이터 현황 (v0.3.0)
+## 데이터 현황 (v0.4.0)
+
+### 3트랙 요약
+
+| 트랙 | 폴더 | 스키마 | 내용 | 건수 |
+| --- | --- | --- | --- | ---: |
+| **A · 리라이트** (`rewrite`) | `data/seed/`, `data/personas/` | `schema/maltu.schema.json` | 같은 의도의 병렬 변환 레코드(하위 호환 유지) | **1,140건** · 92개 상황 |
+| **B · 순수 생성형** (`generative`) | `data/generative/native_ko_v1.jsonl` | `schema/generative.schema.json` | `situation`+`intent` → 자연스러운 한국어 `text` | **200건** · 36종 말투 · 16개 도메인 |
+| **C · 멀티턴** (`multiturn`) | `data/multiturn/conversations_v1.jsonl` | `schema/multiturn.schema.json` | 2~4턴 대화 60개(총 192턴), `style_shift` 75.0% | **60대화 / 192턴** |
+
+- 트랙 B **`tension` 분포**: `low` 135 · `mid` 48 · `high` 13 · `explosive` 4
+- 트랙 C **턴별 `tension` 분포**: `low` 98 · `mid` 60 · `high` 29 · `explosive` 5 · **`style_shift: true` 45/60 (75.0%)**
+- 트랙 B 말투는 36종을 고르게 배분했습니다: `customer_support` 10, `witty_deadpan`·`formal_deferential`·`historical_gentle` 9, `casual_shy` 8, 나머지 31종 각 5
+- 리라이트 트랙(트랙 A) 파일 구성은 v0.3.0과 동일합니다.
+
+### 트랙 A 파일별 현황
 
 | 파일 | 상황 (`group_id`) | 레코드 | 말투 |
 | --- | --- | --- | --- |
@@ -100,28 +118,36 @@ v0.3.0에서 집중 보충한 5종의 변화(상황 수·레코드 수, 보충 �
 ```text
 ko-maltu-db/
 ├─ data/
-│  ├─ SHA256SUMS                 # 데이터 파일 7개 체크섬 (sha256sum -c data/SHA256SUMS)
+│  ├─ SHA256SUMS                 # 데이터 파일 9개 체크섬 (sha256sum -c data/SHA256SUMS)
 │  ├─ seed/
 │  │  ├─ sample_parallel.jsonl   # 기본 예시 데이터 (5개 상황 × 8개 말투 = 40건)
 │  │  ├─ everyday_ko_v1.jsonl    # 일상 확장 시드 데이터 (30개 상황 × 8~11개 말투 = 288건)
 │  │  ├─ everyday_ko_v2.jsonl    # 일상 확장 시드 데이터 v2 (26개 상황 × 10개 말투 = 260건)
 │  │  └─ everyday_ko_balance_v3.jsonl  # v0.3.0 밸런스 보충 + 고객 응대 신규 상황 7개 (120건)
-│  └─ personas/
-│     ├─ characters_and_dialects_v1.jsonl  # 캐릭터·사투리 (14개 상황 × 12개 말투 = 168건)
-│     ├─ archetypes_v1.jsonl              # 콘셉트 캐릭터 6종 (14개 상황 × 6개 말투 = 84건)
-│     └─ characters_and_dialects_v2.jsonl  # 캐릭터·사투리 12종 + 콘셉트 6종 (10개 상황 × 18개 말투 = 180건)
+│  ├─ personas/
+│  │  ├─ characters_and_dialects_v1.jsonl  # 캐릭터·사투리 (14개 상황 × 12개 말투 = 168건)
+│  │  ├─ archetypes_v1.jsonl              # 콘셉트 캐릭터 6종 (14개 상황 × 6개 말투 = 84건)
+│  │  └─ characters_and_dialects_v2.jsonl  # 캐릭터·사투리 12종 + 콘셉트 6종 (10개 상황 × 18개 말투 = 180건)
+│  ├─ generative/
+│  │  └─ native_ko_v1.jsonl      # 트랙 B 순수 생성형 200건 (36종 말투 · 16개 도메인)
+│  └─ multiturn/
+│     └─ conversations_v1.jsonl  # 트랙 C 멀티턴 60대화 / 192턴 (2~4턴 · style_shift 75.0%)
 ├─ schema/
-│  └─ maltu.schema.json          # JSONL 레코드 검증 스키마 (v0.3.0, 구조는 v0.2.0과 동일)
+│  ├─ maltu.schema.json          # 트랙 A 리라이트 레코드 스키마 (v0.2.0 구조 유지)
+│  ├─ generative.schema.json     # 트랙 B 순수 생성형 레코드 스키마 (v0.4.0)
+│  └─ multiturn.schema.json      # 트랙 C 멀티턴 대화 스키마 (v0.4.0)
 ├─ scripts/
-│  ├─ validate.py                # 스키마·패턴·enum·중복·그룹 일관성 엄격 검증
-│  ├─ eval_style.py              # 경량 평가 하네스 (avoid_examples 회피율·스타일 어미 적합도·base_text 복사 회피율)
-│  ├─ stats.py                   # 마크다운 통계 리포트(--summary로 GITHUB_STEP_SUMMARY 지원)
+│  ├─ validate.py                # 3트랙 자동 라우팅 엄격 검증(스키마·패턴·enum·중복·번역투 금지어·턴 연속성)
+│  ├─ eval_style.py              # 경량 평가 하네스 (리라이트 트랙 1,140건 대상 · self-test/predictions)
+│  ├─ stats.py                   # 3트랙 마크다운 통계 리포트(--summary로 GITHUB_STEP_SUMMARY 지원)
+│  ├─ export_sft.py              # v0.4.0 LoRA SFT 변환기 (openai/sharegpt · 트랙 선택 · 전체 1,400 샘플)
 │  ├─ build_fewshot.py           # avoid_examples negative anchor 포함 Few-shot 프롬프트 빌더
-│  ├─ export_hf.py               # data/ 전체를 dist/ko_maltu_db.jsonl(+Parquet)로 병합
+│  ├─ export_hf.py               # 리라이트 병합 dist/ko_maltu_db.jsonl + 생성형·멀티턴 복사 + SHA256SUMS
 │  └─ migrate_v0_2_0.py          # v0.1.0 → v0.2.0 데이터 마이그레이션(domain·category·6건 수정)
 ├─ tests/
-│  ├─ test_validate.py           # 검증기 단위 테스트 (32건)
-│  └─ test_eval_style.py         # 평가 하네스 단위 테스트 (24건)
+│  ├─ test_validate.py           # 검증기·3트랙 라우팅 단위 테스트
+│  ├─ test_eval_style.py         # 평가 하네스 단위 테스트 (24건)
+│  └─ test_v04_tracks.py         # v0.4.0 생성형·멀티턴 스키마 + export_sft·stats 단위 테스트
 ├─ dataset_card/
 │  └─ README.md                  # Hugging Face Datasets YAML 메타데이터 카드
 ├─ .github/
@@ -134,7 +160,9 @@ ko-maltu-db/
 
 ## 데이터 포맷 (JSONL)
 
-한 줄에 하나의 JSON 객체가 들어갑니다.
+트랙마다 `data/` 하위 폴더가 다르며, `scripts/validate.py`가 폴더를 보고 알맞은 스키마로 자동 라우팅해 검증합니다. 한 줄에 하나의 JSON 객체가 들어갑니다.
+
+### 트랙 A · 리라이트 레코드 예시 (`data/seed/`, `data/personas/`)
 
 ```json
 {
@@ -154,6 +182,65 @@ ko-maltu-db/
   "verified": true
 }
 ```
+
+### 트랙 B · 순수 생성형 레코드 예시 (`data/generative/native_ko_v1.jsonl`)
+
+`base_text` 없이 `situation`(상황)과 `intent`(의도)에서 곧바로 한국어 원어민 대사 `text`를 만듭니다. 생략·도치·말줄임·감탄사 같은 한국어 고유 리듬을 살립니다.
+
+```json
+{
+  "id": "g0002_casual_friend",
+  "record_type": "generative",
+  "domain": "greeting",
+  "category": "오랜만 안부",
+  "situation": "몇 달 만에 오랜 친구에게 안부 문자를 보내는 상황",
+  "intent": "오랜만에 근황을 묻기",
+  "channel": "chat",
+  "relationship": "오랜만에 연락한 친구",
+  "emotion": "반가움",
+  "tension": "low",
+  "style": "casual_friend",
+  "text": "야 뭐 하고 지내? 진짜 오랜만이다 ㅋㅋ",
+  "features": ["호격", "축약", "리액션"],
+  "avoid_examples": ["당신의 근황이 궁금하여 연락드립니다."],
+  "source": "original_seed",
+  "verified": true
+}
+```
+
+- 필수 필드: `id`(`^g[0-9]{4}_[a-z0-9_]+$`), `record_type`(`"generative"`), `domain`(16종), `category`, `situation`, `intent`, `channel`(`spoken`/`chat`/`email`), `relationship`, `emotion`, `tension`(`low`/`mid`/`high`/`explosive`), `style`(36종), `text`, `features`(1~4개), `avoid_examples`(1개 이상, 중복 금지), `source`(`"original_seed"`), `verified`(`true`)
+- 선택 필드: `persona`, `region`(6종), `reviewed_by_native`
+- 검증기가 중복 `id`·중복 `text`와 `text`의 기계적 번역투 금지어(예: `당신`, `그것`, `하는 것이`, `할 수 있습니다`, `에 대해`, `것입니다` 등)를 검사합니다.
+
+### 트랙 C · 멀티턴 대화 예시 (`data/multiturn/conversations_v1.jsonl`)
+
+직전 발화자와 감정선(`emotion`·`tension`) 변화에 따라 한국어 어미·존반말·호흡이 자연스럽게 흔들리는 2~4턴 대화입니다.
+
+```json
+{
+  "id": "m0005",
+  "record_type": "multiturn",
+  "domain": "schedule",
+  "category": "약속 지각",
+  "situation": "약속 장소에 먼저 도착한 친구와 30분 늦겠다는 친구가 다투다 화해하는 상황",
+  "channel": "chat",
+  "participants": ["기다린 친구", "늦어진 친구"],
+  "style_shift": true,
+  "turns": [
+    {"turn": 1, "speaker": "A", "style": "casual_friend", "emotion": "편안함", "tension": "low", "text": "오늘 어디서 보기로 했지? 두 시 맞지?"},
+    {"turn": 2, "speaker": "B", "style": "polite_warm", "emotion": "미안함", "tension": "mid", "text": "아, 그게… 지금 막 출발했어요. 30분만 늦어도 될까요?"},
+    {"turn": 3, "speaker": "A", "style": "casual_blunt", "emotion": "짜증", "tension": "high", "text": "또?! 지난번에도 늦었잖아. 나 벌써 도착했는데."},
+    {"turn": 4, "speaker": "B", "style": "casual_shy", "emotion": "미안함", "tension": "low", "text": "정말 미안해… 지금 바로 달려갈게. 오늘은 내가 커피 살게."}
+  ],
+  "avoid_examples": ["약속 시간을 30분 연기하는 것이 가능합니까?", "지각에 대한 사과를 표합니다."],
+  "source": "original_seed",
+  "verified": true
+}
+```
+
+- 필수 필드: `id`(`^m[0-9]{4}$`), `record_type`(`"multiturn"`), `domain`, `category`, `situation`, `channel`, `participants`(역할명 2개), `style_shift`(boolean), `turns`(2~4개), `avoid_examples`, `source`(`"original_seed"`), `verified`(`true`)
+- 각 턴 필수 필드: `turn`(1부터 연속), `speaker`(`A`→`B`→`A`→`B` 교대), `style`(36종), `emotion`, `tension`, `text`
+- 검증기가 턴 번호 연속성, 화자 교대, 중복 `id`·중복 턴 `text`, 번역투 금지어, `avoid_examples` 필수/중복을 검사합니다.
 
 ### 스키마 주요 변경 (v0.2.0)
 
@@ -177,16 +264,25 @@ ko-maltu-db/
 - **`relationship` 가변성 규칙 문서화** — 동일 `group_id` 안에서 화자 페르소나·아키타입·말투에 따라 `relationship`이 달라지는 것은 의도된 설계로 허용됨을 `README.md`, `CONTRIBUTING.md`, `scripts/validate.py`에 명시.
 - **경량 평가 하네스 `scripts/eval_style.py` + `tests/test_eval_style.py`** — 표준 라이브러리만으로 `avoid_examples` 회피율·스타일 어미 적합도·`base_text` 복사 회피율을 채점(`--self-test` / `--predictions`).
 
+### v0.4.0 변경 사항 — 3트랙 구축
+
+- **트랙 B 순수 생성형** `data/generative/native_ko_v1.jsonl` **200건** — `base_text` 없이 `situation`+`intent`→`text`. 36종 말투를 고르게 배분(`customer_support` 10, `witty_deadpan`·`formal_deferential`·`historical_gentle` 9, `casual_shy` 8, 나머지 31종 각 5)하고 16개 도메인·`tension` 4종을 담았습니다. `schema/generative.schema.json` 추가.
+- **트랙 C 멀티턴 대화** `data/multiturn/conversations_v1.jsonl` **60대화 · 192턴** — 2~4턴 대화, 턴별 `style`·`emotion`·`tension`, `participants`·`style_shift`(45/60 = 75.0%) 포함. `low→mid→high→low`, `mid→explosive→low` 같은 긴장 전이를 담고 `schema/multiturn.schema.json` 추가.
+- **검증기 자동 라우팅** — `data/seed/`·`data/personas/`는 `maltu.schema.json`, `data/generative/`는 `generative.schema.json`, `data/multiturn/`은 `multiturn.schema.json`으로 검증합니다. 중복 `id`·중복 `text`(트랙 C는 턴별), `turns` 번호 연속성, 화자 A/B 교대, `avoid_examples` 필수/중복, 번역투 금지어(`당신`, `그것`, `하는 것이`, `할 수 있습니다`, `에 대해`, `것입니다` 등) 0건을 엄격히 검사합니다.
+- **LoRA SFT 변환기** `scripts/export_sft.py` — 표준 라이브러리만으로 `--format openai`(`{"messages": [...]}`) / `--format sharegpt`(`{"conversations": [...]}`), `--tracks rewrite,generative,multiturn` 선택 변환(전체 1,400 샘플). `--show N`으로 샘플 미리보기.
+- **통계·HF 패키징 갱신** — `scripts/stats.py`가 3트랙 요약·`tension` 분포·`style_shift` 비율을 출력하고, `scripts/export_hf.py`는 기존 리라이트 병합 `dist/ko_maltu_db.jsonl`을 유지하면서 `dist/native_ko_v1.jsonl`·`dist/conversations_v1.jsonl`을 함께 복사합니다.
+- `data/SHA256SUMS`가 9개 데이터 파일을 모두 포함합니다.
+
 ## 도구
 
 ### 검증
 
 ```bash
-python3 scripts/validate.py              # 0 errors면 통계 출력, GITHUB_STEP_SUMMARY 있으면 마크다운 append
-python3 -m unittest discover -s tests -v # 단위 테스트 56건 (검증기 32 + 평가 하네스 24)
+python3 scripts/validate.py              # 3트랙 자동 라우팅 검증 · 0 errors면 통계 출력
+python3 -m unittest discover -s tests -v # 단위 테스트 108건
 ```
 
-`validate.py`는 `schema/maltu.schema.json`의 `type`, `required`, `enum`, `minLength`, `maxLength`, `pattern`, `items`, `minItems`, `maxItems`, `uniqueItems`, `additionalProperties`를 모두 실제로 검증합니다. 추가로 중복 `id`·`(group_id, style)`·`text`, `base_text == text`, 그룹 내 `domain`/`category`/`situation`/`base_text` 일관성을 검사합니다. `relationship`(화자 관계)은 페르소나·아키타입·말투에 따라 같은 `group_id` 안에서 달라질 수 있어 검증 대상에서 제외합니다(의도된 설계).
+`validate.py`는 3개 스키마의 `type`, `required`, `enum`, `minLength`, `maxLength`, `pattern`, `items`, `minItems`, `maxItems`, `uniqueItems`, `additionalProperties`를 모두 실제로 검증합니다. 트랙 A는 추가로 중복 `id`·`(group_id, style)`·`text`, `base_text == text`, 그룹 내 `domain`/`category`/`situation`/`base_text` 일관성을 검사합니다(`relationship` 가변성은 의도된 설계로 제외). 트랙 B·C는 중복 `id`·중복 `text`, 번역투 금지어, `verified: true`, 트랙 C의 턴 번호 연속성·화자 A/B 교대까지 검사하며, 트랙을 넘어 `id`·발화 `text`가 겹치지 않는지도 확인합니다. `validate.py`는 폴더 구조를 보고 자동으로 라우팅합니다(`data/generative/`→생성형, `data/multiturn/`→멀티턴, 그 외→리라이트).
 
 ### 스타일·번역투 경량 평가 하네스 (`scripts/eval_style.py`)
 
@@ -206,15 +302,31 @@ python3 scripts/eval_style.py --predictions preds.jsonl --show-violations 20 --j
 | **스타일 어미 적합도** | `style`별 기대 종결어미·표식 패턴(36종, `STYLE_PATTERNS`)에 하나 이상 맞는 비율. `chat_short`은 35자 이하 짧은 메신저 문장도 인정. 일상 18종·캐릭터/사투리 12종·콘셉트 6종 그룹별 요약도 출력 |
 | **`base_text` 복사 회피율** | 예측문이 `base_text`와 같으면(앞뒤·중복 공백만 무시) 위반 |
 
-`--self-test`는 데이터셋 1,140건의 골드 `text`를 그대로 예측으로 넣어 `avoid_examples` 회피율 100%·스타일 어미 적합도 100%·`base_text` 복사 회피율 100%를 확인하고, `base_text`·`avoid_examples[0]`을 그대로 넣은 탐지 프로브가 모두 위반으로 잡히는지도 점검합니다.
+`--self-test`는 리라이트 트랙 1,140건의 골드 `text`를 그대로 예측으로 넣어 `avoid_examples` 회피율 100%·스타일 어미 적합도 100%·`base_text` 복사 회피율 100%를 확인하고, `base_text`·`avoid_examples[0]`을 그대로 넣은 탐지 프로브가 모두 위반으로 잡히는지도 점검합니다. (v0.4.0부터 생성형·멀티턴 트랙은 이 하네스의 대상에서 제외됩니다.)
 
 ### 통계 리포트
 
 ```bash
-python3 scripts/stats.py                 # 전체 요약·domain/category/channel/region 분포·채움률·부족한 스타일 Top 5
+python3 scripts/stats.py                 # 3트랙 요약·분포·tension·style_shift 비율·채움률·부족 스타일 Top 5
 python3 scripts/stats.py --summary       # $GITHUB_STEP_SUMMARY에 append
 python3 scripts/stats.py --out stats.md
 ```
+
+### LoRA SFT 변환기 (`scripts/export_sft.py`)
+
+표준 라이브러리만으로 3트랙을 OpenAI Chat / ShareGPT 형식의 SFT JSONL로 변환합니다.
+
+```bash
+python3 scripts/export_sft.py --format openai   --out dist/sft_openai.jsonl
+python3 scripts/export_sft.py --format sharegpt --out dist/sft_sharegpt.jsonl
+python3 scripts/export_sft.py --format openai --tracks generative,multiturn --out dist/sft_gen_mt.jsonl
+python3 scripts/export_sft.py --format openai --out dist/sft_openai.jsonl --show 2   # 샘플 2건 출력
+```
+
+- `--tracks` 기본값은 전체 3트랙(`rewrite,generative,multiturn`)이며, 전체 변환 시 **1,400 샘플**(리라이트 1,140 + 생성형 200 + 멀티턴 60)입니다.
+- `--format openai`는 `{"messages": [{"role": "system|user|assistant", "content": "..."}]}`, `--format sharegpt`는 `{"conversations": [{"from": "system|human|gpt", "value": "..."}]}` 형식입니다.
+- 트랙 A는 상황·관계·감정·말투 + `base_text` → `text`, 트랙 B는 상황·의도·관계·감정·긴장도·말투 → `text`, 트랙 C는 상황·참여자·턴별 톤 흐름을 system에 넣고 `speaker A`→`user`, `speaker B`→`assistant`로 2~4턴을 그대로 매핑합니다.
+- `dist/`는 `.gitignore` 대상입니다.
 
 ### Few-shot 프롬프트 빌더
 
@@ -232,7 +344,7 @@ python3 scripts/build_fewshot.py --style polite_neutral --limit 3 \
 ### Hugging Face 패키징
 
 ```bash
-python3 scripts/export_hf.py             # dist/ko_maltu_db.jsonl (+ pyarrow 있으면 .parquet), dist/README.md, dist/SHA256SUMS
+python3 scripts/export_hf.py             # dist/ko_maltu_db.jsonl(리라이트 병합) + native_ko_v1.jsonl·conversations_v1.jsonl 복사 + dist/README.md, dist/SHA256SUMS
 ```
 
 `dist/`는 `.gitignore` 대상입니다. `dataset_card/README.md`의 YAML 메타데이터 카드가 `dist/README.md`로 복사되므로, Hugging Face 계정/토큰이 준비되면 `dist/` 폴더를 그대로 데이터셋 저장소로 업로드하면 됩니다.
@@ -261,7 +373,7 @@ python3 scripts/migrate_v0_2_0.py           # 적용(여러 번 실행해도 동
 
 1. `python3 scripts/validate.py` — `data/` 아래 전체 JSONL 검증 + Actions Summary(도메인·채널 분포) 기록
 2. `python3 -m unittest discover -s tests -v` — 검증기·평가 하네스 단위 테스트 실행
-3. `python3 scripts/stats.py --summary` — 통계(요약·분포·채움률·부족 스타일 Top 5)를 Actions Summary에 append
+3. `python3 scripts/stats.py --summary` — 3트랙 통계(요약·분포·tension·style_shift·채움률·부족 스타일 Top 5)를 Actions Summary에 append
 
 워크플로는 `actions/checkout@v5`, `actions/setup-python@v6`(Node 24), Python 3.12를 사용합니다. 새 데이터 파일을 추가해도 `data/` 아래에 두기만 하면 자동으로 검사 대상에 포함됩니다.
 
@@ -276,6 +388,7 @@ python3 scripts/migrate_v0_2_0.py           # 적용(여러 번 실행해도 동
 - [x] 캐릭터·사투리·콘셉트 v2 — 10개 상황 × 18종 = 180건 (**총 85개 상황 · 1,020건**, 36종 말투)
 - [x] **v0.2.0 품질 고도화** — `domain`+정규화 `category` 2단계 분류, `avoid_examples` 필수화, 엄격 검증기·단위 테스트·통계 리포트·Few-shot 빌더·HF 패키징·SHA256SUMS
 - [x] **v0.3.0 밸런스·평가 하네스** — `seed/` 부족 말투 5종 보강 + 고객 응대 신규 상황 7개(`s0062`~`s0068`), `relationship` 가변성 규칙 문서화, `scripts/eval_style.py` 경량 평가 하네스·단위 테스트 (**총 92개 상황 · 1,140건**)
+- [x] **v0.4.0 3트랙 구축** — 트랙 B 순수 생성형 200건(`data/generative/native_ko_v1.jsonl`), 트랙 C 멀티턴 60대화/192턴(`data/multiturn/conversations_v1.jsonl`), 3트랙 자동 라우팅 검증기·통계·`scripts/export_sft.py` LoRA SFT 변환기·단위 테스트 (**총 9개 파일 · 1,400건**) 
 - [x] `seed/` 부족 말투 보강 (`customer_support`, `empathy_care`, `historical_gentle`, `senior_blunt`, `energetic_extrovert`)
 - [ ] 일상 상황 100개 × 18개 말투 = 1,800건 1차 데이터 구축 (현재 일상 68개 상황 · 708건, 전체 92개 상황 · 1,140건)
 - [ ] 관계별(친한 친구 / 연인 / 직장 상사 / 고객 / 가족) 화용 변화 세트 추가

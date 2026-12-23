@@ -300,27 +300,35 @@ class ValidateRecordsTests(unittest.TestCase):
 
 
 class RepoDatasetTests(unittest.TestCase):
-    """실제 저장소 데이터가 검증기를 통과하는지 확인한다."""
+    """실제 저장소 데이터가 3트랙 라우팅 검증기를 통과하는지 확인한다."""
 
     def test_repo_dataset_is_valid(self):
-        schema = V.load_schema()
-        pairs: list[tuple[str, dict]] = []
-        errors: list[str] = []
-        for path in sorted((ROOT / "data").rglob("*.jsonl")):
-            with path.open(encoding="utf-8") as f:
-                for line_no, raw in enumerate(f, start=1):
-                    line = raw.strip()
-                    if not line:
-                        continue
-                    where = f"{path.relative_to(ROOT)}:{line_no}"
-                    rec = json.loads(line)
-                    errors.extend(V.validate_record(rec, schema, where))
-                    pairs.append((where, rec))
-        errors.extend(V.validate_records(pairs, schema))
+        errors, pairs_by_track, files = V.validate_dataset(ROOT / "data")
         self.assertEqual(errors, [], msg="\n".join(errors[:20]))
-        self.assertEqual(len(pairs), 1140)
-        self.assertEqual(len({r["group_id"] for _, r in pairs}), 92)
-        self.assertEqual(len({r["style"] for _, r in pairs}), 36)
+        self.assertEqual(files, 9)
+        rewrite = pairs_by_track["rewrite"]
+        generative = pairs_by_track["generative"]
+        multiturn = pairs_by_track["multiturn"]
+        self.assertEqual(len(rewrite), 1140)
+        self.assertEqual(len({r["group_id"] for _, r in rewrite}), 92)
+        self.assertEqual(len({r["style"] for _, r in rewrite}), 36)
+        self.assertEqual(len(generative), 200)
+        self.assertEqual(len({r["style"] for _, r in generative}), 36)
+        self.assertEqual(len(multiturn), 60)
+        self.assertEqual(sum(len(r["turns"]) for _, r in multiturn), 192)
+        self.assertEqual(len({r["domain"] for _, r in generative}), 16)
+        self.assertEqual(len({r["domain"] for _, r in multiturn}), 16)
+
+    def test_route_tracks_by_directory(self):
+        data = ROOT / "data"
+        self.assertEqual(V.track_for_path(data / "seed" / "sample_parallel.jsonl", data), "rewrite")
+        self.assertEqual(V.track_for_path(data / "personas" / "archetypes_v1.jsonl", data), "rewrite")
+        self.assertEqual(
+            V.track_for_path(data / "generative" / "native_ko_v1.jsonl", data), "generative"
+        )
+        self.assertEqual(
+            V.track_for_path(data / "multiturn" / "conversations_v1.jsonl", data), "multiturn"
+        )
 
 
 if __name__ == "__main__":

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""data/ 아래 JSONL 전체를 Hugging Face Datasets 업로드용 단일 파일로 병합한다.
+"""ko-maltu-db를 Hugging Face Datasets 업로드용 패키지로 내보낸다 (v0.4.0, 3트랙).
 
 출력
-- dist/ko_maltu_db.jsonl   : 모든 레코드를 병합한 단일 JSONL (현재 1,140건)
-- dist/ko_maltu_db.parquet : PyArrow가 설치되어 있을 때만 함께 생성
+- dist/ko_maltu_db.jsonl   : 트랙 A 리라이트 레코드 병합본 (1,140건, 기존과 동일)
+- dist/native_ko_v1.jsonl  : 트랙 B 생성형 데이터 복사본 (200건)
+- dist/conversations_v1.jsonl : 트랙 C 멀티턴 대화 복사본 (60대화)
+- dist/ko_maltu_db.parquet : PyArrow가 설치되어 있을 때만 함께 생성(리라이트 병합본)
 - dist/README.md           : dataset_card/README.md 복사본 (HF Dataset Card)
 - dist/SHA256SUMS          : dist 산출물 체크섬
 
@@ -14,9 +16,6 @@
 
 업로드 예(별도로 Hugging Face 토큰/계정이 있을 때):
     huggingface-cli upload <hf-user>/ko-maltu-db dist . --repo-type dataset
-    # 또는 python:
-    # from datasets import load_dataset
-    # ds = load_dataset("<hf-user>/ko-maltu-db")
 """
 
 from __future__ import annotations
@@ -34,6 +33,14 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 DEFAULT_OUT_DIR = ROOT / "dist"
 CARD_SRC = ROOT / "dataset_card" / "README.md"
+
+# 리라이트 트랙(트랙 A)만 dist/ko_maltu_db.jsonl로 병합한다.
+REWRITE_DIRS = ("seed", "personas")
+# 다른 트랙은 원본 JSONL을 dist/에 파일명 그대로 복사한다.
+EXTRA_TRACK_FILES = (
+    ("generative", "native_ko_v1.jsonl"),
+    ("multiturn", "conversations_v1.jsonl"),
+)
 
 CANONICAL_ORDER = [
     "id",
@@ -76,22 +83,41 @@ FIELD_DTYPES: list[tuple[str, str]] = [
 ]
 
 
-def load_all(data_dir: Path) -> list[dict[str, Any]]:
+def _load_jsonl(path: Path, ordered: bool) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
-    for path in sorted(data_dir.rglob("*.jsonl")):
-        with path.open(encoding="utf-8") as f:
-            for line_no, raw in enumerate(f, start=1):
-                line = raw.strip()
-                if not line:
-                    continue
-                try:
-                    rec = json.loads(line)
-                except json.JSONDecodeError as e:
-                    raise SystemExit(f"{path}:{line_no}: invalid JSON ({e})")
-                ordered = {k: rec[k] for k in CANONICAL_ORDER if k in rec}
-                ordered.update({k: v for k, v in rec.items() if k not in ordered})
-                records.append(ordered)
+    with path.open(encoding="utf-8") as f:
+        for line_no, raw in enumerate(f, start=1):
+            line = raw.strip()
+            if not line:
+                continue
+            try:
+                rec = json.loads(line)
+            except json.JSONDecodeError as e:
+                raise SystemExit(f"{path}:{line_no}: invalid JSON ({e})")
+            if ordered:
+                obj = {k: rec[k] for k in CANONICAL_ORDER if k in rec}
+                obj.update({k: v for k, v in rec.items() if k not in obj})
+                rec = obj
+            records.append(rec)
     return records
+
+
+def load_rewrite(data_dir: Path) -> list[dict[str, Any]]:
+    records: list[dict[str, Any]] = []
+    for name in REWRITE_DIRS:
+        d = data_dir / name
+        if not d.exists():
+            continue
+        for path in sorted(d.rglob("*.jsonl")):
+            records.extend(_load_jsonl(path, ordered=True))
+    return records
+
+
+def load_extra(data_dir: Path, track: str, filename: str) -> list[dict[str, Any]]:
+    path = data_dir / track / filename
+    if not path.exists():
+        return []
+    return _load_jsonl(path, ordered=False)
 
 
 def sha256_file(path: Path) -> str:
@@ -109,15 +135,15 @@ def write_jsonl(records: list[dict[str, Any]], path: Path) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="ko-maltu-db Hugging Face 패키징 exporter")
+    ap = argparse.ArgumentParser(description="ko-maltu-db Hugging Face 패키징 exporter (v0.4.0 3트랙)")
     ap.add_argument("--data-dir", type=Path, default=DATA_DIR)
     ap.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     ap.add_argument("--no-parquet", action="store_true", help="PyArrow가 있어도 Parquet를 만들지 않음")
     args = ap.parse_args(argv)
 
-    records = load_all(args.data_dir)
+    records = load_rewrite(args.data_dir)
     if not records:
-        print(f"No .jsonl files found under {args.data_dir}", file=sys.stderr)
+        print(f"No rewrite .jsonl files found under {args.data_dir}", file=sys.stderr)
         return 1
 
     out_dir: Path = args.out_dir
@@ -148,6 +174,21 @@ def main(argv: list[str] | None = None) -> int:
             outputs.append(parquet_path)
             print(f"Parquet: wrote {parquet_path.name} (pyarrow {pa.__version__})")
 
+    # 트랙 B·C 파일 복사
+    extra_summary: list[str] = []
+    for track, filename in EXTRA_TRACK_FILES:
+        src = args.data_dir / track / filename
+        if not src.exists():
+            print(f"WARNING: missing track file {src}", file=sys.stderr)
+            continue
+        dst = out_dir / filename
+        shutil.copyfile(src, dst)
+        outputs.append(dst)
+        extra_count = len(_load_jsonl(src, ordered=False))
+        extra_summary.append(f"{track}={extra_count}")
+    if extra_summary:
+        print("Extra track files: " + ", ".join(extra_summary))
+
     if CARD_SRC.exists():
         shutil.copyfile(CARD_SRC, out_dir / "README.md")
         outputs.append(out_dir / "README.md")
@@ -163,7 +204,7 @@ def main(argv: list[str] | None = None) -> int:
     groups = {r["group_id"] for r in records}
     styles = {r["style"] for r in records}
     print(
-        f"Exported {len(records):,} records across {len(groups)} groups and {len(styles)} styles -> {jsonl_path}"
+        f"Exported {len(records):,} rewrite records across {len(groups)} groups and {len(styles)} styles -> {jsonl_path}"
     )
     for domain, count in Counter(r["domain"] for r in records).most_common():
         print(f"  {domain:16s} {count}")
