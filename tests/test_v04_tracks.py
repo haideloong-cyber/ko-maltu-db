@@ -42,6 +42,7 @@ def gen_record() -> dict:
         "avoid_examples": ["오늘 무엇을 하십니까?"],
         "source": "original_seed",
         "verified": True,
+        "provenance": "synthetic_edited",
     }
 
 
@@ -76,6 +77,7 @@ def mt_record() -> dict:
         "avoid_examples": ["당신의 일정을 문의합니다."],
         "source": "original_seed",
         "verified": True,
+        "provenance": "synthetic_edited",
     }
 
 
@@ -95,6 +97,7 @@ def rw_record() -> dict:
         "avoid_examples": ["오늘 무엇을 하십니까?"],
         "source": "original_seed",
         "verified": True,
+        "provenance": "synthetic_edited",
     }
 
 

@@ -36,6 +36,7 @@ def valid_record() -> dict:
         "avoid_examples": ["오늘 무엇을 하십니까?"],
         "source": "original_seed",
         "verified": True,
+        "provenance": "synthetic_edited",
     }
 
 

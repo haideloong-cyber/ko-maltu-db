@@ -38,6 +38,23 @@
 7. 전 트랙 공통 규칙
    - `id`는 트랙을 넘어 고유해야 함
    - 발화 `text`(트랙 C는 각 턴의 text)는 트랙을 넘어 고유해야 함
+8. v1.0.0 교차 검증 규칙
+   a) 반말 어미 + 높임 호칭 충돌: 같은 문장에서 높임 호칭(…님 어미의 호칭, 예: 선생님·
+      고객님·대표님·사장님·원장님)을 부르면서 문장 끝이 반말 어미(어/아/지/자/다/냐/니/
+      거라/잖아 등)인 경우 오류. 단, 한국어에서 노년층 화자가 서비스 종사자를 '사장님
+      ~겠니'처럼 부르거나(시니어 페르소나), 캐주얼·친구 말투에서 '형님/기사님 반값에 안
+      되겠어'처럼 말하는 것은 화용적으로 흔한 의도된 변이이므로
+      INFORMAL_REGISTER_EXCEPTION_STYLES 15종(casual_friend·casual_blunt·casual_playful·
+      chat_short·teen_casual·senior_warm·senior_blunt·elder_grandma·elder_grandpa·
+      boss_oldschool·dialect_*)은 예외로 둔다. 친족 호칭(부모님·장모님 등)의 3인칭 언급,
+      따울표 인용문 안의 발화, 문장 중간의 비호격 용법은 호칭 충돌로 보지 않는다.
+   b) 금기어·허용/금지 어미 불일치: 캐릭터 시트 정의에서 allowed_endings와
+      forbidden_endings가 겹치거나 서로 접미사 관계이거나, allowed_endings·self_term·
+      target_term이 taboo_words·forbidden_terms와 같은 값이면 오류. 시트의 sample_line과
+      제약 필드(allowed_endings 등)를 동반한 레코드(validate_record_against_sheet)도 같은
+      규칙으로 검사한다.
+   c) max_sentence_chars 초과: 시트가 max_sentence_chars를 정의하면 sample_line 또는 시트
+      제약을 받는 텍스트의 길이가 이를 넘을 때 오류로 차단한다.
 
 성공 시 3트랙 통계를 출력하고, 환경변수 GITHUB_STEP_SUMMARY가 설정되어 있으면 같은 내용을
 마크다운으로 append한다. 실패 시 0이 아닌 종료 코드로 끝난다.
@@ -90,6 +107,264 @@ SPLIT_TO_TRACK: dict[str, str] = {
 RESPONDER_EXCEPTION_GROUPS: frozenset[str] = frozenset(
     {"s0005", "s0022", "s0023", "s0026", "s0027"}
 )
+
+# ---------------------------------------------------------------------------
+# v1.0.0 교차 검증 규칙
+# ---------------------------------------------------------------------------
+# 반말 어미가 의도된 페르소나·세대·방언 스타일 (높임 호칭과 반말 어미의 병용이
+# 한국어 화용상 자연스러운 스타일). 이 밖의 존대/격식 스타일에서는 높임 호칭 +
+# 반말 어미를 교차 오류로 막는다.
+INFORMAL_REGISTER_EXCEPTION_STYLES: frozenset[str] = frozenset(
+    {
+        "casual_friend",
+        "casual_blunt",
+        "casual_playful",
+        "chat_short",
+        "teen_casual",
+        "senior_warm",
+        "senior_blunt",
+        "elder_grandma",
+        "elder_grandpa",
+        "boss_oldschool",
+        "dialect_gyeongsang",
+        "dialect_jeolla",
+        "dialect_chungcheong",
+        "dialect_gangwon",
+        "dialect_jeju",
+    }
+)
+
+# 높임 호칭으로 보지 않는 친족·3인칭 호칭.
+NON_ADDRESS_HONORIFIC_TERMS: frozenset[str] = frozenset(
+    {"부모님", "장모님", "시부모님", "조부모님", "할머님", "할아버님", "어머님", "아버님"}
+)
+
+# 높임 호칭(…님)이 문장 안에서 호격으로 쓰인 경우: 호칭 바로 뒤에 쉼표·느낌표·물음표가
+# 오거나 문장 끝에 온다. (예: '선생님, 알겠어?', '이거 뭐야, 사장님')
+HONORIFIC_VOCATIVE_RE = re.compile(r"(?P<term>[가-힣]{1,6}님)(?=\s*(?:[,!?]|$))")
+
+# 존대·격식·하게체·사극·방언 어미 — 반말로 보지 않는다.
+_POLITE_SOFT_ENDING_RE = re.compile(
+    r"(?:"
+    r"니다|니까|세요|십시오|십시요|시오|시다|읍시다|요|죠|지요|는데요|네요|군요|잖아요|거든요|"
+    r"예요|이에요|아요|어요|해요|돼요|봐요|와요|가요|드려요|게요|ㄹ게요|을까요|겠습니다|"
+    r"겠습니까|습니까|입니다|합니다|됩니다|드립니다|바랍니다|부탁드립니다|하옵니다|"
+    r"하시오|하십시오|하시소|하시게|으시게|시게|소서|이옵소서|소이다|"
+    r"하오|이오|겠소|구려|구먼|구나|군|시소|시우|수다|수꽈|우다|우꽈|이소|하이소|"
+    r"가이소|주이소|하거라|하라|느니라|노라|도다|하세|일세|려무나|란다|단다|"
+    r"(?:보|주|두|먹|앉|가|오)게"
+    r")$"
+)
+
+# 반말 종결어미(문장 끝). 위 _POLITE_SOFT_ENDING_RE에 먼저 걸리지 않은 경우에만 판정한다.
+_INFORMAL_ENDING_RE = re.compile(
+    r"(?:"
+    r"다|어|아|여|지|네|잖아|거든|는데|야|니|냐|자|라|거라|너라|봐|줘|려|마|해|돼|와|가|래|게|까|걸|"
+    r"음|함|임|됨|냄|봄|삼|셈|데|던데|더라|겠다|겠어|었어|았어|했어|겠지|겠네|했나|있나|왔나|"
+    r"봐라|먹어|줘라|줄게|할게|갈게|거야|줄래|어때|됐어|왔어|잖니|겠니|을게|ㄹ게|지내|"
+    r"배불러|좋겠어|구만|하거라|느니라|구나"
+    r")$"
+)
+
+_QUOTE_SPAN_RE = re.compile(r'“[^”]*”|‘[^’]*’|"[^"]*"')
+_SENTENCE_SEGMENT_RE = re.compile(r"[^.!?…\n]+")
+_TAIL_STRIP_CHARS = " \t\n\r.,!?…~\"'“”‘’()[]{}"
+# 호칭을 떼고 나면 단독 감탄사만 남는 경우(예: '네, 고객님', '어, 손님')는 어미 판정을 건넁뛴다.
+_STANDALONE_INTERJECTIONS: frozenset[str] = frozenset(
+    {"네", "예", "응", "어", "아", "음", "오", "어머", "아이쿠", "허허", "옳지", "바로"}
+)
+
+
+def _strip_sentence_tail(s: str) -> str:
+    """문장 끝의 문장부호·따옴표·웃음표기를 제거해 어미 판정용 문자열을 만든다."""
+    out = s.strip()
+    while out:
+        out2 = out.rstrip(_TAIL_STRIP_CHARS)
+        out2 = re.sub(r"[ㅋㅎㅠㅜㅇ\s]+$", "", out2)
+        if out2 == out:
+            break
+        out = out2
+    return out
+
+
+def _inside_quote(spans: list[tuple[int, int]], pos: int) -> bool:
+    return any(start <= pos < end for start, end in spans)
+
+
+def find_informal_honorific_conflicts(
+    text: str, style: str | None = None, label: str = "text"
+) -> list[str]:
+    """반말 어미와 높임 호칭이 같은 문장에서 충돌하는지 검사한다 (v1.0.0 규칙 8a)."""
+    if style in INFORMAL_REGISTER_EXCEPTION_STYLES:
+        return []
+    if not isinstance(text, str) or not text:
+        return []
+    errors: list[str] = []
+    quote_spans = [(m.start(), m.end()) for m in _QUOTE_SPAN_RE.finditer(text)]
+    for seg in _SENTENCE_SEGMENT_RE.finditer(text):
+        sentence = seg.group(0)
+        matches = []
+        for m in HONORIFIC_VOCATIVE_RE.finditer(sentence):
+            term = m.group("term")
+            if term in NON_ADDRESS_HONORIFIC_TERMS:
+                continue
+            abs_pos = seg.start() + m.start()
+            if _inside_quote(quote_spans, abs_pos):
+                continue
+            matches.append((m.start(), m.end(), term))
+        if not matches:
+            continue
+        # 호칭을 제거한 나머지 문장의 끝 어미를 판정한다.
+        pieces: list[str] = []
+        cursor = 0
+        for start, end, _term in matches:
+            pieces.append(sentence[cursor:start])
+            cursor = end
+            while cursor < len(sentence) and sentence[cursor] in " \t,":
+                cursor += 1
+        pieces.append(sentence[cursor:])
+        remainder = " ".join(pieces).strip()
+        remainder = _strip_sentence_tail(remainder)
+        if not remainder or remainder in _STANDALONE_INTERJECTIONS:
+            continue
+        last_word = remainder.split()[-1]
+        last_word = _strip_sentence_tail(last_word)
+        if not last_word:
+            continue
+        if _POLITE_SOFT_ENDING_RE.search(last_word):
+            continue
+        if _INFORMAL_ENDING_RE.search(last_word):
+            term = matches[0][2]
+            errors.append(
+                f"{label}: informal ending paired with honorific address term {term!r}: "
+                f"{_TRAILING_WS_RE.sub(' ', sentence.strip())!r}"
+            )
+    return errors
+
+
+_TRAILING_WS_RE = re.compile(r"\s+")
+
+
+def find_ending_rule_conflicts(sheet: dict[str, Any]) -> list[str]:
+    """캐릭터 시트 정의의 금기어·허용/금지 어미 불일치를 검사한다 (v1.0.0 규칙 8b)."""
+    errors: list[str] = []
+    allowed = [str(x) for x in sheet.get("allowed_endings", []) if isinstance(x, str)]
+    forbidden = [str(x) for x in sheet.get("forbidden_endings", []) if isinstance(x, str)]
+    taboo = [str(x) for x in sheet.get("taboo_words", []) if isinstance(x, str)]
+    rules = sheet.get("addressing_rules") if isinstance(sheet.get("addressing_rules"), dict) else {}
+    forbidden_terms = [str(x) for x in rules.get("forbidden_terms", []) if isinstance(x, str)]
+    for a in allowed:
+        if not a:
+            continue
+        for f in forbidden:
+            if not f:
+                continue
+            if a == f:
+                errors.append(f"ending {a!r} is in both allowed_endings and forbidden_endings")
+            elif a.endswith(f) or f.endswith(a):
+                errors.append(f"allowed ending {a!r} collides with forbidden ending {f!r}")
+        for t in taboo:
+            if t and (a == t or a.endswith(t) or t.endswith(a)):
+                errors.append(f"allowed ending {a!r} collides with taboo word {t!r}")
+        for ft in forbidden_terms:
+            if ft and a == ft:
+                errors.append(f"allowed ending {a!r} is also a forbidden term {ft!r}")
+    for field in ("self_term", "target_term"):
+        term = rules.get(field)
+        if not isinstance(term, str) or not term:
+            continue
+        if term in forbidden_terms:
+            errors.append(f"{field} {term!r} is also in forbidden_terms")
+        if term in taboo:
+            errors.append(f"{field} {term!r} is also in taboo_words")
+    return errors
+
+
+def validate_constrained_text(
+    text: Any,
+    *,
+    allowed_endings: list[str] | None = None,
+    forbidden_endings: list[str] | None = None,
+    taboo_words: list[str] | None = None,
+    forbidden_terms: list[str] | None = None,
+    max_sentence_chars: int | None = None,
+    style: str | None = None,
+    label: str = "text",
+) -> list[str]:
+    """시트 제약(금기어·허용/금지 어미·최대 길이·반말/호칭)을 텍스트 1개에 교차 적용한다.
+
+    v1.0.0 규칙 8b·8c. 텍스트는 대사 1건(대표 대사·평가 응답 등)을 전제로 하며,
+    길이는 기존 sheet_lib.analyze_text와 동일하게 텍스트 전체 글자 수로 비교한다.
+    """
+    if not isinstance(text, str):
+        return [f"{label}: must be a string"]
+    stripped = text.strip()
+    errors: list[str] = []
+    for w in taboo_words or []:
+        if isinstance(w, str) and w and w in stripped:
+            errors.append(f"{label}: contains taboo word {w!r}")
+    for w in forbidden_terms or []:
+        if isinstance(w, str) and w and w in stripped:
+            errors.append(f"{label}: contains forbidden term {w!r}")
+    segments = [s.strip(_TAIL_STRIP_CHARS) for s in re.split(r"[.!?…]+", stripped)]
+    segments = [s for s in segments if s]
+    last_seg = segments[-1] if segments else ""
+    if allowed_endings:
+        if not any(isinstance(e, str) and e and last_seg.endswith(e) for e in allowed_endings):
+            errors.append(f"{label}: does not end with any allowed ending {list(allowed_endings)}")
+    for e in forbidden_endings or []:
+        if isinstance(e, str) and e and any(seg.endswith(e) for seg in segments):
+            errors.append(f"{label}: ends with forbidden ending {e!r}")
+    if (
+        isinstance(max_sentence_chars, int)
+        and not isinstance(max_sentence_chars, bool)
+        and max_sentence_chars > 0
+        and len(stripped) > max_sentence_chars
+    ):
+        errors.append(
+            f"{label}: length {len(stripped)} > max_sentence_chars {max_sentence_chars}"
+        )
+    errors.extend(find_informal_honorific_conflicts(stripped, style=style, label=label))
+    return errors
+
+
+def validate_record_against_sheet(rec: dict[str, Any], sheet: dict[str, Any], label: str = "record") -> list[str]:
+    """시트 제약을 동반한 레코드(또는 시트 sample_line)를 시트 규칙에 교차 검증한다.
+
+    레코드는 리라이트·생성형은 `text`, 멀티턴은 첫 번째 응답자(B) 턴 텍스트를 대표 대사로
+    본다. `style`이 있으면 시트 style보다 레코드 style을 우선해 판정한다.
+    """
+    if not isinstance(rec, dict) or not isinstance(sheet, dict):
+        return []
+    rules = sheet.get("addressing_rules") if isinstance(sheet.get("addressing_rules"), dict) else {}
+    text: Any = None
+    style = sheet.get("style") if isinstance(sheet.get("style"), str) else None
+    if rec.get("turns") is not None and isinstance(rec.get("turns"), list):
+        for turn in rec["turns"]:
+            if isinstance(turn, dict) and turn.get("speaker") == "B":
+                text = turn.get("text")
+                style = turn.get("style", style)
+                break
+    else:
+        text = rec.get("text") if "text" in rec else rec.get("sample_line")
+        if isinstance(rec.get("style"), str):
+            style = rec["style"]
+    if text is None:
+        return []
+    if isinstance(rec.get("sheet_id"), str):
+        label = f"{label}[{rec['sheet_id']}]"
+    errors = validate_constrained_text(
+        text,
+        allowed_endings=[x for x in sheet.get("allowed_endings", []) if isinstance(x, str)],
+        forbidden_endings=[x for x in sheet.get("forbidden_endings", []) if isinstance(x, str)],
+        taboo_words=[x for x in sheet.get("taboo_words", []) if isinstance(x, str)],
+        forbidden_terms=[x for x in rules.get("forbidden_terms", []) if isinstance(x, str)],
+        max_sentence_chars=sheet.get("max_sentence_chars") if isinstance(sheet.get("max_sentence_chars"), int) else None,
+        style=style,
+        label=label,
+    )
+    return errors
+
 
 # 생성형·멀티턴 트랙의 `text`에서 금지하는 기계적 번역투 표지.
 # (avoid_examples에는 번역투 예시가 들어가므로 text에만 적용한다.)
@@ -290,6 +565,11 @@ def validate_record(rec: Any, schema: dict, where: str = "") -> list[str]:
     if isinstance(base_text, str) and isinstance(text, str) and base_text == text:
         errors.append(f"{prefix}'text' must differ from 'base_text' (parallel rewrite example required)")
 
+    # v1.0.0 교차 규칙 8a: 같은 레코드의 text가 높임 호칭 + 반말 어미로 충돌하는지
+    style = rec.get("style") if isinstance(rec.get("style"), str) else None
+    if isinstance(text, str):
+        for err in find_informal_honorific_conflicts(text, style=style, label=f"{prefix}'text'"):
+            errors.append(err)
     return errors
 
 
@@ -388,6 +668,8 @@ def validate_generative_record(rec: Any, schema: dict, where: str = "") -> list[
     if isinstance(text, str):
         for marker in find_translationese(text):
             errors.append(f"{prefix}'text' contains banned translationese marker {marker!r}")
+        style = rec.get("style") if isinstance(rec.get("style"), str) else None
+        errors.extend(find_informal_honorific_conflicts(text, style=style, label=f"{prefix}'text'"))
 
     return errors
 
@@ -450,6 +732,12 @@ def validate_multiturn_record(rec: Any, schema: dict, where: str = "") -> list[s
                     errors.append(
                         f"{prefix}'turns[{idx}].text' contains banned translationese marker {marker!r}"
                     )
+                tstyle = turn.get("style") if isinstance(turn.get("style"), str) else None
+                errors.extend(
+                    find_informal_honorific_conflicts(
+                        text, style=tstyle, label=f"{prefix}'turns[{idx}].text'"
+                    )
+                )
 
     return errors
 
@@ -543,6 +831,17 @@ def validate_sheet_record(rec: Any, schema: dict, where: str = "") -> list[str]:
 
     for err in sheetlib.check_sheet_sample(rec):
         errors.append(f"{prefix}{err}")
+
+    # v1.0.0 교차 규칙 8b·8c: 시트 정의·sample_line의 금기어/어미 일치 및 반말+호칭 충돌
+    for err in find_ending_rule_conflicts(rec):
+        errors.append(f"{prefix}sheet {rec.get('sheet_id', '?')}: {err}")
+    sample = rec.get("sample_line")
+    if isinstance(sample, str):
+        sheet_style = rec.get("style") if isinstance(rec.get("style"), str) else None
+        for err in find_informal_honorific_conflicts(
+            sample, style=sheet_style, label=f"{prefix}sample_line"
+        ):
+            errors.append(err)
     return errors
 
 
@@ -743,6 +1042,23 @@ def validate_dataset(data_dir: Path = DATA_DIR) -> tuple[list[str], dict[str, li
     if sheet_pairs_by_split["unknown"]:
         errors.extend(validate_sheet_records(sheet_pairs_by_split["unknown"], expected_split=None))
     errors.extend(validate_sheet_dataset(sheet_pairs_by_split))
+
+    # v1.0.0 규칙 8b·8c: `sheet_id`로 시트 제약을 참조하는 레코드가 있으면 시트 규칙과 교차 검증한다.
+    # (현재 3트랙 데이터에는 sheet_id 필드가 없으며, 향후 제약 동반 레코드용 훅이다.)
+    sheet_index = {
+        rec.get("sheet_id"): rec
+        for split_pairs in sheet_pairs_by_split.values()
+        for _, rec in split_pairs
+        if isinstance(rec, dict) and isinstance(rec.get("sheet_id"), str)
+    }
+    for track in TRACKS:
+        for where, rec in pairs_by_track[track]:
+            if not isinstance(rec, dict):
+                continue
+            sid = rec.get("sheet_id")
+            if isinstance(sid, str) and sid in sheet_index:
+                for err in validate_record_against_sheet(rec, sheet_index[sid], label=where):
+                    errors.append(err)
     return errors, pairs_by_track, dataset_files
 
 

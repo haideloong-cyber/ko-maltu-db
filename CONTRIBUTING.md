@@ -4,6 +4,12 @@
 
 ## 추가하는 방법
 
+0. 새 레코드·캐릭터 시트에는 **`provenance` 필수 필드**를 반드시 채웁니다(v1.0.0).
+   - `human`: 사람이 외부 생성 모델 없이 처음부터 직접 작성한 레코드
+   - `synthetic_edited`: AI가 초안을 생성한 뒤 파이프라인 검수·수정(스키마 검증, 중복 제거, 번역투·규칙 기반 교정, `avoid_examples` 작성, QA 통과)을 거쳐 채택한 레코드
+   - `synthetic_raw`: AI 생성 원문을 수정 없이 그대로 수록한 레코드
+   - AI가 만든 문장을 절대 `human`으로 표기하지 마세요. `reviewed_by_native`(원어민·구어 사용자 검수 여부)는 provenance와 별개 필드로 유지됩니다.
+   - 현재 저장소의 10,640건 + 캐릭터 시트 100종은 모두 `synthetic_edited`이며 `human`·`synthetic_raw`는 0건입니다.
 1. `taxonomy.md`에서 말투 코드(`style`)를 확인합니다.
 2. `taxonomy.md`의 도메인 표에서 상위 `domain`(16종 enum)을 고르고, 세부 `category`를 정합니다.
    - `category`는 슬래시(`/`) 없이 공백과 가운뎃점(`·`)만으로 씁니다. 예: `약속 시간 변경`, `계산·결제 확인`
@@ -74,6 +80,17 @@
 - **2계층 블라인드 평가셋 (`eval/unseen_60_rubric.jsonl` + `eval/RUBRIC.md`, v0.8.0)**: `eval_unseen` 20시트 × 3상황 = 60건. 1차 `scripts/eval_sheet.py --predictions preds.jsonl --sheet-split eval_unseen` 규칙 채점 + 2차 LLM-as-a-Judge/인간 블라인드 채점(성격 반영도·구어 자연스러움·관계/호흡 일관성·세계관 몰입도 1~5점, `disqualifiers` 즉시 0점).
 - **Track A 파일 수 안내**: `data/seed/` 9개 + `data/personas/` 6개 = **15개 파일**(5,000건)입니다.
 
+## v1.0.0 provenance · 교차 검증 · 실무 도구
+
+- **provenance 태깅 기준 (v1.0.0)**: 4개 스키마(`maltu`·`generative`·`multiturn`·`character_sheet`)에서 `human`/`synthetic_edited`/`synthetic_raw` enum을 필수 필드로 검증합니다. 기존 레코드 일괄 추가는 `python3 scripts/migrate_v1_0_0.py --check`로 확인한 뒤 `python3 scripts/migrate_v1_0_0.py`로 적용합니다(idempotent). `scripts/stats.py`가 provenance 분포를 집계하고, `scripts/export_sft.py --provenance`·`scripts/export_hf.py --provenance`로 부분집합만 내보낼 수 있습니다.
+- **`validate.py` 교차 규칙 3종 (v1.0.0)**: ① 같은 문장에서 높임 호칭(`…님`: 선생님·고객님·대표님·사장님·원장님 등)을 부르며 반말 어미로 끝내면 오류입니다. 단 `casual_friend`·`casual_blunt`·`casual_playful`·`chat_short`·`teen_casual`·`senior_warm`·`senior_blunt`·`elder_grandma`·`elder_grandpa`·`boss_oldschool`·`dialect_*` 5종, 즉 페르소나·세대·방언상 의도된 15종은 예외입니다(예: 노년층 고객 “사장님, … 주겠니”, 경상도 사투리 “선생님, … 고맙다”). 친족 호칭 3인칭 언급·따옴표 인용·비호격 용법·단독 감탄사는 호칭 충돌로 보지 않습니다. ② 캐릭터 시트의 `allowed_endings`·`forbidden_endings` 중복·접미사 충돌, `allowed_endings`/`self_term`/`target_term`과 `taboo_words`/`forbidden_terms` 충돌을 막습니다. ③ 시트의 `max_sentence_chars`를 넘는 `sample_line`·시트 제약 텍스트는 오류로 차단합니다.
+- **조사·치환자 정밀 검사 (`eval_placeholders.py`, v1.0.0)**: 받침 유무에 따른 한글 명사 뒤 조사 오용(`학생를`→`학생을`, `회사으로`→`회사로`, `물으로`→`물로`), 미치환 잔재(`은(는)`·`이(가)`·`을(를)`·`과(와)`·`(으)로`·`{{...}}`·예상치 못한 `{...}`), 대괄호 UI 태그(`[b]`·`[color=red]`) 불일치를 검사합니다. 데이터 추가 후 `python3 scripts/eval_placeholders.py --scan-all`로 전수 스캔하세요.
+- **GPU 없는 외부 예측 채점 (`scripts/eval_predictions.py`, v1.0.0)**: 외부 LLM API 응답·붙여 넣은 JSONL을 `eval/unseen_60_rubric.jsonl`에 맞춰 `eval_sheet.py`+`eval_placeholders.py`로 채점합니다. 형식은 `eval/PREDICTIONS_FORMAT.md` 참고. 스모크 픽스처 `tests/fixtures/eval_predictions_smoke.jsonl`은 합성 검증용이며 실제 모델 점수가 아닙니다.
+- **게임 엔진용 프롬프트 프리셋 (`scripts/export_game_prompts.py`, v1.0.0)**: 캐릭터 시트 + 같은 `style`의 대사 3~5개를 하나의 `system_prompt` JSON/Markdown으로 내보냅니다(`dist/game_prompts_sample.json`).
+- **누수 감사 기본 임계치 0.92 (v1.0.0)**: `python3 scripts/audit_leakage.py --threshold 0.92 --json eval/leakage_report_v1.json --md eval/LEAKAGE_REPORT.md`. 임계치 이상 34쌍은 `parallel_style_variation` 9 · `punctuation_only_repetition` 3 · `near_duplicate_template_repetition` 22로 분류됩니다.
+- **릴리즈 diff (`scripts/release_diff.py`, v1.0.0)**: `--prev-ref v0.9.0`·`--prev-stats`·`--prev-sha256`과 현재 `data/SHA256SUMS`·통계를 비교해 `eval/release_diff_v1.0.0.md` 같은 Markdown 요약을 만듭니다.
+- 데이터를 수정할 때마다 `python3 scripts/validate.py`, `python3 -m unittest discover -s tests -v`, `python3 scripts/eval_placeholders.py --scan-all`, `sha256sum -c data/SHA256SUMS`를 돌리세요.
+
 ## 절대 넣으면 안 되는 것
 
 - 실명, 전화번호, 이메일, 집 주소 등 개인정보
@@ -105,7 +122,8 @@
 - LoRA SFT 변환: `python3 scripts/export_sft.py --format openai|sharegpt --tracks rewrite,generative,multiturn --out dist/sft_openai.jsonl`
 - 시트 주입 SFT (v0.7.0): `python3 scripts/export_sft.py --format openai --with-sheet --sheet-split train|eval_unseen|all --sheet-format text|json --out dist/sft_sheet_train_openai.jsonl`
 - DPO 변환 (v0.8.0~v0.9.0): `python3 scripts/export_dpo.py --stage 1|2|balanced|all --sheet-split train|eval_unseen|all` → `dist/dpo_stage1_translationese.jsonl`(16,576) · `dist/dpo_stage2_sheet_compliance.jsonl`(7,104) · `dist/dpo_train_balanced.jsonl`(23,680) · `dist/dpo_eval_unseen_balanced.jsonl`(4,926)
-- 치환자·조사 검증 (v0.9.0): `python3 scripts/eval_placeholders.py --self-test` / `--predictions preds.jsonl --json report.json`
+- 치환자·조사 검증 (v0.9.0~v1.0.0): `python3 scripts/eval_placeholders.py --self-test` / `--scan-all` / `--predictions preds.jsonl --json report.json`
+- v1.0.0 전체 검증 순서: `python3 scripts/validate.py` → `python3 -m unittest discover -s tests -v` → `python3 scripts/stats.py` → `python3 scripts/eval_placeholders.py --scan-all` → `python3 scripts/audit_leakage.py --threshold 0.92 --json eval/leakage_report_v1.json --md eval/LEAKAGE_REPORT.md` → `python3 scripts/release_diff.py --prev-ref v0.9.0 --to-version v1.0.0 --out eval/release_diff_v1.0.0.md`
 - 소형 모델 베이스라인 (v0.9.0, 미실행 TBD): `python3 eval/run_baseline.py --dry-run` / `eval/BENCHMARK.md`
 - 누수 감사 (v0.8.0): `python3 scripts/audit_leakage.py --json audit_report.json` (`--threshold` 기본 0.99)
 - 시트 자동 채점 (v0.7.0): `python3 scripts/eval_sheet.py --self-test` / `--predictions preds.jsonl --json report.json`

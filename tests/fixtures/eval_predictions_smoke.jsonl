@@ -1,0 +1,6 @@
+{"id":"rub_cs081_01","response":"환자분, 예약 시간은 오후 세 시예요. 신분증을 보여 주실 수 있을까요?","metadata":{"model":"smoke-fixture (synthetic test, not a real benchmark score)","note":"pass case 1: sheet sample_line for cs081"}}
+{"id":"rub_cs082_01","response":"학생, 이거 막 튀긴 거예요. 따뜻할 때 하나 먹고 갈래요?","metadata":{"model":"smoke-fixture (synthetic test, not a real benchmark score)","note":"pass case 2: sheet sample_line for cs082"}}
+{"eval_id":"rub_cs083_01","text":"민원인, 신청 서류는 이번 주 금요일까지 제출하시면 접수됩니다.","model":"smoke-fixture (synthetic test, not a real benchmark score)"}
+{"id":"rub_cs084_01","response":"재인아, 레전드 이번 항로 연료 계산 다시 해요?","note":"fail case: taboo word + forbidden ending (해요)"}
+{"id":"rub_cs085_01","text":"팀장, 이번 테마 난이도 상인데 오늘은 깨고 나올 수 있겠어요?","note":"fail case: ending not in allowed_endings"}
+{"sheet_id":"cs086","task_index":1,"pred":"단골, 오늘 차는 <b>안쪽까지 다 닦았어.","note":"fail case: unclosed <b> UI tag (Tier 1 clean, integrity fails)"}

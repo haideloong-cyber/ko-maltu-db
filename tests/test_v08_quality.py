@@ -246,8 +246,14 @@ class AuditLeakageV08Tests(unittest.TestCase):
 
     def test_repo_audit_report_fields_and_honest_numbers(self):
         r = self.report
-        self.assertEqual(r["threshold"], 0.99)
-        self.assertFalse(r["threshold_exceeded"])
+        # v1.0.0: 기본 임계치가 0.99 → 0.92로 하향되어 기존 준중복(최고 0.9863)이 플래그된다.
+        self.assertEqual(r["threshold"], 0.92)
+        self.assertTrue(r["threshold_exceeded"])
+        self.assertEqual(r["sheets"]["flagged_count"], 0)
+        self.assertEqual(r["sft"]["flagged_count"], 34)
+        self.assertEqual(r["sft"]["classification_summary"]["parallel_style_variation"]["count"], 9)
+        self.assertEqual(r["sft"]["classification_summary"]["punctuation_only_repetition"]["count"], 3)
+        self.assertEqual(r["sft"]["classification_summary"]["near_duplicate_template_repetition"]["count"], 22)
         for name in ("sheets", "sft"):
             rep = r[name]
             self.assertEqual(rep["exact_overlap"]["count"], 0)
@@ -281,6 +287,10 @@ class AuditLeakageV08Tests(unittest.TestCase):
         rep = AL.build_report(DATA, threshold=0.95)
         self.assertTrue(rep["threshold_exceeded"])
         self.assertTrue(any("sft" in w for w in rep["warnings"]))
+        # 0.90~0.95 범위 CLI 임계치도 동작한다
+        rep90 = AL.build_report(DATA, threshold=0.90)
+        self.assertEqual(rep90["threshold"], 0.90)
+        self.assertGreaterEqual(rep90["sft"]["flagged_count"], 34)
 
     def test_audit_corpus_exact_and_ngram(self):
         rep = AL.audit_corpus(

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/haideloong-cyber/ko-maltu-db/schema/character_sheet.schema.json",
-  "title": "ko-maltu-db virtual character sheet (v0.7.0)",
+  "title": "ko-maltu-db virtual character sheet (v1.0.0)",
   "description": "v0.7.0 캐릭터 시트 1종 스키마. 데이터/sheets/의 가상 시트 100종(80 train / 20 eval_unseen)이 이 스키마를 따릅니다. scripts/validate.py가 이 파일의 keyword(type, required, properties, additionalProperties, enum, minLength, maxLength, pattern, items, minItems, maxItems, uniqueItems, minimum, maximum)를 모두 검증하고, 각 시트의 sample_line이 해당 시트의 taboo_words·addressing_rules.forbidden_terms·forbidden_endings를 0건 위반하는지, 길이(max_sentence_chars)와 allowed_endings를 지키는지도 자동 검사합니다.",
   "type": "object",
   "required": [
@@ -18,7 +18,8 @@
     "allowed_endings",
     "forbidden_endings",
     "max_sentence_chars",
-    "sample_line"
+    "sample_line",
+    "provenance"
   ],
   "properties": {
     "sheet_id": {
@@ -177,6 +178,11 @@
       "minLength": 5,
       "maxLength": 120,
       "description": "시트 규칙(taboo_words·forbidden_terms·forbidden_endings·allowed_endings·max_sentence_chars·호칭)을 완벽히 지킨 대표 대사 1줄."
+    },
+    "provenance": {
+      "type": "string",
+      "enum": ["human", "synthetic_edited", "synthetic_raw"],
+      "description": "v1.0.0 출처 구분. human=사람이 직접 작성, synthetic_edited=AI 생성 후 검수·수정을 거쳐 채택, synthetic_raw=AI 생성 원문(수정 없음)."
     }
   },
   "additionalProperties": false

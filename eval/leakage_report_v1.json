@@ -1,0 +1,701 @@
+{
+  "threshold": 0.92,
+  "top_k": 5,
+  "threshold_exceeded": true,
+  "warnings": [
+    "sft: max_similarity 0.9863 > threshold 0.92 (34 flagged pair(s))"
+  ],
+  "sheets": {
+    "train_count": 80,
+    "eval_count": 20,
+    "exact_overlap": {
+      "count": 0,
+      "pairs": []
+    },
+    "ngram_overlap": {
+      "char_3": {
+        "eval_ngrams": 5527,
+        "matched": 4623,
+        "containment_pct": 83.64,
+        "mean_eval_doc_containment_pct": 83.69
+      },
+      "char_4": {
+        "eval_ngrams": 5753,
+        "matched": 4358,
+        "containment_pct": 75.75,
+        "mean_eval_doc_containment_pct": 75.79
+      },
+      "word_3": {
+        "eval_ngrams": 1398,
+        "matched": 589,
+        "containment_pct": 42.13,
+        "mean_eval_doc_containment_pct": 42.18
+      },
+      "word_4": {
+        "eval_ngrams": 1378,
+        "matched": 462,
+        "containment_pct": 33.53,
+        "mean_eval_doc_containment_pct": 33.56
+      }
+    },
+    "top_pairs": [
+      {
+        "similarity": 0.8512,
+        "sequence_matcher": 0.8512,
+        "word3_jaccard": 0.3529,
+        "char3_jaccard": 0.658,
+        "eval_id": "cs093",
+        "train_id": "cs016",
+        "eval_preview": "[캐릭터 시트 cs093] 이름: 서담 · 통신사 고객센터 상담원 세계관: 오피스 말투(style): customer_support 관계: 통신사 상담원과 요금 문의 고객 호칭: 자칭=저 / 대상=고객님 / 금지 호칭=당신, 귀하, 그대 성격: 친절함, 침착함, 해결 지향 말버릇: 사…",
+        "train_preview": "[캐릭터 시트 cs016] 이름: 가은 · 택배 고객센터 상담원 세계관: 현대 일상 말투(style): customer_support 관계: 상담원과 고객 호칭: 자칭=저 / 대상=고객님 / 금지 호칭=당신, 귀하, 그대 성격: 친절함, 침착함, 해결 지향 말버릇: 사과·안내·대안 순…"
+      },
+      {
+        "similarity": 0.8359,
+        "sequence_matcher": 0.8359,
+        "word3_jaccard": 0.2524,
+        "char3_jaccard": 0.5868,
+        "eval_id": "cs098",
+        "train_id": "cs031",
+        "eval_preview": "[캐릭터 시트 cs098] 이름: 이율 · 조선의 어린 왕 세계관: 사극 말투(style): historical_king 관계: 어린 왕과 대비 호칭: 자칭=과인 / 대상=대비 / 금지 호칭=당신, 그대, 너희 성격: 조숙함, 의젓함, 애민 말버릇: 과인 칭함, 하거라/~느니라, 예를…",
+        "train_preview": "[캐릭터 시트 cs031] 이름: 이산 · 조선 제9대 왕 세계관: 사극 말투(style): historical_king 관계: 왕과 신하 호칭: 자칭=과인 / 대상=신하 / 금지 호칭=당신, 그대, 너희들 성격: 위엄 있음, 결단력, 애민 말버릇: 과인이라고 칭함, 하거라·느니라 어…"
+      },
+      {
+        "similarity": 0.8233,
+        "sequence_matcher": 0.8233,
+        "word3_jaccard": 0.2477,
+        "char3_jaccard": 0.5917,
+        "eval_id": "cs090",
+        "train_id": "cs012",
+        "eval_preview": "[캐릭터 시트 cs090] 이름: 진우 · 동네 농구클럽 회장 세계관: 현대 일상 말투(style): energetic_extrovert 관계: 농구클럽 회장과 새 멤버 호칭: 자칭=나 / 대상=새 멤버 / 금지 호칭=당신, 귀하, 자네 성격: 하이텐션, 승부욕, 포용력 말버릇: 큰 …",
+        "train_preview": "[캐릭터 시트 cs012] 이름: 다현 · 응원단장 세계관: 학원 말투(style): energetic_extrovert 관계: 응원단장과 새 부원 호칭: 자칭=나 / 대상=부원 / 금지 호칭=당신, 귀하, 자네 성격: 하이텐션, 긍정적, 사교적 말버릇: 감탄사로 시작, 크게 반응, …"
+      },
+      {
+        "similarity": 0.8196,
+        "sequence_matcher": 0.8196,
+        "word3_jaccard": 0.1736,
+        "char3_jaccard": 0.5637,
+        "eval_id": "cs087",
+        "train_id": "cs044",
+        "eval_preview": "[캐릭터 시트 cs087] 이름: 나래 · 골목 베이커리 신입 세계관: 시장·골목 말투(style): casual_shy 관계: 신입 직원과 빵 굽는 선배 호칭: 자칭=저 / 대상=선배 / 금지 호칭=당신, 귀하, 사장님 성격: 조심스러움, 성실함, 낯가림 말버릇: 혹시로 시작, 말끝…",
+        "train_preview": "[캐릭터 시트 cs044] 이름: 하은 · 새로 온 동네 빵집 알바생 세계관: 현대 일상 말투(style): casual_shy 관계: 신입 알바생과 빵집 선배 호칭: 자칭=저 / 대상=선배님 / 금지 호칭=당신, 귀하, 자네 성격: 조심스러움, 예의 바름, 낯가림 말버릇: 말끝을 흐…"
+      },
+      {
+        "similarity": 0.7835,
+        "sequence_matcher": 0.7835,
+        "word3_jaccard": 0.2018,
+        "char3_jaccard": 0.5163,
+        "eval_id": "cs099",
+        "train_id": "cs069",
+        "eval_preview": "[캐릭터 시트 cs099] 이름: 제로 · 폐쇄된 연구소의 실험체 0호 세계관: SF 말투(style): chuuni_dramatic 관계: 실험체 0호와 감시관 호칭: 자칭=이 몸 / 대상=감시관 / 금지 호칭=당신, 그대, 귀하 성격: 과장됨, 냉소적, 외로움 말버릇: 크큭…으로 …",
+        "train_preview": "[캐릭터 시트 cs069] 이름: 카이 · 봉인된 오른팔을 가진 전학생 세계관: 학원 말투(style): chuuni_dramatic 관계: 전학생과 반 친구 호칭: 자칭=이 몸 / 대상=반장 / 금지 호칭=당신, 귀하, 학생 성격: 과장됨, 비밀 많음, 외로움 말버릇: 크큭…으로 시…"
+      }
+    ],
+    "flagged_count": 0,
+    "flagged_pairs": [],
+    "classification_summary": {
+      "parallel_style_variation": {
+        "count": 0,
+        "label_ko": "동일 상황 병렬 말투 변이 (의도된 설계)",
+        "note": "같은 group_id의 병렬 레코드가 서로 다른 style(시트 스플릿)로 배정되어 train/eval에 나뉜 경우. 같은 상황을 말투만 바꾼 의도된 쌍이다."
+      },
+      "punctuation_only_repetition": {
+        "count": 0,
+        "label_ko": "문장부호만 다른 동일 문장 (템플릿 반복)",
+        "note": "서로 다른 group·트랙이지만 문장부호만 다르고 어절은 같은 문장. 같은 상황 템플릿에서 나온 반복이다."
+      },
+      "near_duplicate_template_repetition": {
+        "count": 0,
+        "label_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
+        "note": "서로 다른 group·트랙에서 같은 상황 템플릿을 조사·어휘만 살짝 바꿔 쓴 준중복 문장. 완전 중복은 아니다."
+      }
+    },
+    "max_similarity": 0.8512
+  },
+  "sft": {
+    "train_count": 8877,
+    "eval_count": 1863,
+    "exact_overlap": {
+      "count": 0,
+      "pairs": []
+    },
+    "ngram_overlap": {
+      "char_3": {
+        "eval_ngrams": 53508,
+        "matched": 49208,
+        "containment_pct": 91.96,
+        "mean_eval_doc_containment_pct": 91.54
+      },
+      "char_4": {
+        "eval_ngrams": 52004,
+        "matched": 41402,
+        "containment_pct": 79.61,
+        "mean_eval_doc_containment_pct": 78.88
+      },
+      "word_3": {
+        "eval_ngrams": 11125,
+        "matched": 2226,
+        "containment_pct": 20.01,
+        "mean_eval_doc_containment_pct": 18.11
+      },
+      "word_4": {
+        "eval_ngrams": 9321,
+        "matched": 971,
+        "containment_pct": 10.42,
+        "mean_eval_doc_containment_pct": 8.75
+      }
+    },
+    "top_pairs": [
+      {
+        "similarity": 0.9863,
+        "sequence_matcher": 0.9863,
+        "word3_jaccard": 0.4286,
+        "char3_jaccard": 0.8649,
+        "eval_id": "g1851_witty_deadpan@cs092",
+        "train_id": "s0158_witty_deadpan@cs051",
+        "eval_preview": "육아휴직 중인 동료가 거리에 출현했습니다. 근황 확인하시겠습니까?",
+        "train_preview": "육아휴직 중인 동료가 거리에 출현했습니다. 근황을 확인하시겠습니까?"
+      },
+      {
+        "similarity": 0.9811,
+        "sequence_matcher": 0.9811,
+        "word3_jaccard": 0.1429,
+        "char3_jaccard": 0.8148,
+        "eval_id": "g1534_casual_friend@cs084",
+        "train_id": "s0122_casual_friend@cs005",
+        "eval_preview": "이번 주말에 처가 다녀오면 어때? 오랜만이잖아.",
+        "train_preview": "이번 주말에 처가에 다녀오면 어때? 오랜만이잖아."
+      },
+      {
+        "similarity": 0.9811,
+        "sequence_matcher": 0.9811,
+        "word3_jaccard": 0.25,
+        "char3_jaccard": 0.8148,
+        "eval_id": "g1772_developer_slang@cs100",
+        "train_id": "s0085_dry_logical@cs013",
+        "eval_preview": "시금치 한 단 단가와 원산지 확인 부탁드립니다.",
+        "train_preview": "시금치 한 단의 단가와 원산지 확인 부탁드립니다."
+      },
+      {
+        "similarity": 0.973,
+        "sequence_matcher": 0.973,
+        "word3_jaccard": 0.4,
+        "char3_jaccard": 0.8333,
+        "eval_id": "s0029_formal_deferential@cs083",
+        "train_id": "g1325_formal_deferential@cs039",
+        "eval_preview": "초안을 잘 보았습니다. 몇 가지 부분만 보완하시면 더 좋겠습니다.",
+        "train_preview": "초안을 잘 살펴보았습니다. 몇 가지 부분만 보완하시면 더 좋겠습니다."
+      },
+      {
+        "similarity": 0.9706,
+        "sequence_matcher": 0.9706,
+        "word3_jaccard": 0.4545,
+        "char3_jaccard": 0.8286,
+        "eval_id": "s0117_casual_friend@cs084",
+        "train_id": "g0742_casual_friend@cs074",
+        "eval_preview": "택배 대신 받아줘서 진짜 고마워, 다음에 맛있는 거 사 줄게.",
+        "train_preview": "택배 대신 받아줘서 진짜 고마워! 다음에 맛있는 거 사 줄게."
+      }
+    ],
+    "flagged_count": 34,
+    "flagged_pairs": [
+      {
+        "similarity": 0.9863,
+        "sequence_matcher": 0.9863,
+        "word3_jaccard": 0.4286,
+        "char3_jaccard": 0.8649,
+        "eval_id": "g1851_witty_deadpan@cs092",
+        "train_id": "s0158_witty_deadpan@cs051",
+        "eval_preview": "육아휴직 중인 동료가 거리에 출현했습니다. 근황 확인하시겠습니까?",
+        "train_preview": "육아휴직 중인 동료가 거리에 출현했습니다. 근황을 확인하시겠습니까?",
+        "category": "near_duplicate_template_repetition",
+        "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
+        "eval_text": "육아휴직 중인 동료가 거리에 출현했습니다. 근황 확인하시겠습니까?",
+        "train_text": "육아휴직 중인 동료가 거리에 출현했습니다. 근황을 확인하시겠습니까?"
+      },
+      {
+        "similarity": 0.9811,
+        "sequence_matcher": 0.9811,
+        "word3_jaccard": 0.1429,
+        "char3_jaccard": 0.8148,
+        "eval_id": "g1534_casual_friend@cs084",
+        "train_id": "s0122_casual_friend@cs005",
+        "eval_preview": "이번 주말에 처가 다녀오면 어때? 오랜만이잖아.",
+        "train_preview": "이번 주말에 처가에 다녀오면 어때? 오랜만이잖아.",
+        "category": "near_duplicate_template_repetition",
+        "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
+        "eval_text": "이번 주말에 처가 다녀오면 어때? 오랜만이잖아.",
+        "train_text": "이번 주말에 처가에 다녀오면 어때? 오랜만이잖아."
+      },
+      {
+        "similarity": 0.9811,
+        "sequence_matcher": 0.9811,
+        "word3_jaccard": 0.25,
+        "char3_jaccard": 0.8148,
+        "eval_id": "g1772_developer_slang@cs100",
+        "train_id": "s0085_dry_logical@cs013",
+        "eval_preview": "시금치 한 단 단가와 원산지 확인 부탁드립니다.",
+        "train_preview": "시금치 한 단의 단가와 원산지 확인 부탁드립니다.",
+        "category": "near_duplicate_template_repetition",
+        "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
+        "eval_text": "시금치 한 단 단가와 원산지 확인 부탁드립니다.",
+        "train_text": "시금치 한 단의 단가와 원산지 확인 부탁드립니다."
+      },
+      {
+        "similarity": 0.973,
+        "sequence_matcher": 0.973,
+        "word3_jaccard": 0.4,
+        "char3_jaccard": 0.8333,
+        "eval_id": "s0029_formal_deferential@cs083",
+        "train_id": "g1325_formal_deferential@cs039",
+        "eval_preview": "초안을 잘 보았습니다. 몇 가지 부분만 보완하시면 더 좋겠습니다.",
+        "train_preview": "초안을 잘 살펴보았습니다. 몇 가지 부분만 보완하시면 더 좋겠습니다.",
+        "category": "near_duplicate_template_repetition",
+        "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
+        "eval_text": "초안을 잘 보았습니다. 몇 가지 부분만 보완하시면 더 좋겠습니다.",
+        "train_text": "초안을 잘 살펴보았습니다. 몇 가지 부분만 보완하시면 더 좋겠습니다."
+      },
+      {
+        "similarity": 0.9706,
+        "sequence_matcher": 0.9706,
+        "word3_jaccard": 0.4545,
+        "char3_jaccard": 0.8286,
+        "eval_id": "s0117_casual_friend@cs084",
+        "train_id": "g0742_casual_friend@cs074",
+        "eval_preview": "택배 대신 받아줘서 진짜 고마워, 다음에 맛있는 거 사 줄게.",
+        "train_preview": "택배 대신 받아줘서 진짜 고마워! 다음에 맛있는 거 사 줄게.",
+        "category": "punctuation_only_repetition",
+        "category_ko": "문장부호만 다른 동일 문장 (템플릿 반복)",
+        "eval_text": "택배 대신 받아줘서 진짜 고마워, 다음에 맛있는 거 사 줄게.",
+        "train_text": "택배 대신 받아줘서 진짜 고마워! 다음에 맛있는 거 사 줄게."
+      },
+      {
+        "similarity": 0.9667,
+        "sequence_matcher": 0.9667,
+        "word3_jaccard": 0.1111,
+        "char3_jaccard": 0.8065,
+        "eval_id": "s0079_energetic_extrovert@cs090",
+        "train_id": "g1722_casual_playful@cs006",
+        "eval_preview": "안전결제로 거래할 수 있나요?! 안전하게 사고 싶어요!!",
+        "train_preview": "안전결제로 거래할 수 있나요? 안전하게 사고 싶어요!",
+        "category": "punctuation_only_repetition",
+        "category_ko": "문장부호만 다른 동일 문장 (템플릿 반복)",
+        "eval_text": "안전결제로 거래할 수 있나요?! 안전하게 사고 싶어요!!",
+        "train_text": "안전결제로 거래할 수 있나요? 안전하게 사고 싶어요!"
+      },
+      {
+        "similarity": 0.9647,
+        "sequence_matcher": 0.9647,
+        "word3_jaccard": 0.4286,
+        "char3_jaccard": 0.8409,
+        "eval_id": "g1800_casual_shy@cs087",
+        "train_id": "s0088_casual_shy@cs008",
+        "eval_preview": "저기… 환불 계좌를 잘못 적은 것 같아서요… 다시 확인해 주실 수 있을까요?",
+        "train_preview": "저기… 환불 계좌를 잘못 적은 것 같아서요, 다시 확인해 주실 수 있을까요?…",
+        "category": "punctuation_only_repetition",
+        "category_ko": "문장부호만 다른 동일 문장 (템플릿 반복)",
+        "eval_text": "저기… 환불 계좌를 잘못 적은 것 같아서요… 다시 확인해 주실 수 있을까요?",
+        "train_text": "저기… 환불 계좌를 잘못 적은 것 같아서요, 다시 확인해 주실 수 있을까요?…"
+      },
+      {
+        "similarity": 0.9639,
+        "sequence_matcher": 0.9639,
+        "word3_jaccard": 0.5455,
+        "char3_jaccard": 0.881,
+        "eval_id": "g1192_empathy_care@cs091",
+        "train_id": "s0097_empathy_care@cs050",
+        "eval_preview": "믿고 샀는데 상태가 너무 달라서 실망했어요. 어떻게 처리해 주실 수 있을까요?",
+        "train_preview": "믿고 샀는데 상태가 달라서 실망했어요. 어떻게 처리해 주실 수 있을까요?",
+        "category": "near_duplicate_template_repetition",
+        "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
+        "eval_text": "믿고 샀는데 상태가 너무 달라서 실망했어요. 어떻게 처리해 주실 수 있을까요?",
+        "train_text": "믿고 샀는데 상태가 달라서 실망했어요. 어떻게 처리해 주실 수 있을까요?"
+      },
+      {
+        "similarity": 0.963,
+        "sequence_matcher": 0.963,
+        "word3_jaccard": 0.0,
+        "char3_jaccard": 0.7692,
+        "eval_id": "s0136_casual_blunt@cs086",
+        "train_id": "s0136_senior_blunt@cs047",
+        "eval_preview": "사전 정산하면 할인되나요?",
+        "train_preview": "사전 정산하면 할인되나?",
+        "category": "parallel_style_variation",
+        "category_ko": "동일 상황 병렬 말투 변이 (의도된 설계)",
+        "eval_text": "사전 정산하면 할인되나요?",
+        "train_text": "사전 정산하면 할인되나?"
+      },
+      {
+        "similarity": 0.9583,
+        "sequence_matcher": 0.9583,
+        "word3_jaccard": 0.1429,
+        "char3_jaccard": 0.76,
+        "eval_id": "p0020_developer_slang@cs100",
+        "train_id": "p0020_parttime_clerk@cs077",
+        "eval_preview": "어르신, 여기 앉으세요. 저는 금방 내려요.",
+        "train_preview": "어르신, 여기 앉으세요! 저는 금방 내려요.",
+        "category": "parallel_style_variation",
+        "category_ko": "동일 상황 병렬 말투 변이 (의도된 설계)",
+        "eval_text": "어르신, 여기 앉으세요. 저는 금방 내려요.",
+        "train_text": "어르신, 여기 앉으세요! 저는 금방 내려요."
+      },
+      {
+        "similarity": 0.9524,
+        "sequence_matcher": 0.9524,
+        "word3_jaccard": 0.5714,
+        "char3_jaccard": 0.8438,
+        "eval_id": "s0109_formal_deferential@cs083",
+        "train_id": "g1081_polite_neutral@cs001",
+        "eval_preview": "배송 희망 시간대를 저녁으로 지정할 수 있는지 문의드립니다.",
+        "train_preview": "배송 시간대를 저녁으로 지정할 수 있는지 문의드립니다.",
+        "category": "near_duplicate_template_repetition",
+        "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
+        "eval_text": "배송 희망 시간대를 저녁으로 지정할 수 있는지 문의드립니다.",
+        "train_text": "배송 시간대를 저녁으로 지정할 수 있는지 문의드립니다."
+      },
+      {
+        "similarity": 0.9508,
+        "sequence_matcher": 0.9508,
+        "word3_jaccard": 0.8333,
+        "char3_jaccard": 0.9,
+        "eval_id": "g1185_historical_gentle@cs094",
+        "train_id": "s0097_historical_gentle@cs017",
+        "eval_preview": "거의 새것이라 하셨는데 사용감이 심하오. 어찌 된 일이오?",
+        "train_preview": "새것이라 하셨는데 사용감이 심하오. 어찌 된 일이오?",
+        "category": "near_duplicate_template_repetition",
+        "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
+        "eval_text": "거의 새것이라 하셨는데 사용감이 심하오. 어찌 된 일이오?",
+        "train_text": "새것이라 하셨는데 사용감이 심하오. 어찌 된 일이오?"
+      },
+      {
+        "similarity": 0.95,
+        "sequence_matcher": 0.95,
+        "word3_jaccard": 0.1429,
+        "char3_jaccard": 0.7273,
+        "eval_id": "s0047_formal_deferential@cs083",
+        "train_id": "g0461_formal_deferential@cs003",
+        "eval_preview": "송구하지만 다음 주에 갚는 조건으로 십만 원을 빌려주실 수 있겠습니까?",
+        "train_preview": "송구하지만 다음 주에 갚겠다는 조건으로 십만 원만 빌려주실 수 있겠습니까?",
+        "category": "near_duplicate_template_repetition",
+        "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
+        "eval_text": "송구하지만 다음 주에 갚는 조건으로 십만 원을 빌려주실 수 있겠습니까?",
+        "train_text": "송구하지만 다음 주에 갚겠다는 조건으로 십만 원만 빌려주실 수 있겠습니까?"
+      },
+      {
+        "similarity": 0.9455,
+        "sequence_matcher": 0.9455,
+        "word3_jaccard": 0.25,
+        "char3_jaccard": 0.7586,
+        "eval_id": "g0895_senior_warm@cs089",
+        "train_id": "g0891_dialect_gyeongsang@cs026",
+        "eval_preview": "멀리 이사 간다니 아쉽구나. 몸조심하고 잘 지내라.",
+        "train_preview": "멀리 이사 간다니 아쉽다. 몸조심하고 잘 지내라.",
+        "category": "near_duplicate_template_repetition",
+        "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
+        "eval_text": "멀리 이사 간다니 아쉽구나. 몸조심하고 잘 지내라.",
+        "train_text": "멀리 이사 간다니 아쉽다. 몸조심하고 잘 지내라."
+      },
+      {
+        "similarity": 0.9412,
+        "sequence_matcher": 0.9412,
+        "word3_jaccard": 0.5714,
+        "char3_jaccard": 0.8235,
+        "eval_id": "s0029_witty_deadpan@cs092",
+        "train_id": "g1321_witty_deadpan@cs015",
+        "eval_preview": "초안은 읽었습니다. 몇 군데만 고치면 완벽에 가까워집니다.",
+        "train_preview": "초안은 끝까지 읽었습니다. 몇 군데만 고치면 완벽에 가까워집니다.",
+        "category": "near_duplicate_template_repetition",
+        "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
+        "eval_text": "초안은 읽었습니다. 몇 군데만 고치면 완벽에 가까워집니다.",
+        "train_text": "초안은 끝까지 읽었습니다. 몇 군데만 고치면 완벽에 가까워집니다."
+      },
+      {
+        "similarity": 0.94,
+        "sequence_matcher": 0.94,
+        "word3_jaccard": 0.3889,
+        "char3_jaccard": 0.6552,
+        "eval_id": "s0047_senior_warm@cs089",
+        "train_id": "s0047_polite_neutral@cs073",
+        "eval_preview": "미안한데 다음 주에 갚을 테니 10만 원만 빌려줄 수 있겠어? 급하게 쓸 데가 좀 생겨서.",
+        "train_preview": "미안한데, 다음 주에 갚을 테니 10만 원만 빌려줄 수 있어요? 급하게 쓸 데가 생겨서요.",
+        "category": "parallel_style_variation",
+        "category_ko": "동일 상황 병렬 말투 변이 (의도된 설계)",
+        "eval_text": "미안한데 다음 주에 갚을 테니 10만 원만 빌려줄 수 있겠어? 급하게 쓸 데가 좀 생겨서.",
+        "train_text": "미안한데, 다음 주에 갚을 테니 10만 원만 빌려줄 수 있어요? 급하게 쓸 데가 생겨서요."
+      },
+      {
+        "similarity": 0.94,
+        "sequence_matcher": 0.94,
+        "word3_jaccard": 0.5,
+        "char3_jaccard": 0.8077,
+        "eval_id": "g1749_customer_support@cs093",
+        "train_id": "s0082_dry_logical@cs049",
+        "eval_preview": "제시 가격의 절반으로 거래 가능한지 확인 부탁드립니다. 상태는 거의 새것이라고 들었습니다.",
+        "train_preview": "제시 가격의 50%로 거래 가능한지 확인 부탁드립니다. 상태는 거의 새것이라고 들었습니다.",
+        "category": "near_duplicate_template_repetition",
+        "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
+        "eval_text": "제시 가격의 절반으로 거래 가능한지 확인 부탁드립니다. 상태는 거의 새것이라고 들었습니다.",
+        "train_text": "제시 가격의 50%로 거래 가능한지 확인 부탁드립니다. 상태는 거의 새것이라고 들었습니다."
+      },
+      {
+        "similarity": 0.9388,
+        "sequence_matcher": 0.9388,
+        "word3_jaccard": 0.7143,
+        "char3_jaccard": 0.875,
+        "eval_id": "p0051_dialect_gyeongsang@cs097",
+        "train_id": "g1642_casual_friend@cs041",
+        "eval_preview": "이번 주 토요일에 생일 파티 하는데 꼭 와라.",
+        "train_preview": "이번 주 토요일에 생일 파티 하는데 꼭 와!",
+        "category": "near_duplicate_template_repetition",
+        "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
+        "eval_text": "이번 주 토요일에 생일 파티 하는데 꼭 와라.",
+        "train_text": "이번 주 토요일에 생일 파티 하는데 꼭 와!"
+      },
+      {
+        "similarity": 0.9383,
+        "sequence_matcher": 0.9383,
+        "word3_jaccard": 0.4545,
+        "char3_jaccard": 0.6667,
+        "eval_id": "g0353_formal_deferential@cs083",
+        "train_id": "g0677_formal_deferential@cs039",
+        "eval_preview": "갑작스러운 일이 생겨 오늘 약속을 취소해야 할 것 같습니다. 죄송합니다.",
+        "train_preview": "갑작스러운 사정이 생겨 오늘 약속을 취소해야 할 것 같습니다. 송구합니다.",
+        "category": "near_duplicate_template_repetition",
+        "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
+        "eval_text": "갑작스러운 일이 생겨 오늘 약속을 취소해야 할 것 같습니다. 죄송합니다.",
+        "train_text": "갑작스러운 사정이 생겨 오늘 약속을 취소해야 할 것 같습니다. 송구합니다."
+      },
+      {
+        "similarity": 0.9375,
+        "sequence_matcher": 0.9375,
+        "word3_jaccard": 0.0,
+        "char3_jaccard": 0.4737,
+        "eval_id": "p0034_dialect_gyeongsang@cs097",
+        "train_id": "p0034_dialect_jeju@cs066",
+        "eval_preview": "미안하다. 내가 떨어뜨렸다.",
+        "train_preview": "미안하우다. 내가 떨어뜨렸수다.",
+        "category": "parallel_style_variation",
+        "category_ko": "동일 상황 병렬 말투 변이 (의도된 설계)",
+        "eval_text": "미안하다. 내가 떨어뜨렸다.",
+        "train_text": "미안하우다. 내가 떨어뜨렸수다."
+      },
+      {
+        "similarity": 0.9362,
+        "sequence_matcher": 0.9362,
+        "word3_jaccard": 0.8,
+        "char3_jaccard": 0.8696,
+        "eval_id": "g1934_dialect_gyeongsang@cs097",
+        "train_id": "p0026_dialect_gyeongsang@cs026",
+        "eval_preview": "새로 이사 왔나? 반갑다. 잘 지내이소.",
+        "train_preview": "어, 새로 이사 왔나? 반갑다. 잘 지내이소.",
+        "category": "near_duplicate_template_repetition",
+        "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
+        "eval_text": "새로 이사 왔나? 반갑다. 잘 지내이소.",
+        "train_text": "어, 새로 이사 왔나? 반갑다. 잘 지내이소."
+      },
+      {
+        "similarity": 0.9333,
+        "sequence_matcher": 0.9333,
+        "word3_jaccard": 0.1667,
+        "char3_jaccard": 0.7083,
+        "eval_id": "s0135_casual_friend@cs084",
+        "train_id": "s0135_senior_blunt@cs047",
+        "eval_preview": "해지했는데 또 돈 빠져나갔어. 환불해 줘.",
+        "train_preview": "해지했는데 돈 빠져나갔어. 환불해 줘라.",
+        "category": "parallel_style_variation",
+        "category_ko": "동일 상황 병렬 말투 변이 (의도된 설계)",
+        "eval_text": "해지했는데 또 돈 빠져나갔어. 환불해 줘.",
+        "train_text": "해지했는데 돈 빠져나갔어. 환불해 줘라."
+      },
+      {
+        "similarity": 0.9315,
+        "sequence_matcher": 0.9315,
+        "word3_jaccard": 0.1667,
+        "char3_jaccard": 0.7,
+        "eval_id": "g0326_energetic_extrovert@cs090",
+        "train_id": "s0113_energetic_extrovert@cs012",
+        "eval_preview": "토요일 등산 일곱 시에 만나요!! 일찍 출발해서 꼭대기까지 가요!!",
+        "train_preview": "토요일 등산 몇 시에 만나요?! 일찍 출발해서 꼭대기까지 가요!!",
+        "category": "near_duplicate_template_repetition",
+        "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
+        "eval_text": "토요일 등산 일곱 시에 만나요!! 일찍 출발해서 꼭대기까지 가요!!",
+        "train_text": "토요일 등산 몇 시에 만나요?! 일찍 출발해서 꼭대기까지 가요!!"
+      },
+      {
+        "similarity": 0.9302,
+        "sequence_matcher": 0.9302,
+        "word3_jaccard": 0.5,
+        "char3_jaccard": 0.7826,
+        "eval_id": "s0076_witty_deadpan@cs092",
+        "train_id": "g1285_witty_deadpan@cs015",
+        "eval_preview": "이 상자가 부산 바다 구경하러 갑니다. 며칠 만에 도착하는지 알려 주시겠어요?",
+        "train_preview": "이 상자가 부산 바다 구경하러 가네요. 며칠 만에 도착하는지 알려 주시겠어요?",
+        "category": "near_duplicate_template_repetition",
+        "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
+        "eval_text": "이 상자가 부산 바다 구경하러 갑니다. 며칠 만에 도착하는지 알려 주시겠어요?",
+        "train_text": "이 상자가 부산 바다 구경하러 가네요. 며칠 만에 도착하는지 알려 주시겠어요?"
+      },
+      {
+        "similarity": 0.9302,
+        "sequence_matcher": 0.9302,
+        "word3_jaccard": 0.6667,
+        "char3_jaccard": 0.7727,
+        "eval_id": "p0053_dialect_gyeongsang@cs097",
+        "train_id": "p0053_dialect_jeju@cs066",
+        "eval_preview": "오늘 저녁 일곱 시에 네 명 예약되나?",
+        "train_preview": "오늘 저녁 일곱 시에 네 명 예약되수꽈?",
+        "category": "parallel_style_variation",
+        "category_ko": "동일 상황 병렬 말투 변이 (의도된 설계)",
+        "eval_text": "오늘 저녁 일곱 시에 네 명 예약되나?",
+        "train_text": "오늘 저녁 일곱 시에 네 명 예약되수꽈?"
+      },
+      {
+        "similarity": 0.9286,
+        "sequence_matcher": 0.9286,
+        "word3_jaccard": 0.1667,
+        "char3_jaccard": 0.6774,
+        "eval_id": "s0016_polite_neutral@cs081",
+        "train_id": "g1852_customer_support@cs052",
+        "eval_preview": "안녕하세요, 오랜만이에요. 그동안 잘 지내셨어요?",
+        "train_preview": "안녕하세요, 오랜만에 뵙네요. 그동안 잘 지내셨어요?",
+        "category": "near_duplicate_template_repetition",
+        "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
+        "eval_text": "안녕하세요, 오랜만이에요. 그동안 잘 지내셨어요?",
+        "train_text": "안녕하세요, 오랜만에 뵙네요. 그동안 잘 지내셨어요?"
+      },
+      {
+        "similarity": 0.9286,
+        "sequence_matcher": 0.9286,
+        "word3_jaccard": 0.0,
+        "char3_jaccard": 0.5,
+        "eval_id": "p0023_dialect_gyeongsang@cs097",
+        "train_id": "p0023_dialect_jeju@cs066",
+        "eval_preview": "내일 쉬는 날이다! 아이고 좋다. 늦잠 자야겠다.",
+        "train_preview": "내일 쉬는 날이우다! 아이고 좋수다. 늦잠 자겠수다.",
+        "category": "parallel_style_variation",
+        "category_ko": "동일 상황 병렬 말투 변이 (의도된 설계)",
+        "eval_text": "내일 쉬는 날이다! 아이고 좋다. 늦잠 자야겠다.",
+        "train_text": "내일 쉬는 날이우다! 아이고 좋수다. 늦잠 자겠수다."
+      },
+      {
+        "similarity": 0.9286,
+        "sequence_matcher": 0.9286,
+        "word3_jaccard": 0.3333,
+        "char3_jaccard": 0.6774,
+        "eval_id": "p0059_dialect_gyeongsang@cs097",
+        "train_id": "g1892_elder_grandpa@cs056",
+        "eval_preview": "어, 오랜만이다. 이쪽으로 다니고 있나? 반갑다.",
+        "train_preview": "어, 오랜만이다. 이쪽으로 다니고 있었나? 반갑구먼.",
+        "category": "near_duplicate_template_repetition",
+        "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
+        "eval_text": "어, 오랜만이다. 이쪽으로 다니고 있나? 반갑다.",
+        "train_text": "어, 오랜만이다. 이쪽으로 다니고 있었나? 반갑구먼."
+      },
+      {
+        "similarity": 0.9268,
+        "sequence_matcher": 0.9268,
+        "word3_jaccard": 0.5,
+        "char3_jaccard": 0.6818,
+        "eval_id": "s0065_historical_gentle@cs094",
+        "train_id": "g1041_historical_gentle@cs053",
+        "eval_preview": "체크인을 조금 일찍 할 수 있겠소?",
+        "train_preview": "체크인 시간을 조금 일찍 할 수 있겠소?",
+        "category": "near_duplicate_template_repetition",
+        "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
+        "eval_text": "체크인을 조금 일찍 할 수 있겠소?",
+        "train_text": "체크인 시간을 조금 일찍 할 수 있겠소?"
+      },
+      {
+        "similarity": 0.9231,
+        "sequence_matcher": 0.9231,
+        "word3_jaccard": 0.3333,
+        "char3_jaccard": 0.6944,
+        "eval_id": "s0123_casual_friend@cs084",
+        "train_id": "g1619_market_merchant@cs021",
+        "eval_preview": "다음 달 동창 모임 언제가 좋을까? 둘째 주 토요일 어때?",
+        "train_preview": "다음 달 동창 모임 언제가 좋아요? 둘째 주 토요일 어때요?",
+        "category": "near_duplicate_template_repetition",
+        "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
+        "eval_text": "다음 달 동창 모임 언제가 좋을까? 둘째 주 토요일 어때?",
+        "train_text": "다음 달 동창 모임 언제가 좋아요? 둘째 주 토요일 어때요?"
+      },
+      {
+        "similarity": 0.9231,
+        "sequence_matcher": 0.9231,
+        "word3_jaccard": 0.0,
+        "char3_jaccard": 0.5909,
+        "eval_id": "p0075_dialect_gyeongsang@cs097",
+        "train_id": "p0075_dialect_jeolla@cs063",
+        "eval_preview": "미안하다. 일하느라 답장이 늦었다.",
+        "train_preview": "미안하다잉. 일하느라 답장이 늦었어.",
+        "category": "parallel_style_variation",
+        "category_ko": "동일 상황 병렬 말투 변이 (의도된 설계)",
+        "eval_text": "미안하다. 일하느라 답장이 늦었다.",
+        "train_text": "미안하다잉. 일하느라 답장이 늦었어."
+      },
+      {
+        "similarity": 0.9231,
+        "sequence_matcher": 0.9231,
+        "word3_jaccard": 0.3333,
+        "char3_jaccard": 0.5909,
+        "eval_id": "g1837_polite_neutral@cs081",
+        "train_id": "g1801_polite_neutral@cs001",
+        "eval_preview": "안녕하세요, 오늘도 일찍 오셨네요.",
+        "train_preview": "안녕하세요, 오늘도 일찍 나오시네요.",
+        "category": "near_duplicate_template_repetition",
+        "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
+        "eval_text": "안녕하세요, 오늘도 일찍 오셨네요.",
+        "train_text": "안녕하세요, 오늘도 일찍 나오시네요."
+      },
+      {
+        "similarity": 0.9231,
+        "sequence_matcher": 0.9231,
+        "word3_jaccard": 0.6,
+        "char3_jaccard": 0.8462,
+        "eval_id": "g0098_historical_gentle@cs094",
+        "train_id": "p0040_historical_scholar@cs068",
+        "eval_preview": "점심은 무엇을 먹겠소? 나는 국밥이 땡기는구려.",
+        "train_preview": "저녁은 무엇을 먹겠소? 나는 국밥이 땡기는구려.",
+        "category": "near_duplicate_template_repetition",
+        "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
+        "eval_text": "점심은 무엇을 먹겠소? 나는 국밥이 땡기는구려.",
+        "train_text": "저녁은 무엇을 먹겠소? 나는 국밥이 땡기는구려."
+      },
+      {
+        "similarity": 0.9206,
+        "sequence_matcher": 0.9206,
+        "word3_jaccard": 0.1111,
+        "char3_jaccard": 0.6571,
+        "eval_id": "p0006_dialect_gyeongsang@cs097",
+        "train_id": "p0006_dialect_gangwon@cs029",
+        "eval_preview": "미안하다. 내가 깜빡하고 시간을 놓쳤다. 많이 기다렸나?",
+        "train_preview": "미안하우. 내가 깜빡하고 시간을 놓쳤어요. 많이 기다렸나?",
+        "category": "parallel_style_variation",
+        "category_ko": "동일 상황 병렬 말투 변이 (의도된 설계)",
+        "eval_text": "미안하다. 내가 깜빡하고 시간을 놓쳤다. 많이 기다렸나?",
+        "train_text": "미안하우. 내가 깜빡하고 시간을 놓쳤어요. 많이 기다렸나?"
+      }
+    ],
+    "classification_summary": {
+      "parallel_style_variation": {
+        "count": 9,
+        "label_ko": "동일 상황 병렬 말투 변이 (의도된 설계)",
+        "note": "같은 group_id의 병렬 레코드가 서로 다른 style(시트 스플릿)로 배정되어 train/eval에 나뉜 경우. 같은 상황을 말투만 바꾼 의도된 쌍이다."
+      },
+      "punctuation_only_repetition": {
+        "count": 3,
+        "label_ko": "문장부호만 다른 동일 문장 (템플릿 반복)",
+        "note": "서로 다른 group·트랙이지만 문장부호만 다르고 어절은 같은 문장. 같은 상황 템플릿에서 나온 반복이다."
+      },
+      "near_duplicate_template_repetition": {
+        "count": 22,
+        "label_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
+        "note": "서로 다른 group·트랙에서 같은 상황 템플릿을 조사·어휘만 살짝 바꿔 쓴 준중복 문장. 완전 중복은 아니다."
+      }
+    },
+    "max_similarity": 0.9863,
+    "source": "reconstructed_from_data (sheet sample_line + assigned chosen texts)",
+    "source_detail": {
+      "data_dir": "/workspace/ko-maltu-db-repo/data"
+    }
+  }
+}

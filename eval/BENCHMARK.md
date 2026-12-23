@@ -1,4 +1,4 @@
-# ko-maltu-db v0.9.0 — 4B~8B 오픈 모델 베이스라인 (재현용 스크립트 · 결과표 템플릿)
+# ko-maltu-db v1.0.0 — 4B~8B 오픈 모델 베이스라인 (재현용 스크립트 · 결과표 템플릿)
 
 > **상태: 아직 미실행 (TBD)**
 >
@@ -6,7 +6,9 @@
 > 그래서 아래 결과표의 모든 숫자는 **비워 둔 템플릿(TBD)**입니다. **추정치나 가짜 점수는 넣지 않았습니다.**
 > GPU 환경(예: Google Colab 무료/프로 GPU, 로컬 16GB+ VRAM)에서 `eval/run_baseline.py`를 실행하면
 > `scripts/eval_sheet.py`의 1차 규칙 채점 결과로 표가 자동으로 채워집니다.
-> 실행하신 뒤 이 파일의 TBD 칸을 실측값으로 바꿔 주세요.
+> **GPU 없이 외부 LLM API 응답을 채점하려면** v1.0.0 `scripts/eval_predictions.py`와
+> `eval/PREDICTIONS_FORMAT.md`를 사용하세요(아래 3.5절). 어떤 방법이든 실행 뒤 이 파일의 TBD 칸을
+> 실측값으로 바꿔 주세요.
 
 ## 1. 무엇을 재나
 
@@ -106,6 +108,27 @@ python3 scripts/eval_sheet.py \
   --sheet-split eval_unseen --show-violations 20
 ```
 
+### 3.5 GPU 없이 외부 LLM API 응답 채점 (`scripts/eval_predictions.py`, v1.0.0)
+
+GPU도 로컬 모델 실행도 없이, 외부 LLM API로 미리 생성한 응답(또는 붙여 넣은 JSONL)을
+`eval/unseen_60_rubric.jsonl` 60문항에 맞춰 바로 채점합니다. 예측 형식·허용 필드·예시는
+`eval/PREDICTIONS_FORMAT.md`에 정리했습니다.
+
+```bash
+# 예측 JSONL: {"id": "rub_cs081_01", "response": "...", "model": "your-model"}
+python3 scripts/eval_predictions.py \
+  --predictions my_model_predictions.jsonl \
+  --json my_model_report.json --out my_model_report.md --show-violations 20
+
+# 스모크 픽스처(실제 모델 점수 아님): 통과·실패 채점 검증용 6건
+python3 scripts/eval_predictions.py --predictions tests/fixtures/eval_predictions_smoke.jsonl --show-violations 10
+```
+
+`eval_predictions.py`는 `scripts/eval_sheet.py`의 Tier 1 규칙 채점과 `scripts/eval_placeholders.py`의
+치환자·UI 태그·조사 정합성 검사를 그대로 호출하고, 결합 통과율·style별 통과율을 Markdown/JSON으로
+출력합니다. **아래 4절 표의 TBD는 여전히 미실행 상태이며, 이 스크립트는 점수를 만들어 넣지 않습니다.**
+실제 API 응답을 채점한 뒤 그 결과를 아래 표에 직접 기록하세요.
+
 ## 4. 결과표 템플릿 — **전부 TBD (아직 미실행)**
 
 ### 4.1 Tier 1 · 규칙 준수율 (`eval/unseen_60_rubric.jsonl` 60문항)
@@ -147,6 +170,8 @@ python3 scripts/eval_sheet.py \
 
 - `eval/RUBRIC.md` — 2계층 블라인드 평가 루브릭·프롬프트 예시
 - `eval/unseen_60_rubric.jsonl` — 60문항 평가셋
+- `scripts/eval_predictions.py` — v1.0.0 GPU 없는 외부 LLM 예측 채점 어댑터
+- `eval/PREDICTIONS_FORMAT.md` — v1.0.0 예측 JSONL/JSON 형식·허용 필드·스모크 픽스처 안내
 - `scripts/eval_sheet.py` — Tier 1 규칙 채점기 (`--self-test` 지원)
-- `scripts/eval_placeholders.py` — v0.9.0 치환자·UI 태그·조사 쌍 검증기 (`--self-test` 지원)
+- `scripts/eval_placeholders.py` — v0.9.0~v1.0.0 치환자·UI 태그·조사 쌍·미치환 잔재·한글 조사 정밀 검증기 (`--self-test`/`--scan-all` 지원)
 - `scripts/eval_style.py` — avoid_examples·말투 어미·복사 회피 경량 평가 하네스

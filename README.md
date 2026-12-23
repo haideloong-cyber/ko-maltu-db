@@ -1,7 +1,7 @@
 # ko-maltu-db (한국어 사람 말투 병렬 데이터셋)
 
 ![Validate Dataset](https://github.com/haideloong-cyber/ko-maltu-db/actions/workflows/validate.yml/badge.svg)
-![version](https://img.shields.io/badge/version-v0.9.0-blue)
+![version](https://img.shields.io/badge/version-v1.0.0-blue)
 ![license](https://img.shields.io/badge/data-CC--BY--4.0-green)
 
 LLM·챗봇·창작 도구가 **번역투 없는 진짜 한국어 일상 말투**를 참고하고 변환할 수 있도록 만든 오픈소스 데이터셋입니다.
@@ -9,6 +9,7 @@ v0.6.0에서 3트랙 10,000건으로 확장했고, v0.8.0에서 희소 구간을
 v0.7.0에서는 3트랙 데이터 위에 **가상 캐릭터 시트 100종(80 train / 20 eval_unseen)**을 추가하고, 시트를 `system` 프롬프트에 주입하는 SFT 확장(`--with-sheet`), `avoid_examples` 승격 + 시트 기반 합성 위반 오답 DPO 변환기(`scripts/export_dpo.py`), 4대 지표 자동 채점기(`scripts/eval_sheet.py`)를 도입했습니다.
 v0.8.0에서는 실전 LoRA SFT + DPO 학습 전 리스크를 정리했습니다: **희소 구간 소폭 보강**(+200 생성형 · +40 멀티턴, 신규 샤드 2개), **DPO 리밸런싱**(시트 위반 반례 비중 **30.00%**, 27,463페어)과 **2단계 분리 출력**(`--stage 1|2|balanced|all`), **Train vs Eval Unseen 누수 감사**(`scripts/audit_leakage.py`), **2계층 블라인드 평가셋 60건**(`eval/unseen_60_rubric.jsonl` + `eval/RUBRIC.md`)입니다.
 v0.9.0에서는 게임 등 실전 투입에 필요한 3종 샤드를 추가했습니다: **초단문·리액션·말줄임** 160건(`data/generative/short_reactions_v9.jsonl`), **치환자·UI 태그·조사 쌍 보존** 120건(`data/generative/placeholder_josa_v9.jsonl`)과 자동 검증기(`scripts/eval_placeholders.py`), **AI 말투 회귀 방지용 모름/거절** 120건(`data/generative/in_character_refusal_v9.jsonl`), 그리고 4B~8B 오픈 모델 **재현용 베이스라인 스크립트**(`eval/run_baseline.py`)·**미실행(TBD) 결과표 템플릿**(`eval/BENCHMARK.md`)입니다. 기존 데이터 33개 파일·시트 2개·워크플로는 수정하지 않았습니다.
+v1.0.0은 **8대 개선** 릴리즈입니다: ① 누수 감사 임계치 **0.99 → 0.92 하향**과 34쌍 분류 리포트(`eval/LEAKAGE_REPORT.md`·`eval/leakage_report_v1.json`), ② `validate.py` 교차 규칙(반말 어미+높임 호칭 / 금기어·허용·금지 어미 / `max_sentence_chars`), ③ 모든 스키마·레코드·시트에 **`provenance`**(`human`/`synthetic_edited`/`synthetic_raw`) 필드 추가와 정직한 태깅, ④ Track A 희소 구간(`email`·`customer_support`) 커버리지 정책 명문화, ⑤ `eval_placeholders.py` 한글 조사 오용·미치환 잔재·대괄호 UI 태그 정밀 검사, ⑥ GPU 없이 외부 LLM 응답을 채점하는 `scripts/eval_predictions.py` + `eval/PREDICTIONS_FORMAT.md`, ⑦ 게임 엔진용 프롬프트 프리셋 `scripts/export_game_prompts.py` + `dist/game_prompts_sample.json`, ⑧ 릴리즈 diff 자동화 `scripts/release_diff.py` + `eval/release_diff_v1.0.0.md`입니다. 데이터 건수(10,640건)·36개 파일·시트 100종은 그대로이며, 모든 레코드에 `provenance`를 추가해 38개 데이터 파일의 체크섬이 갱신되었습니다.
 
 기존 `SmileStyle`(2022)이 소규모 토이 데이터셋·비상업(CC-BY-NC) 라이선스였던 한계를 넘어, **상황·화자 관계·감정·실제 어미 규칙**까지 구조화하고 누구나 상업적으로도 쓸 수 있도록(데이터·문서 CC-BY-4.0, 코드 MIT) 설계했습니다.
 
@@ -33,8 +34,15 @@ v0.9.0에서는 게임 등 실전 투입에 필요한 3종 샤드를 추가했�
 - **치환자·조사 보존 샤드 + 검증기 (v0.9.0)**: `data/generative/placeholder_josa_v9.jsonl` — `g4361`~`g4480` **+120건**. `{player}`·`{item}`·`{place}`·`{npc}`·`{gold}`·`{quest}`·`{party}`·`{shop}`·`{boss}`·`{skill}`·`{monster}` 11종 치환자 276개, `<color=red>`·`<color=#ffd700>`·`<b>` UI 태그 38건(82태그), 조사 쌍 `은/는` 70·`을/를` 65·`으로/로` 44·`이/가` 41·`과/와` 22. 받침 유무 힌트는 스키마를 깨지 않도록 `situation` 괄호 설명으로 넣습니다. `scripts/eval_placeholders.py`가 누락·변형·조사 쌍 형식을 자동 채점합니다
 - **AI 말투 회귀 방지용 모름/거절 샤드 (v0.9.0)**: `data/generative/in_character_refusal_v9.jsonl` — `g4481`~`g4600` **+120건**. 스마트폰·파이썬·주식·유튜브·AI 등 현대/세계관 밖 개념과 금지 화제(정체·개인정보·의료·로또 등)를 캐릭터답게 얼버무리거나 거절. `avoid_examples` 240개(76종)에 “죄송하지만 저는 AI로서…”, “파이썬은 프로그래밍 언어입니다.”, “도움이 되셨길 바랍니다.” 같은 전형적 AI 회귀 문장을 넣어 DPO 오답으로 바로 재활용됩니다
 - **소형 모델 베이스라인 재현 스크립트·결과표 템플릿 (v0.9.0, 미실행 TBD)**: `eval/run_baseline.py` — `eval/unseen_60_rubric.jsonl` 60건 또는 `eval_unseen` 20시트로 base vs LoRA SFT vs SFT+DPO를 추론하고 `scripts/eval_sheet.py`로 채점해 Markdown 표를 출력합니다. `--dry-run`은 PyTorch 없이 구성만 검증합니다. GPU가 없어 **모델 점수는 아직 미실행(TBD)**이며 `eval/BENCHMARK.md`에 실행 명령·하이퍼파라미터·TBD 표를 정리했습니다
+- **출처(`provenance`) 필드 (v1.0.0)**: 4개 스키마(리라이트·생성형·멀티턴·캐릭터 시트)에 `human`/`synthetic_edited`/`synthetic_raw` enum을 필수 필드로 추가했습니다. 현재 10,640건 + 시트 100종은 모두 **`synthetic_edited`**(AI 생성 + 파이프라인 검수·수정)이며 `human`·`synthetic_raw`는 0건입니다. `reviewed_by_native`는 별개 필드로 유지합니다. `scripts/stats.py`가 provenance 분포를 집계하고 `export_sft.py`·`export_hf.py`에 `--provenance` 필터를 추가했습니다
+- **누수 감사 임계치 0.92 + 분류 리포트 (v1.0.0)**: `scripts/audit_leakage.py` 기본 임계치를 0.99에서 **0.92**로 낮추고, 임계치 이상 모든 쌍(34쌍)을 분류해 `eval/leakage_report_v1.json`·`eval/LEAKAGE_REPORT.md`에 공개합니다. 시트 80/20은 0쌍, SFT 준중복은 34쌍(동일 상황 병렬 말투 변이 9 · 문장부호만 다른 문장 3 · 미세 어휘·조사 변형 준중복 22)입니다
+- **교차 검증 규칙 3종 (v1.0.0)**: `scripts/validate.py`에 ① 반말 어미+높임 호칭 충돌(의도된 페르소나·방언 스타일 15종 예외 문서화), ② 캐릭터 시트의 금기어·허용/금지 어미 불일치, ③ `max_sentence_chars` 초과 차단을 추가했습니다. 전수 검증 결과 0 errors입니다
+- **한국어 조사·치환자 정밀 검사 (v1.0.0)**: `scripts/eval_placeholders.py`가 받침 유무에 따른 한글 명사 뒤 조사 오용(`학생를`·`친구을`·`회사으로` 등), 미치환 잔재(`은(는)`·`이(가)`·`{{...}}`·예상치 못한 `{...}`), 대괄호 UI 태그(`[b]`·`[color=red]`) 불일치를 검출합니다. `--scan-all`로 10,740건·텍스트 13,012개 전수 스캔 0건입니다
+- **GPU 없는 외부 LLM 예측 채점 (v1.0.0)**: `scripts/eval_predictions.py` — 외부 LLM API 응답이나 붙여 넣은 JSONL을 `eval/unseen_60_rubric.jsonl`에 맞춰 `eval_sheet.py` + `eval_placeholders.py`로 즉시 채점합니다. 형식은 `eval/PREDICTIONS_FORMAT.md`, 스모크 픽스처는 `tests/fixtures/eval_predictions_smoke.jsonl`이며 모델 점수 표는 여전히 TBD입니다
+- **게임 엔진용 프롬프트 프리셋 (v1.0.0)**: `scripts/export_game_prompts.py` — 캐릭터 시트 1종 + 같은 style의 대사 3~5개를 하나의 드롭인 system prompt로 묶어 JSON/Markdown으로 내보냅니다(Unity·Unreal·Godot·LLM API용, 파인튜닝 불필요). 샘플은 `dist/game_prompts_sample.json`(12종, 4예시씩, 약 52KB)
+- **릴리즈 diff 자동화 (v1.0.0)**: `scripts/release_diff.py` — `--prev-ref`(예: `v0.9.0`)·`--prev-stats`·`--prev-sha256`과 현재 `data/SHA256SUMS`·통계를 비교해 레코드·트랙·style/tension/emotion/provenance 분포 증감과 추가/삭제/변경 파일을 Markdown으로 출력합니다. `v0.9.0 → v1.0.0` 결과는 `eval/release_diff_v1.0.0.md`이며 v1.0.0 릴리즈 노트에 첨부했습니다
 
-## 데이터 현황 (v0.9.0)
+## 데이터 현황 (v1.0.0)
 
 ### 3트랙 요약
 
@@ -51,6 +59,31 @@ v0.9.0에서는 게임 등 실전 투입에 필요한 3종 샤드를 추가했�
 - 트랙 C 턴 수 구성: 2턴 158대화 · 3턴 532대화 · 4턴 350대화(총 3,312턴)
 - 리라이트 트랙(트랙 A)은 v0.5.0까지의 10개 파일에 v0.6.0 신규 샤드 5개(`everyday_ko_batch3`~`batch5`, `characters_and_dialects_v4`, `v5`)를 더해 **15개 파일**(`data/seed/` 9개 + `data/personas/` 6개)입니다.
 
+### 출처(`provenance`) 분포 (v1.0.0 · `python3 scripts/stats.py`)
+
+| provenance | 전체 레코드 | rewrite | generative | multiturn | 비율 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `synthetic_edited` | **10,640** | 5,000 | 4,600 | 1,040 | 100.0% |
+| `synthetic_raw` | 0 | 0 | 0 | 0 | 0.0% |
+| `human` | 0 | 0 | 0 | 0 | 0.0% |
+
+- 캐릭터 시트 100종도 모두 `provenance: "synthetic_edited"`입니다(시트 포함 10,740건 전부 `synthetic_edited`).
+- **태깅 기준**: `human`=사람이 외부 생성 모델 없이 직접 작성(현재 0건) · `synthetic_edited`=AI 초안을 파이프라인 검수·수정(스키마 검증, 중복 제거, 번역투·규칙 기반 교정, `avoid_examples` 작성, QA 통과)을 거쳐 채택(현재 전부) · `synthetic_raw`=AI 생성 원문 무수정 수록(현재 0건, 향후 원문용). `reviewed_by_native`(원어민 검수 여부)는 provenance와 별개 필드이며, 여전히 원어민 검수 표시가 없는 레코드는 해당 필드가 비어 있거나 `false`입니다.
+- **필터 사용**: `python3 scripts/export_sft.py --provenance synthetic_edited ...`, `python3 scripts/export_hf.py --provenance synthetic_edited`, `python3 scripts/stats.py`(provenance 분포 출력)를 참고하세요. 현재 데이터는 전부 `synthetic_edited`이므로 필터 결과는 동일하지만, 향후 `human`·`synthetic_raw`가 섞여도 검수된 부분집합만 깔끔하게 내보낼 수 있습니다.
+
+### Track A 희소 구간(`email`·`customer_support`) 커버리지 정책 (v1.0.0 결정)
+
+**결정: Track A는 5,000건 균형을 그대로 유지하고 인위적 패딩을 하지 않는다.** 대신 희소한 `email` 채널과 `customer_support` 말투는 **Track B 생성형·Track C 멀티턴에서 의도적으로 보강**하고, 그 커버리지 정책을 아래 실측 수치와 함께 명시한다.
+
+| 구분 | Track A 리라이트 (`seed`+`personas`, 5,000건) | Track B 생성형 (4,600건) | Track C 멀티턴 (1,040대화 / 3,312턴) |
+| --- | ---: | ---: | ---: |
+| `channel: email` | **46건 (0.9%)** — `seed/` 46, `personas/` 0 | **225건 (4.9%)** | **32대화 (3.1%)** |
+| `style: customer_support` | **80건 (1.6%)** — `seed/` 80, `personas/` 0 | **163건 (3.5%)** | **245턴 / 195대화 (대화의 18.8%)** |
+
+- **근거**: Track A는 같은 `group_id`(상황)의 발화를 36종 말투로 1:1 비교하는 병렬 리라이트 코퍼스입니다. `email`·`customer_support`를 Track A에서 억지로 늘리려면 새 상황을 대량으로 지어내야 하고 `(group_id × style)` 채움률과 말투 비교 가능성이 훼손됩니다. 실제 일상 구어 분포에서 `email`과 고객 응대가 희소한 것은 자연스러운 현상이므로 Track A는 5,000건·299상황·36말투의 균형을 유지합니다.
+- **보강 경로**: 이메일 글쓰기·고객 응대는 **Track B 생성형**(`email` 225건, `customer_support` 163건, v0.8.0 `native_ko_rare_v8` 포함)과 **Track C 멀티턴**(`email` 32대화, `customer_support` 245턴/195대화, `conversations_rare_v8` 포함)이 맡습니다. 세 트랙을 합치면 `email`은 303건(2.8%), `customer_support`는 레코드 243건 + 멀티턴 245턴으로 커버됩니다.
+- **재현 명령**: `python3 scripts/stats.py`의 도메인/채널/말투 분포와 `scripts/export_sft.py`로 트랙별 집계를 확인할 수 있습니다.
+
 ### v0.9.0 실전 투입력 고도화 (신규 샤드 3개 — 기존 파일 무수정)
 
 | 파일 | 건수 | 실측 구성 |
@@ -58,6 +91,8 @@ v0.9.0에서는 게임 등 실전 투입에 필요한 3종 샤드를 추가했�
 | `data/generative/short_reactions_v9.jsonl` | **+160건** (`g4201`~`g4360`) | 2~13자 초단문(중앙값 6자) · 36종 말투 · 14개 도메인 · `tension` low 103 / mid 33 / high 17 / explosive 7 · `spoken` 110 / `chat` 50 · 감정 70종 · `features` 초단문 160·리액션 50·말줄임 15·말끊김 10·회피 13 |
 | `data/generative/placeholder_josa_v9.jsonl` | **+120건** (`g4361`~`g4480`) | 치환자 11종 276개 · UI 태그 38건(82태그: `<color=red>`·`<color=#ffd700>`·`<b>`) · 조사 쌍 `은/는` 70 · `을/를` 65 · `으로/로` 44 · `이/가` 41 · `과/와` 22 · 36종 말투 · 13개 도메인 · `situation`에 받침 유무 힌트 |
 | `data/generative/in_character_refusal_v9.jsonl` | **+120건** (`g4481`~`g4600`) | 현대·세계관 밖 개념 + 금지 화제 · 36종 말투 · `tension` low 71 / mid 38 / high 7 / explosive 4 · `avoid_examples` 240개(76종)에 전형적 AI 회귀 문장 |
+
+> v1.0.0에서는 위 v0.9.0 샤드를 포함한 **모든 기존 레코드·시트에 `provenance: "synthetic_edited"` 필드를 추가**했습니다(건수·문장 내용·분포 변경 없음). 38개 데이터 파일의 SHA256은 이 필드 추가로 갱신되었습니다. 변경 내역은 `eval/release_diff_v1.0.0.md`를 참고하세요.
 
 - 기존 33개 데이터 JSONL·시트 2개·`.github/workflows/validate.yml`은 **수정하지 않았습니다**. 전체 `text` 중복 0건 · 번역투 금지어 0건 · `validate.py` 에러 0건.
 - `schema/generative.schema.json`의 `features` enum에 `초단문`·`말끊김`·`회피` 3종만 추가했습니다(기존 레코드는 그대로 유효한 하위 호환 변경). `additionalProperties: false`는 유지했고 받침 힌트는 별도 필드 대신 `situation` 괄호 설명으로 처리했습니다.
@@ -82,7 +117,7 @@ v0.9.0에서는 게임 등 실전 투입에 필요한 3종 샤드를 추가했�
 | `data/sheets/virtual_sheets_eval_unseen.jsonl` | `eval_unseen` | **20종** (`cs081`~`cs100`) | 학습 시트와 겹치지 않는 20개 말투·이름·세계관·관계·금기어 조합 |
 | **합계** | | **100종** | `schema/character_sheet.schema.json` |
 
-- 시트 필드: `sheet_id`(`^cs[0-9]{3}$`), `split`(`train`/`eval_unseen`), `name`, `style`(36종), `worldview`(현대 일상·판타지·사극·SF·학원·오피스·시장·골목·레트로), `relationship`, `addressing_rules`(`self_term`/`target_term`/`forbidden_terms`), `personality_traits`, `speech_habits`, `taboo_words`(세계관 금기어 + 현대 슬랭), `allowed_endings`, `forbidden_endings`, `max_sentence_chars`, `sample_line`.
+- 시트 필드: `sheet_id`(`^cs[0-9]{3}$`), `split`(`train`/`eval_unseen`), `name`, `style`(36종), `worldview`(현대 일상·판타지·사극·SF·학원·오피스·시장·골목·레트로), `relationship`, `addressing_rules`(`self_term`/`target_term`/`forbidden_terms`), `personality_traits`, `speech_habits`, `taboo_words`(세계관 금기어 + 현대 슬랭), `allowed_endings`, `forbidden_endings`, `max_sentence_chars`, `sample_line`, `provenance`(v1.0.0 필수, 100종 모두 `synthetic_edited`).
 - `scripts/validate.py`가 모든 시트의 스키마를 검증하고, 각 `sample_line`이 해당 시트의 `taboo_words`·`forbidden_terms`·`forbidden_endings` 0건 위반인지, `allowed_endings`로 끝나고 `max_sentence_chars`·호칭 규칙을 지키는지 자동 검사합니다.
 - 시트는 3트랙 데이터와 분리해 집계합니다: `OK: 10640 records across 36 file(s)` + `sheets 100 (train 80 / eval_unseen 20) across 2 file(s)`.
 - `data/SHA256SUMS`는 3트랙 36개 파일 + 시트 2개 파일 = **38개 파일**을 포함합니다.
@@ -239,11 +274,15 @@ ko-maltu-db/
 │  ├─ export_sft.py              # LoRA SFT 변환기 (openai/sharegpt · 트랙 선택 · --with-sheet 시트 주입)
 │  ├─ export_dpo.py              # v0.8.0 DPO 선호도 페어 변환기 (리밸런싱 30% · --stage 1|2|balanced|all)
 │  ├─ eval_sheet.py              # v0.7.0 캐릭터 시트 자동 채점기 (4대 지표 · --self-test/--predictions/--json)
-│  ├─ audit_leakage.py           # v0.8.0 Train vs Eval Unseen 누수 감사 (n-gram·Jaccard·SequenceMatcher · --json/--threshold)
-│  ├─ eval_placeholders.py       # v0.9.0 치환자·UI 태그·조사 쌍 자동 검증기 (누락·변형·단일 조사 검출 · --self-test)
+│  ├─ audit_leakage.py           # v0.8.0~v1.0.0 누수 감사 (기본 임계치 0.92 · flagged_pairs 분류 · --json/--md)
+│  ├─ eval_placeholders.py       # v0.9.0~v1.0.0 치환자·태그·조사 정밀 검증기 (한글 조사 오·잔재·대괄호 태그 · --self-test/--scan-all)
+│  ├─ eval_predictions.py        # v1.0.0 GPU 없는 외부 LLM 예측 채점 어댑터 (eval_sheet + eval_placeholders)
+│  ├─ export_game_prompts.py     # v1.0.0 게임 엔진용 프롬프트 프리셋 (시트 + 대사 3~5예시 → system prompt JSON/MD)
+│  ├─ release_diff.py            # v1.0.0 릴리즈 diff 자동화 (--prev-ref/--prev-stats/--prev-sha256 → Markdown)
+│  ├─ migrate_v1_0_0.py          # v1.0.0 provenance 필드 마이그레이션 (idempotent · --check)
 │  ├─ sheet_lib.py               # v0.7.0 캐릭터 시트 공용 라이브러리 (로드·렌더·배정·위반 분석)
 │  ├─ build_fewshot.py           # avoid_examples negative anchor 포함 Few-shot 프롬프트 빌더
-│  ├─ export_hf.py               # 리라이트 병합 dist/ko_maltu_db.jsonl + 생성형·멀티턴 병합본 + SHA256SUMS
+│  ├─ export_hf.py               # 리라이트 병합 dist/ko_maltu_db.jsonl + 생성형·멀티턴 병합본 + SHA256SUMS (--provenance)
 │  └─ migrate_v0_2_0.py          # v0.1.0 → v0.2.0 데이터 마이그레이션(domain·category·6건 수정)
 ├─ tests/
 │  ├─ test_validate.py           # 검증기·3트랙 라우팅 단위 테스트
@@ -251,12 +290,19 @@ ko-maltu-db/
 │  ├─ test_v04_tracks.py         # v0.4.0 생성형·멀티턴 스키마 + export_sft·stats 단위 테스트
 │  ├─ test_v07_sheets_dpo.py     # v0.7.0 시트 80/20·--with-sheet SFT·export_dpo·eval_sheet 단위 테스트
 │  ├─ test_v08_quality.py        # v0.8.0 희소 보강·DPO 리밸런싱·2단계 분리·누수 감사·60건 루브릭·SHA·문서 검증
-│  └─ test_v09_practical.py      # v0.9.0 초단문·치환자·모름거절 샤드·eval_placeholders·run_baseline·BENCHMARK·문서·SHA 검증
+│  ├─ test_v09_practical.py      # v0.9.0 초단문·치환자·모름거절 샤드·eval_placeholders·run_baseline·BENCHMARK·문서·SHA 검증
+│  ├─ test_v1_0_0.py             # v1.0.0 8대 개선 단위 테스트 (provenance·교차 규칙·조사 정밀 검사·eval_predictions·게임 프롬프트·release_diff·문서/SHA)
+│  └─ fixtures/eval_predictions_smoke.jsonl  # v1.0.0 eval_predictions 채점기 스모크 픽스처(합성 6건, 실제 모델 점수 아님)
 ├─ eval/
 │  ├─ unseen_60_rubric.jsonl     # v0.8.0 2계층 블라인드 평가셋 (eval_unseen 20시트 × 3상황 = 60건)
 │  ├─ RUBRIC.md                  # v0.8.0 1차 규칙 채점 + 2차 LLM/인간 블라인드 루브릭 절차 및 프롬프트 예시
 │  ├─ run_baseline.py            # v0.9.0 4B~8B 오픈 모델 base vs SFT vs SFT+DPO 재현용 실행 스크립트 (--dry-run 무설치 OK)
-│  └─ BENCHMARK.md               # v0.9.0 소형 모델 베이스라인 실행법·하이퍼파라미터·TBD 결과표 템플릿 (아직 미실행)
+│  ├─ BENCHMARK.md               # v0.9.0~v1.0.0 소형 모델 베이스라인 실행법·하이퍼파라미터·GPU 없는 외부 응답 채점·TBD 결과표 템플릿
+│  ├─ PREDICTIONS_FORMAT.md      # v1.0.0 외부 LLM 예측 JSONL/JSON 형식·허용 필드·스모크 픽스처 안내
+│  ├─ LEAKAGE_REPORT.md          # v1.0.0 임계치 0.92 누수 감사 분류 리포트 (34쌍 전체 목록·분류)
+│  ├─ leakage_report_v1.json     # v1.0.0 누수 감사 원본 JSON (flagged_pairs·classification_summary)
+│  ├─ release_diff_v1.0.0.md     # v1.0.0 v0.9.0 → v1.0.0 릴리즈 diff (Release 노트 첨부)
+│  └─ release_diff_v1.0.0.json   # v1.0.0 릴리즈 diff 원본 JSON
 ├─ dataset_card/
 │  └─ README.md                  # Hugging Face Datasets YAML 메타데이터 카드
 ├─ .github/
@@ -288,7 +334,8 @@ ko-maltu-db/
   "text": "죄송한데 오늘 약속 30분만 미뤄도 될까요? 제가 지금 좀 늦어질 것 같아서요.",
   "avoid_examples": ["미안하지만 당신은 30분을 기다려 줄 수 있나요?"],
   "source": "original_seed",
-  "verified": true
+  "verified": true,
+  "provenance": "synthetic_edited"
 }
 ```
 
@@ -313,11 +360,12 @@ ko-maltu-db/
   "features": ["호격", "축약", "리액션"],
   "avoid_examples": ["당신의 근황이 궁금하여 연락드립니다."],
   "source": "original_seed",
-  "verified": true
+  "verified": true,
+  "provenance": "synthetic_edited"
 }
 ```
 
-- 필수 필드: `id`(`^g[0-9]{4}_[a-z0-9_]+$`), `record_type`(`"generative"`), `domain`(16종), `category`, `situation`, `intent`, `channel`(`spoken`/`chat`/`email`), `relationship`, `emotion`, `tension`(`low`/`mid`/`high`/`explosive`), `style`(36종), `text`, `features`(1~4개), `avoid_examples`(1개 이상, 중복 금지), `source`(`"original_seed"`), `verified`(`true`)
+- 필수 필드: `id`(`^g[0-9]{4}_[a-z0-9_]+$`), `record_type`(`"generative"`), `domain`(16종), `category`, `situation`, `intent`, `channel`(`spoken`/`chat`/`email`), `relationship`, `emotion`, `tension`(`low`/`mid`/`high`/`explosive`), `style`(36종), `text`, `features`(1~4개), `avoid_examples`(1개 이상, 중복 금지), `source`(`"original_seed"`), `verified`(`true`), `provenance`(`human`/`synthetic_edited`/`synthetic_raw`)
 - 선택 필드: `persona`, `region`(6종), `reviewed_by_native`
 - 검증기가 중복 `id`·중복 `text`와 `text`의 기계적 번역투 금지어(예: `당신`, `그것`, `하는 것이`, `할 수 있습니다`, `에 대해`, `것입니다` 등)를 검사합니다.
 
@@ -343,11 +391,12 @@ ko-maltu-db/
   ],
   "avoid_examples": ["약속 시간을 30분 연기하는 것이 가능합니까?", "지각에 대한 사과를 표합니다."],
   "source": "original_seed",
-  "verified": true
+  "verified": true,
+  "provenance": "synthetic_edited"
 }
 ```
 
-- 필수 필드: `id`(`^m[0-9]{4}$`), `record_type`(`"multiturn"`), `domain`, `category`, `situation`, `channel`, `participants`(역할명 2개), `style_shift`(boolean), `turns`(2~4개), `avoid_examples`, `source`(`"original_seed"`), `verified`(`true`)
+- 필수 필드: `id`(`^m[0-9]{4}$`), `record_type`(`"multiturn"`), `domain`, `category`, `situation`, `channel`, `participants`(역할명 2개), `style_shift`(boolean), `turns`(2~4개), `avoid_examples`, `source`(`"original_seed"`), `verified`(`true`), `provenance`(`human`/`synthetic_edited`/`synthetic_raw`)
 - 각 턴 필수 필드: `turn`(1부터 연속), `speaker`(`A`→`B`→`A`→`B` 교대), `style`(36종), `emotion`, `tension`, `text`
 - 검증기가 턴 번호 연속성, 화자 교대, 중복 `id`·중복 턴 `text`, 번역투 금지어, `avoid_examples` 필수/중복을 검사합니다.
 
@@ -361,6 +410,7 @@ ko-maltu-db/
 | `id` / `group_id` | ✅ | `id`는 `^[sp][0-9]{4}_[a-z0-9_]+$`, `group_id`는 `^[sp][0-9]{4}$` 패턴이며 `id == "{group_id}_{style}"` |
 | `persona` / `region` | 선택 | 페르소나 레코드의 화자 역할·권역 |
 | `reviewed_by_native` | 선택 | 방언·캐릭터 말투의 원어민·구사자 검수 여부(`boolean`). 없으면 미검수 기록 없음 |
+| `provenance` | 필수(v1.0.0) | 출처 구분 enum: `human`(사람 직접 작성) / `synthetic_edited`(AI 생성 + 검수·수정) / `synthetic_raw`(AI 원문 무수정). `reviewed_by_native`와 별개 |
 
 - 1,020건 전부 `domain` 추가 + `category` 정규화 마이그레이션 완료(`scripts/migrate_v0_2_0.py`, idempotent).
 - `base_text == text`였던 6건(`p0013_market_merchant`, `s0009_chat_short`, `s0048_casual_friend`, `s0049_casual_friend`, `s0052_senior_blunt`, `s0057_casual_blunt`)은 말투에 맞는 변환문으로 수정.
@@ -381,6 +431,21 @@ ko-maltu-db/
 - **LoRA SFT 변환기** `scripts/export_sft.py` — 표준 라이브러리만으로 `--format openai`(`{"messages": [...]}`) / `--format sharegpt`(`{"conversations": [...]}`), `--tracks rewrite,generative,multiturn` 선택 변환(전체 5,000 샘플). `--show N`으로 샘플 미리보기.
 - **통계·HF 패키징 갱신** — `scripts/stats.py`가 3트랙 요약·`tension` 분포·`style_shift` 비율을 출력하고, `scripts/export_hf.py`는 기존 리라이트 병합 `dist/ko_maltu_db.jsonl`을 유지하면서 `dist/native_ko_v1.jsonl`·`dist/conversations_v1.jsonl`을 함께 복사합니다.
 - `data/SHA256SUMS`가 9개 데이터 파일을 모두 포함합니다.
+
+### v1.0.0 변경 사항 — 8대 개선 (데이터·검증 우선 4 + 실무 활용·자동화 4)
+
+- **① 누수 감사 임계치 0.99 → 0.92 하향 + 분류 리포트** — `scripts/audit_leakage.py` 기본 `--threshold`를 **0.92**로 낮추고(0.90~0.95 CLI 지정 가능), 임계치 이상인 모든 eval 문서의 최고 유사도 쌍을 `flagged_pairs`로 수집해 3범주로 분류합니다. `python3 scripts/audit_leakage.py --threshold 0.92 --json eval/leakage_report_v1.json --md eval/LEAKAGE_REPORT.md` 실행 결과(기본 실행은 경고와 함께 종료 코드 2):
+  - `sheets` (80 vs 20): 임계치 이상 **0쌍** (최고 0.8512 — `cs093` vs `cs016`, 같은 `customer_support` 템플릿)
+  - `sft` 재구성 (train 8,877 / eval 1,863): 완전 중복 0건, 임계치 이상 **34쌍**. 분류: **동일 상황 병렬 말투 변이(의도된 설계) 9쌍** · **문장부호만 다른 동일 문장 3쌍** · **미세 어휘·조사 변형 준중복(상황 템플릿 반복) 22쌍**
+  - 최고 유사도 **0.9863** (`g1851_witty_deadpan@cs092` vs `s0158_witty_deadpan@cs051`): “근황 **확인**하시겠습니까?” vs “근황을 **확인**하시겠습니까?” — 다른 상황·트랙에서 같은 상황 템플릿을 조사만 바꾼 준중복 쌍입니다. 0.98대 상위 쌍(0.9811×2, 0.9730, 0.9706 등)도 모두 같은 성격입니다. 자세한 34쌍 전체 목록과 분류는 `eval/LEAKAGE_REPORT.md`·`eval/leakage_report_v1.json`에 있습니다.
+- **② `validate.py` 교차 규칙 3종** — ① **반말 어미 + 높임 호칭 충돌**: 같은 문장에서 `…님` 높임 호칭(예: 선생님·고객님·대표님·사장님·원장님)을 부르면서 문장 끝이 반말 어미인 경우 오류. 한국어 화용상 의도된 **페르소나·세대·방언 스타일 15종**(`casual_friend`·`casual_blunt`·`casual_playful`·`chat_short`·`teen_casual`·`senior_warm`·`senior_blunt`·`elder_grandma`·`elder_grandpa`·`boss_oldschool`·`dialect_*` 5종)은 예외로 두고, 나머지 21종 존대/격식 스타일에서만 금지합니다. 친족 호칭(`부모님`·`장모님` 등)의 3인칭 언급, 따옴표 인용문, 문장 중간 비호격 용법, 단독 감탄사(`네, 고객님`)는 제외합니다. 전수 검사 시 예외 스타일에서 확인된 의도적 변이는 데이터 13문장 + 시트 `sample_line` 4문장 = 17문장(예: `senior_warm` “사장님, 이 텀블러 좀 반짝하게 씻겨 주겠니” 5건, `casual_friend` “형님, 반값에 안 되겠어” 등)이며, 검사 대상 21종 스타일에서는 **0 errors**입니다. ② **금기어·허용/금지 어미 불일치**: 시트의 `allowed_endings`와 `forbidden_endings` 중복·접미사 충돌, `allowed_endings`·`self_term`·`target_term`과 `taboo_words`·`forbidden_terms` 충돌을 검사합니다(현재 100종 0 errors). ③ **`max_sentence_chars` 초과 차단**: 시트가 `max_sentence_chars`를 정의하면 `sample_line`과 시트 제약을 받는 텍스트(향후 `sheet_id` 참조 레코드 포함, `validate_record_against_sheet`)의 길이가 이를 넘을 때 오류로 막습니다. 전 데이터셋 `validate.py` 결과 **OK: 10640 records across 36 file(s)**, 시트 100종 별도 표시, 에러 0건입니다.
+- **③ 출처(`provenance`) 태그 분리** — `schema/maltu.schema.json`·`generative.schema.json`·`multiturn.schema.json`·`character_sheet.schema.json`에 필수 필드 `provenance` enum(`human`, `synthetic_edited`, `synthetic_raw`)을 추가하고, 기존 **10,640건 + 시트 100종 = 10,740건 전부를 정직하게 `synthetic_edited`**로 태깅했습니다(`scripts/migrate_v1_0_0.py`, idempotent). `human`=사람 직접 작성(0건), `synthetic_raw`=AI 원문 무수정(0건)이며, `reviewed_by_native`(원어민 검수 여부)는 별개 필드로 유지합니다. `scripts/stats.py`가 provenance 분포를 출력하고 `scripts/export_sft.py --provenance`·`scripts/export_hf.py --provenance` 필터를 지원합니다.
+- **④ Track A 희소 구간 결정** — `email`·`customer_support`는 Track A(`seed/` 46건·80건, `personas/` 0건), Track B(`email` 225건·`customer_support` 163건), Track C(`email` 32대화·`customer_support` 245턴/195대화)에 분포합니다. **Track A는 5,000건·299상황·36말투 균형을 유지하고 인위적 패딩을 하지 않으며**, 희소 채널·말투는 Track B·C에서 의도적으로 보강한다는 정책을 위 “Track A 희소 구간 커버리지 정책” 절에 실측 수치와 함께 명시했습니다.
+- **⑤ 한국어 조사·치환자 정밀 검사** — `scripts/eval_placeholders.py`에 ⑴ 받침 유무에 따른 한글 명사(또는 샘플 명사로 치환한 형태) 뒤 조사 오용 검출(`학생를`·`친구을`·`회사으로`·`물으로`·`선생님가`·`학생는` 등 6/6 검출, 정상 8/8 오탐 0), ⑵ 미치환 잔재(`은(는)`·`이(가)`·`을(를)`·`과(와)`·`(으)로`·`{{...}}`·예상치 못한 `{token}`) 검출, ⑶ 대괄호 UI 태그(`[b]`·`[color=red]` 등)와 꺾쇠 태그의 열림/닫힘·불일치 검출을 추가했습니다. `--scan-all`로 `data/` 38개 파일·10,740건(텍스트 필드 13,012개: 3트랙 `text`/`turns[].text` + 시트 `sample_line`)을 전수 스캔한 결과 **오류 0건**입니다.
+- **⑥ GPU 없는 평가 어댑터** — `scripts/eval_predictions.py`가 외부 LLM API 응답이나 손으로 붙여 넣은 JSONL/JSON을 `eval/unseen_60_rubric.jsonl`(60문항)에 맞춰 `eval_sheet.py` Tier 1 규칙 채점 + `eval_placeholders.py` 치환자·UI 태그·조사 정합성 검사를 GPU·로컬 모델 없이 즉시 수행합니다. 허용 형식(`id`/`eval_id`/`rubric_id` + `response`/`text`/`pred`/`output`/`content`, `sheet_id`+`task_index`, 메타데이터)은 `eval/PREDICTIONS_FORMAT.md`에 정리했고, `tests/fixtures/eval_predictions_smoke.jsonl` 6건(정상 3 · 금기어+금지 어미 1 · 허용 어미 불일치 1 · 닫힌 태그 오류 1)으로 통과/실패 채점을 검증합니다(기대: 매칭 6/6 · Tier1 위반률 33.3% · 정합성 83.3% · 결합 통과율 50.0%). `eval/BENCHMARK.md`의 모델별 점수 표는 여전히 **TBD(미실행)**이며 가짜 점수는 넣지 않았습니다.
+- **⑦ 게임 엔진용 프롬프트 프리셋** — `scripts/export_game_prompts.py`가 캐릭터 시트 1종 + 같은 `style`의 실제 대사 3~5개(기본 4개, rewrite 우선·서로 다른 상황)를 하나의 드롭인 `system_prompt` JSON/Markdown으로 묶습니다. Unity·Unreal·Godot·LLM API에 파인튜닝 없이 바로 붙여넣을 수 있습니다. 샘플 `dist/game_prompts_sample.json`은 train/eval_unseen 12시트 × 4예시 = 12개 프리셋, 약 52KB입니다.
+- **⑧ 릴리즈 diff 자동화** — `scripts/release_diff.py`가 `--prev-ref`(예: `v0.9.0`)·`--prev-stats`·`--prev-sha256`/`--prev-data-dir`와 현재 `data/SHA256SUMS`·통계를 비교해 전체·트랙별 증감, style/tension/emotion/provenance 분포 변화, 추가/삭제/변경 파일을 Markdown/JSON으로 출력합니다. `v0.9.0 → v1.0.0` 실행 결과는 `eval/release_diff_v1.0.0.md`·`eval/release_diff_v1.0.0.json`입니다: 전체 10,640건(증감 0), provenance `(미기재)` 10,640 → `synthetic_edited` 10,640, 38개 파일 전부 변경(provenance 필드 추가). 이 리포트를 v1.0.0 GitHub Release 노트에 첨부했습니다.
+- **검증·테스트** — `tests/test_v1_0_0.py` 36건 추가(전체 **215건 PASS**), `validate.py` 에러 0건, `eval_placeholders.py --scan-all` 0건, `data/SHA256SUMS` 38개 파일 재생성·검증 완료.
 
 ### v0.9.0 변경 사항 — 실전 투입력 고도화 (초단문·치환자·모름/거절 + 베이스라인 템플릿)
 
@@ -428,10 +493,10 @@ ko-maltu-db/
 
 ```bash
 python3 scripts/validate.py              # 3트랙 자동 라우팅 검증 · 0 errors면 통계 출력
-python3 -m unittest discover -s tests -v # 단위 테스트 179건 (v0.9.0 신규 26건 포함)
+python3 -m unittest discover -s tests -v # 단위 테스트 215건 (v0.9.0 신규 26건 + v1.0.0 신규 36건 포함)
 ```
 
-`validate.py`는 3개 스키마의 `type`, `required`, `enum`, `minLength`, `maxLength`, `pattern`, `items`, `minItems`, `maxItems`, `uniqueItems`, `additionalProperties`를 모두 실제로 검증합니다. 트랙 A는 추가로 중복 `id`·`(group_id, style)`·`text`, `base_text == text`, 그룹 내 `domain`/`category`/`situation`/`base_text` 일관성을 검사합니다(`relationship` 가변성은 의도된 설계로 제외). 트랙 B·C는 중복 `id`·중복 `text`, 번역투 금지어, `verified: true`, 트랙 C의 턴 번호 연속성·화자 A/B 교대까지 검사하며, 트랙을 넘어 `id`·발화 `text`가 겹치지 않는지도 확인합니다. `validate.py`는 폴더 구조를 보고 자동으로 라우팅합니다(`data/generative/`→생성형, `data/multiturn/`→멀티턴, 그 외→리라이트).
+`validate.py`는 3개 스키마의 `type`, `required`, `enum`, `minLength`, `maxLength`, `pattern`, `items`, `minItems`, `maxItems`, `uniqueItems`, `additionalProperties`를 모두 실제로 검증합니다. 트랙 A는 추가로 중복 `id`·`(group_id, style)`·`text`, `base_text == text`, 그룹 내 `domain`/`category`/`situation`/`base_text` 일관성을 검사합니다(`relationship` 가변성은 의도된 설계로 제외). 트랙 B·C는 중복 `id`·중복 `text`, 번역투 금지어, `verified: true`, 트랙 C의 턴 번호 연속성·화자 A/B 교대까지 검사하며, 트랙을 넘어 `id`·발화 `text`가 겹치지 않는지도 확인합니다. `validate.py`는 폴더 구조를 보고 자동으로 라우팅합니다(`data/generative/`→생성형, `data/multiturn/`→멀티턴, 그 외→리라이트). v1.0.0부터는 **교차 검증 규칙 3종**(반말 어미+높임 호칭 충돌, 금기어·허용/금지 어미 불일치, `max_sentence_chars` 초과)도 함께 검사합니다. 함수 단위: `find_informal_honorific_conflicts(text, style=)` · `find_ending_rule_conflicts(sheet)` · `validate_constrained_text(...)` · `validate_record_against_sheet(rec, sheet)`.
 
 ### 스타일·번역투 경량 평가 하네스 (`scripts/eval_style.py`)
 
@@ -456,9 +521,10 @@ python3 scripts/eval_style.py --predictions preds.jsonl --show-violations 20 --j
 ### 통계 리포트
 
 ```bash
-python3 scripts/stats.py                 # 3트랙 요약·분포·tension·style_shift 비율·채움률·부족 스타일 Top 5
+python3 scripts/stats.py                 # 3트랙 요약·provenance·emotion·tension·style_shift 비율·채움률·부족 스타일 Top 5
 python3 scripts/stats.py --summary       # $GITHUB_STEP_SUMMARY에 append
 python3 scripts/stats.py --out stats.md
+python3 scripts/stats.py --json stats_snapshot.json --version v1.0.0  # v1.0.0: 릴리즈 diff용 JSON 스냅샷
 ```
 
 ### LoRA SFT 변환기 (`scripts/export_sft.py`)
@@ -473,6 +539,7 @@ python3 scripts/export_sft.py --format openai --out dist/sft_openai.jsonl --show
 ```
 
 - `--tracks` 기본값은 전체 3트랙(`rewrite,generative,multiturn`)이며, 전체 변환 시 **10,640 샘플**(리라이트 5,000 + 생성형 4,600 + 멀티턴 1,040)입니다.
+- v1.0.0: `--provenance`로 provenance 필터를 걸 수 있습니다(예: `--provenance synthetic_edited` 또는 `human,synthetic_edited`; 기본은 필터 없음). `--with-sheet` 경로에서도 레코드·시트 provenance를 함께 거릅니다.
 - `--format openai`는 `{"messages": [{"role": "system|user|assistant", "content": "..."}]}`, `--format sharegpt`는 `{"conversations": [{"from": "system|human|gpt", "value": "..."}]}` 형식입니다.
 - 트랙 A는 상황·관계·감정·말투 + `base_text` → `text`, 트랙 B는 상황·의도·관계·감정·긴장도·말투 → `text`, 트랙 C는 상황·참여자·턴별 톤 흐름을 system에 넣고 `speaker A`→`user`, `speaker B`→`assistant`로 2~4턴을 그대로 매핑합니다.
 - `dist/`는 `.gitignore` 대상입니다.
@@ -530,16 +597,17 @@ python3 scripts/audit_leakage.py \
 
 - 표준 라이브러리만 사용합니다. `sheets`(80 vs 20 시트 문서)와 `sft`(`--sft-train/--sft-eval` 또는 `data/`의 `sample_line` + 배정 `chosen` 재구성)를 감사합니다.
 - 지표: 완전 일치 중복(`exact_overlap`) · 문자 3/4-gram·어절 3/4-gram 겹침률(eval n-gram이 train 코퍼스에 등장하는 비율, `containment_pct`) · 최고 유사도 Top-5 쌍(Jaccard(어절 3-gram, 문자 3-gram)와 `SequenceMatcher` 비율).
-- `--json PATH`로 전체 리포트를 저장하고, 최고 유사도가 `--threshold`(기본 0.99)를 넘거나 완전 중복이 있으면 경고를 출력하고 종료 코드 2로 끝납니다.
+- `--json PATH`로 전체 리포트를, `--md PATH`로 사람이 읽는 분류 리포트를 저장하고, 최고 유사도가 `--threshold`(v1.0.0 기본 **0.92**)를 넘거나 완전 중복이 있으면 경고를 출력하고 종료 코드 2로 끝납니다.
+- v1.0.0부터 `flagged_pairs`(임계치 이상 모든 쌍, 분류 태그 포함)와 `classification_summary`를 리포트에 담습니다. 기본 0.92 실행은 SFT 준중복 34쌍 때문에 경고·exit code 2로 끝나는 것이 정상이며, 이는 감사가 낮춘 임계치에서 실제로 작동한다는 뜻입니다.
 
-**v0.9.0 실측 감사 결과 (있는 그대로)**
+**v1.0.0 실측 감사 결과 (임계치 0.92, 있는 그대로 — `eval/LEAKAGE_REPORT.md`)**
 
-| 범위 | 표본 | 완전 중복 | char 3-gram | char 4-gram | 어절 3-gram | 어절 4-gram | 최고 유사도 |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `sheets` (시트 80 vs 20) | 100 시트 | 0 | 83.64% | 75.75% | 42.13% | 33.53% | 0.8512 (`cs093` vs `cs016`) |
-| `sft` 재구성 (sample_line + 배정 chosen) | train 8,877 / eval 1,863 | 0 | 91.96% | 79.61% | 20.01% | 10.42% | 0.9863 (`g1851_witty_deadpan@cs092` vs `s0158_witty_deadpan@cs051`) |
+| 범위 | 표본 | 완전 중복 | char 3-gram | char 4-gram | 어절 3-gram | 어절 4-gram | 최고 유사도 | 0.92 이상 쌍 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `sheets` (시트 80 vs 20) | 100 시트 | 0 | 83.64% | 75.75% | 42.13% | 33.53% | 0.8512 (`cs093` vs `cs016`) | 0 |
+| `sft` 재구성 (sample_line + 배정 chosen) | train 8,877 / eval 1,863 | 0 | 91.96% | 79.61% | 20.01% | 10.42% | 0.9863 (`g1851_witty_deadpan@cs092` vs `s0158_witty_deadpan@cs051`) | **34** |
 
-- 완전 일치 중복은 0건이지만, 시트는 같은 말투의 템플릿(예: `customer_support` 두 시트, 사극 왕·선비 계열)에서 0.8대, SFT chosen은 같은 상황 패밀리의 병렬/유사 문장(예: “근황 확인하시겠습니까?” vs “근황을 확인하시겠습니까?”)에서 **0.98대의 준중복**이 있습니다. 누수 감사는 이 사실을 숨기지 않고 Top-5와 수치로 리포트합니다.
+- 34쌍 분류: `parallel_style_variation` **9쌍**(같은 `group_id` 병렬 레코드가 서로 다른 style의 시트 스플릿으로 나뉜 의도된 말투 변이 — 예: `s0136_casual_blunt` vs `s0136_senior_blunt`, `p0034_dialect_gyeongsang` vs `p0034_dialect_jeju`), `punctuation_only_repetition` **3쌍**(문장부호만 다른 동일 문장), `near_duplicate_template_repetition` **22쌍**(다른 상황·트랙에서 조사·어휘만 살짝 바꾼 상황 템플릿 반복 — 예: 0.9863 “근황 확인/근황을 확인”). 완전 중복은 0건이며, 문장을 삭제·왜곡하지 않고 `eval/LEAKAGE_REPORT.md`·`eval/leakage_report_v1.json`에 전수 공개합니다.
 
 ### 2계층 블라인드 평가셋 (`eval/unseen_60_rubric.jsonl` + `eval/RUBRIC.md`, v0.8.0)
 
@@ -567,15 +635,20 @@ python3 scripts/eval_sheet.py --predictions preds.jsonl --sheet-split eval_unsee
 
 `--self-test`는 100종 `sample_line`(chosen)과 DPO 합성 오답(rejected)을 같은 채점기로 비교합니다: chosen은 금기어 0.0%·종결어미 100.0%·호칭 100.0%·길이 초과 0.0%, `wrong_addressing`은 호칭 준수 0.0%, `taboo_word`는 금기어 검출 100.0%, `modern_slang`은 슬랭 검출 100.0%, `ending_mismatch`는 종결어미 일치 0.0%(전부 검출)입니다. 실제 `avoid_examples` 표본 300건은 99.7%가 위반으로 잡힙니다.
 
-### 치환자·조사 보존 검증기 (`scripts/eval_placeholders.py`, v0.9.0)
+### 치환자·조사 보존 검증기 (`scripts/eval_placeholders.py`, v0.9.0~v1.0.0)
 
-표준 라이브러리만으로 `data/generative/placeholder_josa_v9.jsonl`의 치환자·UI 태그·조사 쌍을 검증합니다.
+표준 라이브러리만으로 `data/generative/placeholder_josa_v9.jsonl`의 치환자·UI 태그·조사 쌍을 검증하고, v1.0.0부터 한국어 조사·미치환 잔재·대괄호 태그 정밀 검사를 추가했습니다.
 
 ```bash
 python3 scripts/eval_placeholders.py                    # 데이터셋 120건 정합성 검사 (누락·변형 0건이면 rc 0)
-python3 scripts/eval_placeholders.py --self-test        # 데이터 정합성 + gold 100% + probe 5종 자체 검증
+python3 scripts/eval_placeholders.py --self-test        # 데이터 정합성 + gold 100% + probe 5종 + v1.0.0 정밀 probe + 전체 스캔
+python3 scripts/eval_placeholders.py --scan-all --json scan_report.json  # data/ 10,740건·텍스트 13,012개 전수 스캔
 python3 scripts/eval_placeholders.py --predictions preds.jsonl --show-violations 20 --json report.json
 ```
+
+- v1.0.0 추가 검사: ⑴ 받침 유무에 따른 한글 명사 뒤 조사 오용(`학생를`·`친구을`·`회사으로`·`물으로`·`선생님가`·`학생는` 검출, `학생을`·`친구를`·`회사로`·`물로`·`선생님이`·`사과는`·`아이가`·`진로를` 오탐 0) — `'는'` 뒤받침 불일치는 관형사형(`먹는`)과 구분이 어려워 기본 명사 목록 + 호출자 `known_nouns`에 한해 경고합니다. ⑵ 미치환 잔재(`은(는)`·`이(가)`·`을(를)`·`과(와)`·`(으)로`·`{{...}}`·`allow_placeholders=False`일 때 `{token}`) 검출. ⑶ 대괄호 UI 태그(`[b]`·`[color=red]`)와 꺾쇠 태그의 열림/닫힘·불일치 검출.
+- `--scan-all` 전수 스캔 결과: 파일 38개 · 레코드 10,740건(3트랙 10,640 + 시트 100) · 텍스트 필드 13,012개 · **오류 0건**.
+- `--self-test`: 기존 probe(치환자 삭제·변형·단일 조사·UI 태그 변형·중괄호 깨짐 100% 검출) + v1.0.0 probe(조사 오용 6/6·정상 0오탐, 잔재 4/4, 태그 4/4·정상 0오탐, 샘플 명사 치환 검사, 전체 데이터 스캔 0건) 모두 PASS.
 
 - 검사 항목: 치환자·UI 태그 보존율, 중괄호/태그 짝, 치환자·닫는 태그 뒤 가변 조사 5종 쌍(`은/는`·`이/가`·`을/를`·`과/와`·`으로/로`) 형식 정합성, 단일 조사(`{player}는`)·잘못된 쌍(`{player}은/를`) 검출, `situation`의 받침 유무 힌트 일치.
 - `--self-test` probe: 치환자 삭제·치환자 변형·단일 조사 깨뜨림·UI 태그 변형·중괄호 깨짐을 각각 **100% 검출**(120/120, 태그 38/38)합니다.
@@ -606,6 +679,43 @@ python3 eval/run_baseline.py --model Qwen/Qwen2.5-7B-Instruct \
 
 - 실행 순서·권장 하이퍼파라미터(LoRA r=16/alpha=32, SFT lr 1e-4, DPO beta 0.1 등)·TBD 결과표는 `eval/BENCHMARK.md`를 참고하세요.
 
+### GPU 없는 외부 LLM 예측 채점 (`scripts/eval_predictions.py`, v1.0.0)
+
+```bash
+python3 scripts/eval_predictions.py --predictions my_model_predictions.jsonl \\
+  --json my_model_report.json --out my_model_report.md --show-violations 20
+python3 scripts/eval_predictions.py --predictions tests/fixtures/eval_predictions_smoke.jsonl --show-violations 10
+```
+
+- 예측 형식: `{"id": "rub_cs081_01", "response": "..."}`(`eval_id`/`rubric_id`, `text`/`pred`/`output`/`content` 별칭, `sheet_id`+`task_index` 1~3, 선택 `model` 등 메타데이터) — 자세한 내용은 `eval/PREDICTIONS_FORMAT.md`.
+- `scripts/eval_sheet.py`의 `evaluate_items()`를 그대로 호출해 금기어·슬랭 검출률, 종결어미 일치율, 호칭 준수율, 길이 초과율, 전체 위반률을 계산하고, `scripts/eval_placeholders.py`로 태그·잔재·조사 정합성을 별도 검사해 **결합 통과율**과 style별 통과율을 출력합니다.
+- 스모크 픽스처 `tests/fixtures/eval_predictions_smoke.jsonl`(6건): 매칭 6/6 · 금기어 검출 16.7%(1/6) · 종결어미 일치 66.7%(4/6) · 호칭 100.0% · 정합성 83.3%(5/6) · 결합 통과 50.0%(3/6). 이는 채점기 검증용 합성 데이터이며 실제 모델 점수가 아닙니다. `eval/BENCHMARK.md`의 모델 점수 표는 여전히 **TBD**입니다.
+
+### 게임 엔진용 프롬프트 프리셋 (`scripts/export_game_prompts.py`, v1.0.0)
+
+```bash
+python3 scripts/export_game_prompts.py --split all --out dist/game_prompts.json
+python3 scripts/export_game_prompts.py --split eval_unseen --examples 4 --out dist/game_prompts_eval_unseen.json
+python3 scripts/export_game_prompts.py --sheet-ids cs001,cs006,cs016,cs025,cs031,cs052,cs069,cs081,cs084,cs090,cs093,cs100 \\
+  --examples 4 --out dist/game_prompts_sample.json
+```
+
+- 캐릭터 시트 렌더링 + 같은 `style`의 실제 대사 예시 3~5개(기본 4개; rewrite 트랙 우선, 서로 다른 상황 `group_id`에서 결정적 선택) + 출력 규칙(호칭·허용/금지 종결어미·금기어·최대 길이)을 하나의 `system_prompt`로 묶습니다.
+- 출력 JSON: `schema: "ko-maltu-db-game-prompts"`, `prompts[]`에 `sheet_id`·`split`·`style`·`rules`·`few_shot_examples`·`system_prompt`. `--md-out`으로 Markdown 미리보기도 가능합니다. Unity/Unreal/Godot의 system prompt 또는 LLM API에 파인튜닝 없이 바로 사용합니다.
+- 샘플 `dist/game_prompts_sample.json`: 12시트(train/eval_unseen 혼합) × 4예시, 약 52KB(`prompt_count: 12`).
+
+### 릴리즈 diff 자동화 (`scripts/release_diff.py`, v1.0.0)
+
+```bash
+python3 scripts/release_diff.py --prev-ref v0.9.0 --to-version v1.0.0 \\
+  --out eval/release_diff_v1.0.0.md --json eval/release_diff_v1.0.0.json
+python3 scripts/release_diff.py --prev-stats prev_stats.json --prev-sha256 prev_SHA256SUMS
+python3 scripts/stats.py --json stats_snapshot.json --version v1.0.0   # 스냅샷 저장
+```
+
+- 비교: 전체 레코드·트랙별(A 리라이트 / B 생성형 / C 멀티턴 대화·턴) 증감, 상황·말투·파일·시트 수, style/tension/emotion/provenance 분포 변화(변경 항목만 표), `data/SHA256SUMS` 기준 추가/삭제/변경/동일 파일.
+- `v0.9.0 → v1.0.0` 결과(`eval/release_diff_v1.0.0.md`): 전체 10,640 → 10,640(0), 모든 분포 동일, provenance만 `(미기재)` 10,640 → `synthetic_edited` 10,640, 38개 파일 전부 변경(추가·삭제 0). 이 Markdown을 v1.0.0 GitHub Release 노트에 첨부합니다.
+
 ### Few-shot 프롬프트 빌더
 
 ```bash
@@ -623,6 +733,7 @@ python3 scripts/build_fewshot.py --style polite_neutral --limit 3 \
 
 ```bash
 python3 scripts/export_hf.py             # dist/ko_maltu_db.jsonl(리라이트 5,000건 병합) + native_ko_v1.jsonl(4,600건)·conversations_v1.jsonl(1,040대화) 병합본 + dist/README.md, dist/SHA256SUMS
+python3 scripts/export_hf.py --provenance synthetic_edited   # v1.0.0: provenance 필터 (human,synthetic_edited,synthetic_raw 또는 all)
 ```
 
 `dist/`는 `.gitignore` 대상입니다. `dataset_card/README.md`의 YAML 메타데이터 카드가 `dist/README.md`로 복사되므로, Hugging Face 계정/토큰이 준비되면 `dist/` 폴더를 그대로 데이터셋 저장소로 업로드하면 됩니다.
@@ -673,6 +784,7 @@ python3 scripts/migrate_v0_2_0.py           # 적용(여러 번 실행해도 동
 - [x] **v0.7.0 캐릭터 시트·DPO·자동 채점기** — 가상 캐릭터 시트 100종(80 train / 20 eval_unseen), `--with-sheet` SFT(8,259 + 1,741), `export_dpo.py` 19,144 페어, `eval_sheet.py` 4대 지표 채점기 (**테스트 135건 · SHA256SUMS 33개 파일**)
 - [x] **v0.8.0 실전 학습 전 리스크 정리** — 희소 구간 보강(+200 생성형 `g4001`~`g4200` · +40 멀티턴 `m1001`~`m1040`), DPO 리밸런싱 **27,463페어(시트 위반 30.00%)** + 2단계 분리(`--stage`), `audit_leakage.py` 누수 감사, `eval/unseen_60_rubric.jsonl` 60건 + `RUBRIC.md` (**전체 10,240건 · 33개 데이터 파일 · 테스트 153건 · SHA256SUMS 35개 파일**)
 - [x] **v0.9.0 실전 투입력 고도화** — 초단문·리액션 160건(`g4201`~`g4360`) · 치환자·조사 보존 120건(`g4361`~`g4480`) + `eval_placeholders.py` · 모름/거절 120건(`g4481`~`g4600`) · `run_baseline.py` + `BENCHMARK.md`(미실행 TBD) (**전체 10,640건 · 36개 데이터 파일 · 테스트 179건 · SHA256SUMS 38개 파일**)
+- [x] **v1.0.0 8대 개선** — 누수 임계치 0.92 + 34쌍 분류 리포트 · `validate.py` 교차 규칙 3종 · `provenance` 필드(10,740건 전부 `synthetic_edited`) + `--provenance` 필터 · Track A 희소 구간 정책 · `eval_placeholders.py` 조사·잔재·태그 정밀 검사(전수 0건) · GPU 없는 `eval_predictions.py` + `PREDICTIONS_FORMAT.md` · 게임 프롬프트 `export_game_prompts.py` + `dist/game_prompts_sample.json` · `release_diff.py` + `eval/release_diff_v1.0.0.md` (**전체 10,640건 · 36개 데이터 파일 · 시트 100종 · SHA256SUMS 38개 파일**) 
 - [ ] 일상 상황 확장 (현재 리라이트 299개 상황 · 5,000건, 전체 10,640건)
 - [ ] 관계별(친한 친구 / 연인 / 직장 상사 / 고객 / 가족) 화용 변화 세트 추가
 - [x] 지역 방언(경상·전라·충청·강원·제주) 선택 확장

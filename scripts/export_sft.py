@@ -46,6 +46,7 @@ DATA_DIR = ROOT / "data"
 ALL_TRACKS: tuple[str, ...] = ("rewrite", "generative", "multiturn")
 SHEET_SPLIT_CHOICES: tuple[str, ...] = ("train", "eval_unseen", "all")
 SHEET_FORMAT_CHOICES: tuple[str, ...] = ("text", "json")
+PROVENANCE_CHOICES: tuple[str, ...] = ("human", "synthetic_edited", "synthetic_raw")
 
 SYSTEM_REWRITE = (
     "당신은 한국어 말투 변환기입니다. 주어진 상황·관계·채널·감정에 맞게, "
@@ -212,8 +213,15 @@ def to_sharegpt(messages: list[dict[str, str]]) -> dict[str, Any]:
     }
 
 
-def load_track_records(track: str, data_dir: Path = DATA_DIR) -> list[dict[str, Any]]:
-    """트랙에 해당하는 data/ 하위 폴더의 JSONL 레코드를 읽는다."""
+def load_track_records(
+    track: str,
+    data_dir: Path = DATA_DIR,
+    provenances: set[str] | None = None,
+) -> list[dict[str, Any]]:
+    """트랙에 해당하는 data/ 하위 폴더의 JSONL 레코드를 읽는다.
+
+    provenances가 주어지면 해당 provenance 값을 가진 레코드만 남긴다(v1.0.0 필터).
+    """
     if track not in ALL_TRACKS:
         raise ValueError(f"unknown track: {track}")
     if track == "rewrite":
@@ -237,6 +245,8 @@ def load_track_records(track: str, data_dir: Path = DATA_DIR) -> list[dict[str, 
                         rec = json.loads(line)
                     except json.JSONDecodeError as e:
                         raise SystemExit(f"{path}:{line_no}: invalid JSON ({e})")
+                    if provenances is not None and rec.get("provenance") not in provenances:
+                        continue
                     records.append(rec)
     return records
 
@@ -257,6 +267,7 @@ def convert_tracks(
     with_sheet: bool = False,
     sheet_format: str = "text",
     sheet_split: str = "all",
+    provenances: set[str] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, int]]:
     """트랙 레코드를 SFT 샘플로 변환한다.
 
@@ -269,7 +280,7 @@ def convert_tracks(
 
     if not with_sheet:
         for track in tracks:
-            recs = load_track_records(track, data_dir)
+            recs = load_track_records(track, data_dir, provenances=provenances)
             counts[track] = len(recs)
             for rec in recs:
                 samples.append(sft_sample(track, rec, fmt))
@@ -282,11 +293,13 @@ def convert_tracks(
         raise ValueError(f"unknown sheet split: {sheet_split}")
 
     for track in tracks:
-        recs = load_track_records(track, data_dir)
+        recs = load_track_records(track, data_dir, provenances=provenances)
         counts[track] = 0
         for rec in recs:
             sheet = sheetlib.assign_sheet_for_record(rec, track, all_sheets)
             if sheet is None:
+                continue
+            if provenances is not None and sheet.get("provenance") not in provenances:
                 continue
             if sheet_split != "all" and sheet.get("split") != sheet_split:
                 continue
@@ -300,6 +313,21 @@ def write_jsonl(samples: list[dict[str, Any]], out: Path) -> None:
     with out.open("w", encoding="utf-8") as f:
         for sample in samples:
             f.write(json.dumps(sample, ensure_ascii=False, separators=(",", ":")) + "\n")
+
+
+def parse_provenance(value: str) -> set[str]:
+    """`--provenance` CSV 값을 검증된 provenance 집합으로 바꿉니다."""
+    vals = [v.strip() for v in str(value).split(",") if v.strip()]
+    if not vals:
+        raise argparse.ArgumentTypeError("at least one provenance value is required")
+    if vals == ["all"]:
+        return set(PROVENANCE_CHOICES)
+    unknown = [v for v in vals if v not in PROVENANCE_CHOICES]
+    if unknown:
+        raise argparse.ArgumentTypeError(
+            f"unknown provenance value(s): {unknown}; choose from {list(PROVENANCE_CHOICES)} or 'all'"
+        )
+    return set(vals)
 
 
 def parse_tracks(value: str) -> list[str]:
@@ -348,6 +376,13 @@ def main(argv: list[str] | None = None) -> int:
         default="all",
         help="--with-sheet 시 사용할 시트 스플릿 (기본: all)",
     )
+    ap.add_argument(
+        "--provenance",
+        type=parse_provenance,
+        default=None,
+        metavar="LIST",
+        help="v1.0.0: provenance 필터. 쉼표 구분(human,synthetic_edited,synthetic_raw) 또는 all (기본: 필터 없음)",
+    )
     args = ap.parse_args(argv)
 
     out = args.out or (ROOT / "dist" / f"sft_{args.format}.jsonl")
@@ -358,6 +393,7 @@ def main(argv: list[str] | None = None) -> int:
         with_sheet=args.with_sheet,
         sheet_format=args.sheet_format,
         sheet_split=args.sheet_split,
+        provenances=args.provenance,
     )
     if not samples:
         print(f"No records found under {args.data_dir} for tracks {args.tracks}", file=sys.stderr)
@@ -368,6 +404,8 @@ def main(argv: list[str] | None = None) -> int:
     extras = ""
     if args.with_sheet:
         extras = f"; with_sheet={args.sheet_format}, sheet_split={args.sheet_split}"
+    if args.provenance is not None:
+        extras += f"; provenance={','.join(sorted(args.provenance))}"
     print(f"Wrote {len(samples):,} SFT samples ({args.format}; {summary}{extras}) -> {out}")
     if args.show > 0:
         for i, sample in enumerate(samples[: args.show], start=1):

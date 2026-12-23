@@ -29,6 +29,8 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+import export_sft as sft
+
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 DEFAULT_OUT_DIR = ROOT / "dist"
@@ -66,6 +68,7 @@ CANONICAL_ORDER = [
     "reviewed_by_native",
     "source",
     "verified",
+    "provenance",
 ]
 
 FIELD_DTYPES: list[tuple[str, str]] = [
@@ -86,6 +89,7 @@ FIELD_DTYPES: list[tuple[str, str]] = [
     ("reviewed_by_native", "bool"),
     ("source", "string"),
     ("verified", "bool"),
+    ("provenance", "string"),
 ]
 
 
@@ -108,18 +112,26 @@ def _load_jsonl(path: Path, ordered: bool) -> list[dict[str, Any]]:
     return records
 
 
-def load_rewrite(data_dir: Path) -> list[dict[str, Any]]:
+def _provenance_ok(rec: dict[str, Any], provenances: set[str] | None) -> bool:
+    return provenances is None or rec.get("provenance") in provenances
+
+
+def load_rewrite(data_dir: Path, provenances: set[str] | None = None) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     for name in REWRITE_DIRS:
         d = data_dir / name
         if not d.exists():
             continue
         for path in sorted(d.rglob("*.jsonl")):
-            records.extend(_load_jsonl(path, ordered=True))
+            records.extend(
+                rec for rec in _load_jsonl(path, ordered=True) if _provenance_ok(rec, provenances)
+            )
     return records
 
 
-def load_extra(data_dir: Path, track: str, filename: str) -> list[dict[str, Any]]:
+def load_extra(
+    data_dir: Path, track: str, filename: str, provenances: set[str] | None = None
+) -> list[dict[str, Any]]:
     """트랙 B·C의 모든 JSONL 샤드를 병합해 반환한다.
 
     (v0.4.0까지는 단일 파일 복사였으나, v0.5.0부터 배치 샤드가 추가되어
@@ -130,7 +142,9 @@ def load_extra(data_dir: Path, track: str, filename: str) -> list[dict[str, Any]
         return []
     records: list[dict[str, Any]] = []
     for path in sorted(track_dir.glob("*.jsonl")):
-        records.extend(_load_jsonl(path, ordered=False))
+        records.extend(
+            rec for rec in _load_jsonl(path, ordered=False) if _provenance_ok(rec, provenances)
+        )
     return records
 
 
@@ -153,9 +167,17 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--data-dir", type=Path, default=DATA_DIR)
     ap.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     ap.add_argument("--no-parquet", action="store_true", help="PyArrow가 있어도 Parquet를 만들지 않음")
+    ap.add_argument(
+        "--provenance",
+        type=sft.parse_provenance,
+        default=None,
+        metavar="LIST",
+        help="v1.0.0: provenance 필터. 쉼표 구분(human,synthetic_edited,synthetic_raw) 또는 all",
+    )
     args = ap.parse_args(argv)
+    provenances = args.provenance
 
-    records = load_rewrite(args.data_dir)
+    records = load_rewrite(args.data_dir, provenances)
     if not records:
         print(f"No rewrite .jsonl files found under {args.data_dir}", file=sys.stderr)
         return 1
@@ -191,7 +213,7 @@ def main(argv: list[str] | None = None) -> int:
     # 트랙 B·C 파일 복사
     extra_summary: list[str] = []
     for track, filename in EXTRA_TRACK_FILES:
-        extra_records = load_extra(args.data_dir, track, filename)
+        extra_records = load_extra(args.data_dir, track, filename, provenances)
         if not extra_records:
             print(f"WARNING: missing track files under {args.data_dir / track}", file=sys.stderr)
             continue
@@ -202,7 +224,7 @@ def main(argv: list[str] | None = None) -> int:
     if extra_summary:
         print("Extra track files: " + ", ".join(extra_summary))
 
-    # v0.7.0 캐릭터 시트 파일 복사
+    # v0.7.0 캐릭터 시트 파일 복사 (provenance 필터가 있으면 필터해 다시 쓰기)
     sheet_summary: list[str] = []
     for filename in SHEET_FILENAMES:
         src = args.data_dir / "sheets" / filename
@@ -210,9 +232,19 @@ def main(argv: list[str] | None = None) -> int:
             print(f"WARNING: missing sheet file {src}", file=sys.stderr)
             continue
         dst = out_dir / filename
-        shutil.copyfile(src, dst)
+        if provenances is None:
+            shutil.copyfile(src, dst)
+            sheet_count = sum(1 for line in src.open(encoding='utf-8') if line.strip())
+        else:
+            sheet_records = [
+                rec
+                for rec in _load_jsonl(src, ordered=False)
+                if _provenance_ok(rec, provenances)
+            ]
+            write_jsonl(sheet_records, dst)
+            sheet_count = len(sheet_records)
         outputs.append(dst)
-        sheet_summary.append(f"{filename}={sum(1 for line in src.open(encoding='utf-8') if line.strip())}")
+        sheet_summary.append(f"{filename}={sheet_count}")
     if sheet_summary:
         print("Sheet files: " + ", ".join(sheet_summary))
 
@@ -236,11 +268,17 @@ def main(argv: list[str] | None = None) -> int:
     for domain, count in Counter(r["domain"] for r in records).most_common():
         print(f"  {domain:16s} {count}")
     print(f"JSONL sha256: {sha256_file(jsonl_path)}")
+    prov_counts = Counter(r.get("provenance", "(미기재)") for r in records)
+    print("Provenance (rewrite): " + ", ".join(f"{k}={v}" for k, v in sorted(prov_counts.items())))
     print("")
     print("Hugging Face 사용 예:")
     print('  from datasets import load_dataset')
     print('  ds = load_dataset("haideloong-cyber/ko-maltu-db")  # 업로드 후')
-    print(f'  # 로컬: ds = load_dataset("json", data_files="{jsonl_path.relative_to(ROOT)}")')
+    try:
+        shown_jsonl = jsonl_path.relative_to(ROOT)
+    except ValueError:
+        shown_jsonl = jsonl_path
+    print(f'  # 로컬: ds = load_dataset("json", data_files="{shown_jsonl}")')
     return 0
 
 

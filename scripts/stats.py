@@ -193,6 +193,38 @@ def compute_stats(records: list[dict[str, Any]]) -> dict[str, Any]:
         for r in multiturn
     )
 
+    # v1.0.0 provenance 분포 (전체·트랙별)
+    by_provenance: Counter[str] = Counter(r.get("provenance", "(미기재)") for r in records)
+    provenance_by_track: dict[str, Counter[str]] = {
+        track: Counter(r.get("provenance", "(미기재)") for r in records if r["_track"] == track)
+        for track in TRACKS
+    }
+
+    # emotion 분포 (트랙별·턴 포함)
+    rewrite_by_emotion: Counter[str] = Counter(
+        r.get("emotion", "(미기재)") for r in rewrite if isinstance(r.get("emotion"), str)
+    )
+    gen_by_emotion: Counter[str] = Counter(
+        r.get("emotion", "(미기재)") for r in generative if isinstance(r.get("emotion"), str)
+    )
+    mt_by_emotion: Counter[str] = Counter(
+        a.get("emotion", "(미기재)") for a in mt_turns if isinstance(a.get("emotion"), str)
+    )
+
+    # 릴리즈 diff용 통합 분포 (스타일: 레코드+턴, 긴장도: 생성형+멀티턴 턴, 감정: 레코드+턴)
+    style_all: Counter[str] = Counter()
+    for r in rewrite + generative:
+        if isinstance(r.get("style"), str):
+            style_all[r["style"]] += 1
+    for a in mt_turns:
+        if isinstance(a.get("style"), str):
+            style_all[a["style"]] += 1
+    tension_all: Counter[str] = Counter(gen_by_tension) + Counter(mt_by_tension)
+    emotion_all: Counter[str] = Counter(rewrite_by_emotion) + Counter(gen_by_emotion) + Counter(mt_by_emotion)
+    channel_all: Counter[str] = Counter(
+        r.get("channel", "(미기재)") for r in records if isinstance(r.get("channel"), str)
+    )
+
     return {
         "files": files,
         "file_counts": file_counts,
@@ -231,6 +263,44 @@ def compute_stats(records: list[dict[str, Any]]) -> dict[str, Any]:
         "mt_style_shift_true": mt_style_shift_true,
         "mt_style_shift_ratio": mt_style_shift_ratio,
         "mt_transitions": mt_transitions,
+        "by_provenance": by_provenance,
+        "provenance_by_track": provenance_by_track,
+        "rewrite_by_emotion": rewrite_by_emotion,
+        "gen_by_emotion": gen_by_emotion,
+        "mt_by_emotion": mt_by_emotion,
+        "style_all": style_all,
+        "tension_all": tension_all,
+        "emotion_all": emotion_all,
+        "channel_all": channel_all,
+    }
+
+
+def build_snapshot(stats: dict[str, Any], version: str = "v1.0.0") -> dict[str, Any]:
+    """릴리즈 diff(--prev-stats)용 JSON 스냅샷을 만든다."""
+    tc = stats["track_counts"]
+    return {
+        "version": version,
+        "total_records": stats["total_records"],
+        "track_counts": {
+            "rewrite": tc["rewrite"],
+            "generative": tc["generative"],
+            "multiturn": tc["multiturn"],
+            "multiturn_turns": tc["multiturn_turns"],
+        },
+        "total_groups": stats["total_groups"],
+        "total_styles": stats["total_styles"],
+        "file_count": len(stats["files"]),
+        "distributions": {
+            "style": dict(sorted(stats["style_all"].items())),
+            "tension": dict(sorted(stats["tension_all"].items())),
+            "emotion": dict(sorted(stats["emotion_all"].items())),
+            "provenance": dict(sorted(stats["by_provenance"].items())),
+            "provenance_by_track": {
+                track: dict(sorted(counter.items()))
+                for track, counter in stats["provenance_by_track"].items()
+            },
+            "channel": dict(sorted(stats["channel_all"].items())),
+        },
     }
 
 
@@ -264,6 +334,19 @@ def render_markdown(stats: dict[str, Any]) -> str:
     add(f"| 상황(group_id) 수 (리라이트) | {stats['total_groups']} |")
     add(f"| 말투(style) 수 | {stats['total_styles']} |")
     add(f"| 멀티턴 `style_shift` 비율 | {stats['mt_style_shift_true']}/{tc['multiturn']} ({stats['mt_style_shift_ratio']:.1f}%) |")
+    add("")
+
+    add("### 출처(provenance) 분포 (v1.0.0)")
+    add("")
+    add("| provenance | 전체 | rewrite | generative | multiturn | 비율 |")
+    add("| --- | ---: | ---: | ---: | ---: | ---: |")
+    prov_total = stats["total_records"] or 1
+    for prov, count in stats["by_provenance"].most_common():
+        add(
+            f"| `{prov}` | {count:,} | {stats['provenance_by_track']['rewrite'].get(prov, 0):,} | "
+            f"{stats['provenance_by_track']['generative'].get(prov, 0):,} | "
+            f"{stats['provenance_by_track']['multiturn'].get(prov, 0):,} | {_pct(count, prov_total)} |"
+        )
     add("")
 
     add("### 파일별 현황")
@@ -306,6 +389,17 @@ def render_markdown(stats: dict[str, Any]) -> str:
     add(f"- 멀티턴 발화자 분포: " + ", ".join(
         f"`{sp}` {cnt}" for sp, cnt in sorted(stats["mt_speakers"].items())
     ))
+    add("")
+
+    add("## emotion 분포 (상위 20)")
+    add("")
+    add("| emotion | rewrite | generative | 멀티턴 턴 | 합계 |")
+    add("| --- | ---: | ---: | ---: | ---: |")
+    rw_emo = stats.get("rewrite_by_emotion", Counter())
+    gn_emo = stats.get("gen_by_emotion", Counter())
+    mt_emo = stats.get("mt_by_emotion", Counter())
+    for emotion, total_cnt in stats.get("emotion_all", Counter()).most_common(20):
+        add(f"| {emotion} | {rw_emo.get(emotion, 0):,} | {gn_emo.get(emotion, 0):,} | {mt_emo.get(emotion, 0):,} | {total_cnt:,} |")
     add("")
 
     add("## 트랙 A · 리라이트 분포")
@@ -442,6 +536,8 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="ko-maltu-db 3트랙 데이터 통계 마크다운 출력")
     ap.add_argument("--summary", action="store_true", help="$GITHUB_STEP_SUMMARY에 마크다운 append")
     ap.add_argument("--out", type=Path, help="마크다운을 지정 파일로 저장")
+    ap.add_argument("--json", type=Path, metavar="PATH", help="릴리즈 diff용 통계 JSON 스냅샷 저장")
+    ap.add_argument("--version", default="v1.0.0", help="--json 스냅샷에 기록할 버전 라벨")
     ap.add_argument("--data-dir", type=Path, default=DATA_DIR, help="데이터 디렉터리 (기본: data/)")
     args = ap.parse_args(argv)
 
@@ -449,7 +545,15 @@ def main(argv: list[str] | None = None) -> int:
     if not records:
         print(f"No .jsonl files found under {args.data_dir}", file=sys.stderr)
         return 1
-    md = render_markdown(compute_stats(records))
+    stats_data = compute_stats(records)
+    md = render_markdown(stats_data)
+    if args.json:
+        args.json.parent.mkdir(parents=True, exist_ok=True)
+        args.json.write_text(
+            json.dumps(build_snapshot(stats_data, version=args.version), ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        print(f"Wrote {args.json}", file=sys.stderr)
 
     if args.out:
         args.out.write_text(md, encoding="utf-8")

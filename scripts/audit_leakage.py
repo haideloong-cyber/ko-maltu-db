@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ko-maltu-db v0.8.0 Train vs Eval Unseen 누수 감사 (표준 라이브러리만 사용).
+"""ko-maltu-db v1.0.0 Train vs Eval Unseen 누수 감사 (표준 라이브러리만 사용).
 
 두 가지 범위를 감사합니다.
 1. `sheets` — `data/sheets/virtual_sheets_train.jsonl`(80종) vs
@@ -17,13 +17,17 @@
   나타나는 비율(containment, %)
 - `top_pairs`: 최고 유사도 Top-5 쌍 — Jaccard(어절 3-gram, 문자 3-gram)와
   `difflib.SequenceMatcher` 비율을 함께 계산해 `max(word3_jaccard, sequence_matcher)` 기준으로 정렬
+- `flagged_pairs`: 임계치(기본 **0.92**, v1.0.0에서 0.99 → 0.92 하향) 이상인 모든 eval 문서의
+  최고 유사도 쌍과 분류(`parallel_style_variation` / `punctuation_only_repetition` /
+  `near_duplicate_template_repetition`) 및 `classification_summary`
 
-`--json PATH`로 전체 리포트를 저장하고, 최고 유사도가 `--threshold`(기본 0.99)를 넘으면
-경고를 출력하고 종료 코드 2로 끝납니다.
+`--json PATH`로 전체 리포트를, `--md PATH`로 사람이 읽는 분류 리포트를 저장합니다.
+최고 유사도가 `--threshold`(기본 0.92)를 넘으면 경고를 출력하고 종료 코드 2로 끝납니다.
 
 사용:
     python3 scripts/audit_leakage.py
-    python3 scripts/audit_leakage.py --threshold 0.95 --json audit_report.json
+    python3 scripts/audit_leakage.py --threshold 0.90 --json eval/leakage_report_v1.json \\
+        --md eval/LEAKAGE_REPORT.md
     python3 scripts/audit_leakage.py --sft-train dist/sft_sheet_train_openai.jsonl \\
         --sft-eval dist/sft_sheet_eval_unseen_openai.jsonl
 """
@@ -46,7 +50,7 @@ import sheet_lib as sheetlib
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 DIST_DIR = ROOT / "dist"
-DEFAULT_THRESHOLD = 0.99
+DEFAULT_THRESHOLD = 0.92
 TOP_K = 5
 POSTINGS_CAP = 300
 CANDIDATES_PER_EVAL = 15
@@ -110,14 +114,51 @@ def _ngram_stats(
     }
 
 
-def _top_pairs(
+PAIR_CATEGORY_META: dict[str, dict[str, str]] = {
+    "parallel_style_variation": {
+        "label_ko": "동일 상황 병렬 말투 변이 (의도된 설계)",
+        "note": "같은 group_id의 병렬 레코드가 서로 다른 style(시트 스플릿)로 배정되어 train/eval에 나뉜 경우. 같은 상황을 말투만 바꾼 의도된 쌍이다.",
+    },
+    "punctuation_only_repetition": {
+        "label_ko": "문장부호만 다른 동일 문장 (템플릿 반복)",
+        "note": "서로 다른 group·트랙이지만 문장부호만 다르고 어절은 같은 문장. 같은 상황 템플릿에서 나온 반복이다.",
+    },
+    "near_duplicate_template_repetition": {
+        "label_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
+        "note": "서로 다른 group·트랙에서 같은 상황 템플릿을 조사·어휘만 살짝 바꿔 쓴 준중복 문장. 완전 중복은 아니다.",
+    },
+}
+
+
+def _punct_stripped(text: str) -> str:
+    """문장부호·공백을 제거한 정규화 문자열(문장부호만 다른 문장 판별용)."""
+    return re.sub(r"[^0-9a-z가-힣]", "", normalize(text))
+
+
+def classify_pair(eval_id: str, train_id: str, eval_text: str, train_text: str) -> str:
+    """플래그된 누수 쌍을 결정적으로 분류한다."""
+    eval_rec = eval_id.split("@", 1)[0]
+    train_rec = train_id.split("@", 1)[0]
+    eval_group = eval_rec.split("_", 1)[0]
+    train_group = train_rec.split("_", 1)[0]
+    if (
+        eval_group == train_group
+        and eval_group[:1] in ("s", "p")
+        and re.fullmatch(r"[sp][0-9]{4}", eval_group)
+    ):
+        return "parallel_style_variation"
+    if _punct_stripped(eval_text) == _punct_stripped(train_text):
+        return "punctuation_only_repetition"
+    return "near_duplicate_template_repetition"
+
+
+def _best_matches(
     train_ids: list[str],
     train_texts: list[str],
     eval_ids: list[str],
     eval_texts: list[str],
-    top_k: int = TOP_K,
 ) -> list[dict[str, Any]]:
-    """Jaccard(어절3·문자3) + SequenceMatcher 기반 최고 유사도 Top-K 쌍."""
+    """모든 eval 문서의 최고 유사도 쌍을 계산해 유사도 내림차순으로 돌려준다."""
     if not train_texts or not eval_texts:
         return []
     tr_norm = [normalize(t) for t in train_texts]
@@ -178,12 +219,49 @@ def _top_pairs(
                     "train_id": train_ids[ti],
                     "eval_preview": _preview(eval_texts[ei]),
                     "train_preview": _preview(train_texts[ti]),
+                    "_ei": ei,
+                    "_ti": ti,
                 }
         if best_local is not None:
+            best_local["_eval_text"] = eval_texts[best_local["_ei"]]
+            best_local["_train_text"] = train_texts[best_local["_ti"]]
             best.append(best_local)
-            best.sort(key=lambda x: x["similarity"], reverse=True)
-            best = best[:top_k]
+    best.sort(key=lambda x: x["similarity"], reverse=True)
     return best
+
+
+def _top_pairs(
+    train_ids: list[str],
+    train_texts: list[str],
+    eval_ids: list[str],
+    eval_texts: list[str],
+    top_k: int = TOP_K,
+) -> list[dict[str, Any]]:
+    """Jaccard(어절3·문자3) + SequenceMatcher 기반 최고 유사도 Top-K 쌍."""
+    matches = _best_matches(train_ids, train_texts, eval_ids, eval_texts)
+    top: list[dict[str, Any]] = []
+    for m in matches[:top_k]:
+        item = {k: v for k, v in m.items() if not k.startswith("_")}
+        top.append(item)
+    return top
+
+
+def _flagged_pairs(matches: list[dict[str, Any]], threshold: float) -> list[dict[str, Any]]:
+    """임계치 이상인 모든 eval 문서의 최고 유사도 쌍에 분류 태그를 붙인다."""
+    flagged: list[dict[str, Any]] = []
+    for m in matches:
+        if m["similarity"] < threshold:
+            continue
+        item = {k: v for k, v in m.items() if not k.startswith("_")}
+        category = classify_pair(
+            m["eval_id"], m["train_id"], m.get("_eval_text", ""), m.get("_train_text", "")
+        )
+        item["category"] = category
+        item["category_ko"] = PAIR_CATEGORY_META[category]["label_ko"]
+        item["eval_text"] = m.get("_eval_text", "")
+        item["train_text"] = m.get("_train_text", "")
+        flagged.append(item)
+    return flagged
 
 
 def audit_corpus(
@@ -192,6 +270,7 @@ def audit_corpus(
     eval_ids: list[str],
     eval_texts: list[str],
     top_k: int = TOP_K,
+    threshold: float = DEFAULT_THRESHOLD,
 ) -> dict[str, Any]:
     """한 쌍의 train/eval 문서 목록을 감사한다."""
     tr_norm = [normalize(t) for t in train_texts]
@@ -221,8 +300,19 @@ def audit_corpus(
                 [fn(t, n) for t in eval_texts],
             )
 
-    top_pairs = _top_pairs(train_ids, train_texts, eval_ids, eval_texts, top_k=top_k)
-    max_sim = top_pairs[0]["similarity"] if top_pairs else 0.0
+    matches = _best_matches(train_ids, train_texts, eval_ids, eval_texts)
+    top_pairs = [{k: v for k, v in m.items() if not k.startswith("_")} for m in matches[:top_k]]
+    flagged_pairs = _flagged_pairs(matches, threshold)
+    max_sim = matches[0]["similarity"] if matches else 0.0
+    category_counts: Counter[str] = Counter(p["category"] for p in flagged_pairs)
+    classification_summary = {
+        cat: {
+            "count": category_counts.get(cat, 0),
+            "label_ko": meta["label_ko"],
+            "note": meta["note"],
+        }
+        for cat, meta in PAIR_CATEGORY_META.items()
+    }
     return {
         "train_count": len(train_texts),
         "eval_count": len(eval_texts),
@@ -232,12 +322,15 @@ def audit_corpus(
         },
         "ngram_overlap": ngram_overlap,
         "top_pairs": top_pairs,
+        "flagged_count": len(flagged_pairs),
+        "flagged_pairs": flagged_pairs,
+        "classification_summary": classification_summary,
         "max_similarity": max_sim,
     }
 
 
 def audit_sheets(
-    sheets: list[dict[str, Any]], top_k: int = TOP_K
+    sheets: list[dict[str, Any]], top_k: int = TOP_K, threshold: float = DEFAULT_THRESHOLD
 ) -> dict[str, Any]:
     train = [s for s in sheets if s.get("split") == "train"]
     ev = [s for s in sheets if s.get("split") == "eval_unseen"]
@@ -247,6 +340,7 @@ def audit_sheets(
         [str(s.get("sheet_id", "")) for s in ev],
         [sheetlib.render_sheet_text(s) for s in ev],
         top_k=top_k,
+        threshold=threshold,
     )
 
 
@@ -304,6 +398,7 @@ def audit_sft(
     sft_train: Path | None = None,
     sft_eval: Path | None = None,
     top_k: int = TOP_K,
+    threshold: float = DEFAULT_THRESHOLD,
 ) -> dict[str, Any]:
     if sft_train and sft_eval:
         train_items = _load_assistant_texts(sft_train)
@@ -323,6 +418,7 @@ def audit_sft(
         [i for i, _ in eval_items],
         [t for _, t in eval_items],
         top_k=top_k,
+        threshold=threshold,
     )
     report["source"] = source
     report["source_detail"] = source_detail
@@ -337,8 +433,8 @@ def build_report(
     top_k: int = TOP_K,
 ) -> dict[str, Any]:
     sheets = sheetlib.load_sheets(data_dir, split="all")
-    sheet_report = audit_sheets(sheets, top_k=top_k)
-    sft_report = audit_sft(data_dir, sft_train, sft_eval, top_k=top_k)
+    sheet_report = audit_sheets(sheets, top_k=top_k, threshold=threshold)
+    sft_report = audit_sft(data_dir, sft_train, sft_eval, top_k=top_k, threshold=threshold)
     warnings: list[str] = []
     for name, rep in (("sheets", sheet_report), ("sft", sft_report)):
         if rep["exact_overlap"]["count"] > 0:
@@ -347,7 +443,8 @@ def build_report(
             )
         if rep["max_similarity"] > threshold:
             warnings.append(
-                f"{name}: max_similarity {rep['max_similarity']:.4f} > threshold {threshold}"
+                f"{name}: max_similarity {rep['max_similarity']:.4f} > threshold {threshold} "
+                f"({rep.get('flagged_count', 0)} flagged pair(s))"
             )
     return {
         "threshold": threshold,
@@ -369,6 +466,10 @@ def _print_corpus(label: str, rep: dict[str, Any]) -> None:
             f"({ng['matched']:,}/{ng['eval_ngrams']:,}) · mean/doc {ng['mean_eval_doc_containment_pct']:.2f}%"
         )
     print(f"  max_similarity: {rep['max_similarity']:.4f}")
+    print(f"  flagged_pairs (>= threshold): {rep.get('flagged_count', 0)}")
+    for cat, info in rep.get("classification_summary", {}).items():
+        if info["count"]:
+            print(f"    - {cat}: {info['count']} ({info['label_ko']})")
     print(f"  top-{len(rep['top_pairs'])} pairs (similarity = max(word3_jaccard, SequenceMatcher)):")
     for i, p in enumerate(rep["top_pairs"], start=1):
         print(
@@ -398,6 +499,10 @@ def format_report(report: dict[str, Any]) -> str:
             + " · ".join(f"{k} {ng[k]['containment_pct']:.2f}%" for k in ("char_3", "char_4", "word_3", "word_4"))
         )
         lines.append(f"- max_similarity: {rep['max_similarity']:.4f}")
+        lines.append(f"- flagged_pairs (>={report['threshold']}): {rep.get('flagged_count', 0)}")
+        for cat, info in rep.get("classification_summary", {}).items():
+            if info["count"]:
+                lines.append(f"  - `{cat}` {info['count']} — {info['label_ko']}")
         for i, p in enumerate(rep["top_pairs"], start=1):
             lines.append(
                 f"  {i}. `{p['eval_id']}` vs `{p['train_id']}` — sim {p['similarity']:.4f} "
@@ -411,8 +516,110 @@ def format_report(report: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _md_escape(text: str) -> str:
+    return str(text).replace("|", "\\|").replace("\n", " ")
+
+
+def render_markdown_report(report: dict[str, Any]) -> str:
+    """누수 감사 결과를 사람이 읽는 Markdown 리포트로 만든다 (--md)."""
+    lines: list[str] = []
+    add = lines.append
+    add("# ko-maltu-db v1.0.0 Train vs Eval Unseen 누수 감사 리포트")
+    add("")
+    add(
+        f"- 임계치(threshold): **{report['threshold']}** (v1.0.0에서 기본값 0.99 → 0.92 하향)"
+    )
+    add(f"- 임계치 초과 여부: **{report['threshold_exceeded']}**")
+    add(f"- SFT 감사 소스: `{report['sft']['source']}`")
+    add("")
+    add("## 1. 범위별 요약")
+    add("")
+    add("| 범위 | train | eval | 완전 중복 | char 3-gram | char 4-gram | 어절 3-gram | 어절 4-gram | 최고 유사도 | 임계치 이상 쌍 |")
+    add("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
+    for name in ("sheets", "sft"):
+        rep = report[name]
+        ng = rep["ngram_overlap"]
+        add(
+            f"| `{name}` | {rep['train_count']:,} | {rep['eval_count']:,} | {rep['exact_overlap']['count']:,} | "
+            f"{ng['char_3']['containment_pct']:.2f}% | {ng['char_4']['containment_pct']:.2f}% | "
+            f"{ng['word_3']['containment_pct']:.2f}% | {ng['word_4']['containment_pct']:.2f}% | "
+            f"{rep['max_similarity']:.4f} | {rep.get('flagged_count', 0)} |"
+        )
+    add("")
+    add("## 2. 임계치 이상 쌍 분류 요약")
+    add("")
+    for name in ("sheets", "sft"):
+        rep = report[name]
+        add(f"### `{name}` — 임계치 이상 {rep.get('flagged_count', 0)}쌍")
+        add("")
+        if not rep.get("flagged_count"):
+            add("임계치 이상으로 플래그된 쌍이 없습니다.")
+            add("")
+            continue
+        add("| 분류 | 쌍 수 | 설명 |")
+        add("| --- | ---: | --- |")
+        for cat, info in rep.get("classification_summary", {}).items():
+            add(f"| `{cat}` | {info['count']} | {info['label_ko']} — {info['note']} |")
+        add("")
+    add("## 3. 검토 메모")
+    add("")
+    sft = report["sft"]
+    sheets = report["sheets"]
+    if sheets.get("flagged_count"):
+        add(f"- 시트 80 vs 20: 임계치 이상 {sheets['flagged_count']}쌍.")
+    else:
+        add(
+            f"- 시트 80 vs 20: 임계치 이상 0쌍(최고 {sheets['max_similarity']:.4f}, `cs093` vs `cs016` — 같은 `customer_support` 템플릿). "
+            "0.92 미만이지만 char n-gram 겹침은 템플릿 구조 때문이다."
+        )
+    if sft.get("flagged_count"):
+        top = sft["flagged_pairs"][0]
+        add(
+            f"- SFT 재구성: 완전 중복 0건, 임계치 이상 {sft['flagged_count']}쌍. 최고 유사도 {top['similarity']:.4f} "
+            f"(`{top['eval_id']}` vs `{top['train_id']}`)."
+        )
+        sums = sft.get("classification_summary", {})
+        n_parallel = sums.get("parallel_style_variation", {}).get("count", 0)
+        n_punct = sums.get("punctuation_only_repetition", {}).get("count", 0)
+        n_near = sums.get("near_duplicate_template_repetition", {}).get("count", 0)
+        add(
+            f"- 분류 결과: **의도된 동일 상황 병렬 말투 변이 {n_parallel}쌍** vs **단순 템플릿·준중복 반복 "
+            f"{n_punct + n_near}쌍**(문장부호만 다른 동일 문장 {n_punct} + 미세 어휘·조사 변형 준중복 {n_near})."
+        )
+        add(
+            "- 플래그된 쌍은 모두 완전 중복(exact overlap)이 아니다. v1.0.0에서는 문장을 강제로"
+            " 삭제·왜곡하지 않고 이 리포트로 투명하게 공개하며, 평가 시에는 이 쌍들의 스플릿 분리 여부를 고려한다."
+        )
+    add("")
+    add("## 4. 임계치 이상 전체 쌍 목록")
+    add("")
+    for name in ("sheets", "sft"):
+        rep = report[name]
+        flagged = rep.get("flagged_pairs", [])
+        if not flagged:
+            continue
+        add(f"### `{name}` ({len(flagged)}쌍)")
+        add("")
+        add("| # | 유사도 | 분류 | eval (시트) | train (시트) | eval 텍스트 | train 텍스트 |")
+        add("| ---: | ---: | --- | --- | --- | --- | --- |")
+        for i, p in enumerate(flagged, start=1):
+            add(
+                f"| {i} | {p['similarity']:.4f} | `{p['category']}` | `{_md_escape(p['eval_id'])}` | "
+                f"`{_md_escape(p['train_id'])}` | {_md_escape(p.get('eval_text', p.get('eval_preview', '')))} | "
+                f"{_md_escape(p.get('train_text', p.get('train_preview', '')))} |"
+            )
+        add("")
+    if report.get("warnings"):
+        add("## WARNINGS")
+        add("")
+        for w in report["warnings"]:
+            add(f"- {w}")
+        add("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="ko-maltu-db v0.8.0 Train vs Eval Unseen 누수 감사")
+    ap = argparse.ArgumentParser(description="ko-maltu-db v1.0.0 Train vs Eval Unseen 누수 감사")
     ap.add_argument("--data-dir", type=Path, default=DATA_DIR)
     ap.add_argument(
         "--sft-train",
@@ -426,9 +633,10 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="SFT eval_unseen JSONL (미지정 시 data/에서 sample_line + 배정 chosen 재구성)",
     )
-    ap.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD, help="최고 유사도 경고 기준 (기본 0.99)")
+    ap.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD, help="최고 유사도 경고 기준 (기본 0.92)")
     ap.add_argument("--top", type=int, default=TOP_K, help="Top-K 유사 쌍 (기본 5)")
     ap.add_argument("--json", type=Path, default=None, metavar="PATH", help="리포트 JSON 저장")
+    ap.add_argument("--md", type=Path, default=None, metavar="PATH", help="분류 리포트 Markdown 저장")
     args = ap.parse_args(argv)
 
     if bool(args.sft_train) != bool(args.sft_eval):
@@ -448,6 +656,10 @@ def main(argv: list[str] | None = None) -> int:
         args.json.parent.mkdir(parents=True, exist_ok=True)
         args.json.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(f"\nWrote {args.json}", file=sys.stderr)
+    if args.md:
+        args.md.parent.mkdir(parents=True, exist_ok=True)
+        args.md.write_text(render_markdown_report(report), encoding="utf-8")
+        print(f"Wrote {args.md}", file=sys.stderr)
 
     if report["warnings"]:
         print("\nWARNING: leakage threshold exceeded:", file=sys.stderr)
