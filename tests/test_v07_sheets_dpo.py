@@ -85,10 +85,10 @@ class SheetDatasetTests(unittest.TestCase):
     def test_validate_dataset_counts_sheets_separately(self):
         errors, pairs_by_track, files = V.validate_dataset(DATA)
         self.assertEqual(errors, [], msg="\n".join(errors[:20]))
-        # v0.8.0 희소 구간 보강 샤드 2개 추가 (31 + 2 = 33 파일)
-        self.assertEqual(files, 33)
+        # v0.8.0 희소 보강 2개 + v0.9.0 실전 투입력 3개 추가 (31 + 5 = 36 파일)
+        self.assertEqual(files, 36)
         self.assertEqual(len(pairs_by_track["rewrite"]), 5000)
-        self.assertEqual(len(pairs_by_track["generative"]), 4200)
+        self.assertEqual(len(pairs_by_track["generative"]), 4600)
         self.assertEqual(len(pairs_by_track["multiturn"]), 1040)
         # 시트는 별도로 100종 (train 80 / eval_unseen 20)
         self.assertEqual(len(pairs_by_track["sheets"]), 100)
@@ -225,11 +225,11 @@ class ExportSftSheetTests(unittest.TestCase):
         orig = SFT.multiturn_messages(self.mt)
         self.assertEqual(msgs[1:], orig[1:])
 
-    def test_convert_tracks_with_sheet_split_partitions_10240(self):
+    def test_convert_tracks_with_sheet_split_partitions_10640(self):
         tr, counts_tr = SFT.convert_tracks(list(SFT.ALL_TRACKS), "openai", DATA, with_sheet=True, sheet_split="train")
         ev, counts_ev = SFT.convert_tracks(list(SFT.ALL_TRACKS), "openai", DATA, with_sheet=True, sheet_split="eval_unseen")
-        self.assertEqual(len(tr) + len(ev), 10240)
-        self.assertEqual(sum(counts_tr.values()) + sum(counts_ev.values()), 10240)
+        self.assertEqual(len(tr) + len(ev), 10640)
+        self.assertEqual(sum(counts_tr.values()) + sum(counts_ev.values()), 10640)
         self.assertTrue(tr and ev)
         for sample in tr[:50] + tr[-20:]:
             sys_text = sample["messages"][0]["content"]

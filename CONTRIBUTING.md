@@ -57,10 +57,19 @@
 - `eval_unseen` 시트는 학습 시트와 겹치지 않는 이름·세계관·관계·금기어 조합으로 작성하고, `name`·`sample_line`·조합은 100종 전체에서 고유해야 합니다.
 - 시트는 3트랙 데이터와 분리해 집계됩니다(`sheets 100 (train 80 / eval_unseen 20)`).
 
+## v0.9.0 실전 투입력 고도화 (초단문 · 치환자 · 모름/거절 · 베이스라인)
+
+- **기존 데이터 33개 파일·시트 2개·워크플로는 수정하지 않습니다.** v0.9.0은 신규 생성형 샤드 3개(`data/generative/short_reactions_v9.jsonl` 160건 · `placeholder_josa_v9.jsonl` 120건 · `in_character_refusal_v9.jsonl` 120건)만 추가합니다(전체 10,640건 / 36개 데이터 파일).
+- **초단문·리액션 (`short_reactions_v9.jsonl`)**: 2~15자 초단문·추임새·말끊김·회피 대사. `features`에 `초단문`·`리액션`·`말줄임`·`말끊김`·`회피`를 쓸 수 있도록 `schema/generative.schema.json` enum에 `초단문`·`말끊김`·`회피` 3종을 하위 호환으로 추가했습니다.
+- **치환자·조사 보존 (`placeholder_josa_v9.jsonl`)**: 치환자(`{player}`·`{item}`·`{npc}`·`{gold}`·`{place}` 등)와 UI 태그(`<color=red>...</color>`·`<b>...</b>`), 가변 조사 5종 쌍(`은/는`·`이/가`·`을/를`·`과/와`·`으로/로`)을 원형 그대로 표기합니다. `additionalProperties: false`를 지키기 위해 별도 `josa_rule` 필드 대신 `situation` 안에 `(치환자 조사 규칙: … 받침 있으면 '은', 없으면 '는')` 괄호 힌트를 명시합니다. `python3 scripts/eval_placeholders.py --self-test`로 누락·변형·단일 조사 0건을 확인하세요.
+- **모름/거절 (`in_character_refusal_v9.jsonl`)**: 현대·세계관 밖 개념이나 금지 화제에 AI식 친절 설명 대신 캐릭터답게 얼버무리거나 거절·화제 전환합니다. `avoid_examples`에 “죄송하지만 저는 AI로서…”, “파이썬은 프로그래밍 언어입니다.”, “도움이 되셨길 바랍니다.” 같은 전형적 AI 회귀 문장을 넣어 DPO 오답으로 재활용합니다.
+- **베이스라인 (`eval/run_baseline.py` · `eval/BENCHMARK.md`)**: `python3 eval/run_baseline.py --dry-run`은 PyTorch 없이 구성만 검증합니다. GPU가 없어 결과표는 **미실행(TBD)**이며 추정치를 넣지 않습니다.
+- 갱신된 실측: DPO **28,606페어**(`avoid_example` 20,024 + 시트 위반 8,582 = 30.00%), `export_sft --with-sheet` train **8,797** / eval_unseen **1,843**, `data/SHA256SUMS` **38개 파일**, 테스트 **179건**.
+
 ## v0.8.0 희소 보강 · 누수 감사 · 블라인드 평가셋
 
 - **기존 데이터 파일은 수정하지 않습니다.** 희소 구간 보강은 신규 샤드 파일(`data/generative/native_ko_rare_v8.jsonl`, `data/multiturn/conversations_rare_v8.jsonl`)로만 추가합니다.
-- **DPO 변환 (`scripts/export_dpo.py`, v0.8.0)**: `--stage 1|2|balanced|all`(기본 `balanced`). `--stage all`은 `dist/dpo_stage1_translationese.jsonl`(train 15,918 · 번역투 전용) · `dist/dpo_stage2_sheet_compliance.jsonl`(train 6,822 · 시트 위반 4종 전용) · `dist/dpo_train_balanced.jsonl`(22,740) · `dist/dpo_eval_unseen_balanced.jsonl`(4,723)을 출력합니다. 시트 위반 반례 비중은 30.00%(허용 25~35%)로 리밸런싱됩니다.
+- **DPO 변환 (`scripts/export_dpo.py`, v0.8.0~v0.9.0)**: `--stage 1|2|balanced|all`(기본 `balanced`). `--stage all`은 `dist/dpo_stage1_translationese.jsonl`(train 16,576 · 번역투 전용) · `dist/dpo_stage2_sheet_compliance.jsonl`(train 7,104 · 시트 위반 4종 전용) · `dist/dpo_train_balanced.jsonl`(23,680) · `dist/dpo_eval_unseen_balanced.jsonl`(4,926)을 출력합니다(총 28,606페어). 시트 위반 반례 비중은 30.00%(허용 25~35%)로 리밸런싱됩니다.
 - **누수 감사 (`scripts/audit_leakage.py`, v0.8.0)**: `python3 scripts/audit_leakage.py --json audit_report.json` — 시트 80/20과 SFT train/eval_unseen 간 완전 일치 중복·문자/어절 3·4-gram 겹침률·최고 유사도 Top-5를 표준 라이브러리만으로 검사합니다. `--threshold`(기본 0.99) 초과 시 경고 + exit code 2.
 - **2계층 블라인드 평가셋 (`eval/unseen_60_rubric.jsonl` + `eval/RUBRIC.md`, v0.8.0)**: `eval_unseen` 20시트 × 3상황 = 60건. 1차 `scripts/eval_sheet.py --predictions preds.jsonl --sheet-split eval_unseen` 규칙 채점 + 2차 LLM-as-a-Judge/인간 블라인드 채점(성격 반영도·구어 자연스러움·관계/호흡 일관성·세계관 몰입도 1~5점, `disqualifiers` 즉시 0점).
 - **Track A 파일 수 안내**: `data/seed/` 9개 + `data/personas/` 6개 = **15개 파일**(5,000건)입니다.
@@ -90,12 +99,14 @@
 
 - 스키마: `schema/maltu.schema.json`(트랙 A), `schema/generative.schema.json`(트랙 B), `schema/multiturn.schema.json`(트랙 C), `schema/character_sheet.schema.json`(v0.7.0 캐릭터 시트) — 공통 JSON Schema draft 2020-12
 - 검증기: `scripts/validate.py` — `data/` 하위 폴더를 보고 3트랙으로 자동 라우팅해 `type`, `required`, `enum`, `minLength`, `maxLength`, `pattern`, `items`, `minItems`, `maxItems`, `uniqueItems`, `additionalProperties`를 모두 검사합니다. 트랙 A는 `id == {group_id}_{style}`, `base_text != text`, 중복 `id`·`(group_id, style)`·`text`, 그룹 내 `domain`/`category` 일관성(및 예외 그룹 제외 `situation`/`base_text` 일관성)을 확인합니다. 트랙 B·C는 중복 `id`·중복 `text`(트랙 C는 턴별), 번역투 금지어, `verified: true`, 턴 번호 연속성·화자 A/B 교대를 검사하고, 트랙을 넘어 `id`·발화 `text`가 겹치지 않는지도 확인합니다. `relationship`(화자 관계)은 페르소나·아키타입·말투에 따라 그룹 안에서 달라지는 것이 허용됩니다.
-- 단위 테스트: `tests/test_validate.py`, `tests/test_eval_style.py`, `tests/test_v04_tracks.py`, `tests/test_v07_sheets_dpo.py`, `tests/test_v08_quality.py` (표준 `unittest`, `pytest`에서도 실행 가능 · 전체 153건)
+- 단위 테스트: `tests/test_validate.py`, `tests/test_eval_style.py`, `tests/test_v04_tracks.py`, `tests/test_v07_sheets_dpo.py`, `tests/test_v08_quality.py`, `tests/test_v09_practical.py` (표준 `unittest`, `pytest`에서도 실행 가능 · 전체 179건)
 - 통계: `python3 scripts/stats.py` (3트랙 요약·tension 분포·style_shift 비율)
 - 경량 평가 하네스: `python3 scripts/eval_style.py --self-test` / `--predictions preds.jsonl` (리라이트 트랙 5,000건 대상 · `avoid_examples` 회피율·스타일 어미 적합도·`base_text` 복사 회피율)
 - LoRA SFT 변환: `python3 scripts/export_sft.py --format openai|sharegpt --tracks rewrite,generative,multiturn --out dist/sft_openai.jsonl`
 - 시트 주입 SFT (v0.7.0): `python3 scripts/export_sft.py --format openai --with-sheet --sheet-split train|eval_unseen|all --sheet-format text|json --out dist/sft_sheet_train_openai.jsonl`
-- DPO 변환 (v0.8.0): `python3 scripts/export_dpo.py --stage 1|2|balanced|all --sheet-split train|eval_unseen|all` → `dist/dpo_stage1_translationese.jsonl`(15,918) · `dist/dpo_stage2_sheet_compliance.jsonl`(6,822) · `dist/dpo_train_balanced.jsonl`(22,740) · `dist/dpo_eval_unseen_balanced.jsonl`(4,723)
+- DPO 변환 (v0.8.0~v0.9.0): `python3 scripts/export_dpo.py --stage 1|2|balanced|all --sheet-split train|eval_unseen|all` → `dist/dpo_stage1_translationese.jsonl`(16,576) · `dist/dpo_stage2_sheet_compliance.jsonl`(7,104) · `dist/dpo_train_balanced.jsonl`(23,680) · `dist/dpo_eval_unseen_balanced.jsonl`(4,926)
+- 치환자·조사 검증 (v0.9.0): `python3 scripts/eval_placeholders.py --self-test` / `--predictions preds.jsonl --json report.json`
+- 소형 모델 베이스라인 (v0.9.0, 미실행 TBD): `python3 eval/run_baseline.py --dry-run` / `eval/BENCHMARK.md`
 - 누수 감사 (v0.8.0): `python3 scripts/audit_leakage.py --json audit_report.json` (`--threshold` 기본 0.99)
 - 시트 자동 채점 (v0.7.0): `python3 scripts/eval_sheet.py --self-test` / `--predictions preds.jsonl --json report.json`
 - 2계층 블라인드 평가셋 (v0.8.0): `eval/unseen_60_rubric.jsonl` (60건) + `eval/RUBRIC.md`

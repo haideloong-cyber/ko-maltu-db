@@ -109,9 +109,9 @@ class RareV8DataTests(unittest.TestCase):
     def test_validate_v08_totals_and_no_translationese(self):
         errors, pairs_by_track, files = V.validate_dataset(DATA)
         self.assertEqual(errors, [], msg="\n".join(errors[:20]))
-        self.assertEqual(files, 33)
+        self.assertEqual(files, 36)
         self.assertEqual(len(pairs_by_track["rewrite"]), 5000)
-        self.assertEqual(len(pairs_by_track["generative"]), 4200)
+        self.assertEqual(len(pairs_by_track["generative"]), 4600)
         self.assertEqual(len(pairs_by_track["multiturn"]), 1040)
         self.assertEqual(sum(len(r["turns"]) for _, r in pairs_by_track["multiturn"]), 3312)
         for rec in self.gen:
@@ -143,18 +143,18 @@ class DpoRebalanceV08Tests(unittest.TestCase):
                 0.25 <= sp["sheet_violation_share_pct"] / 100.0 <= 0.35,
                 msg=f"{split}: {sp}",
             )
-        self.assertEqual(self.summary["total"], 27463)
-        self.assertEqual(self.summary["by_rejection_type"]["avoid_example"], 19224)
-        self.assertEqual(self.summary["by_split"], {"train": 22740, "eval_unseen": 4723})
+        self.assertEqual(self.summary["total"], 28606)
+        self.assertEqual(self.summary["by_rejection_type"]["avoid_example"], 20024)
+        self.assertEqual(self.summary["by_split"], {"train": 23680, "eval_unseen": 4926})
 
     def test_sheet_violation_types_augmented_beyond_100_each(self):
         by_type = self.summary["by_rejection_type"]
         # v0.7.0의 유형별 100쌍에서 대폭 증강
-        self.assertEqual(by_type["wrong_addressing"], 1424)
-        self.assertEqual(by_type["taboo_word"], 2361)
-        self.assertEqual(by_type["modern_slang"], 2361)
-        self.assertEqual(by_type["ending_mismatch"], 2093)
-        self.assertEqual(sum(by_type[t] for t in DPO.SHEET_VIOLATION_TYPES), 8239)
+        self.assertEqual(by_type["wrong_addressing"], 1485)
+        self.assertEqual(by_type["taboo_word"], 2458)
+        self.assertEqual(by_type["modern_slang"], 2457)
+        self.assertEqual(by_type["ending_mismatch"], 2182)
+        self.assertEqual(sum(by_type[t] for t in DPO.SHEET_VIOLATION_TYPES), 8582)
 
     def test_all_pairs_contract_and_synthetic_detection_100pct(self):
         for p in self.pairs:
@@ -165,7 +165,7 @@ class DpoRebalanceV08Tests(unittest.TestCase):
             self.assertIn(p["sheet_id"], self.index)
             self.assertIn(f"[캐릭터 시트 {p['sheet_id']}]", p["prompt"])
         sheet_pairs = [p for p in self.pairs if p["rejection_type"] in DPO.SHEET_VIOLATION_TYPES]
-        self.assertEqual(len(sheet_pairs), 8239)
+        self.assertEqual(len(sheet_pairs), 8582)
         det = Counter()
         for p in sheet_pairs:
             sheet = self.index[p["sheet_id"]]
@@ -207,10 +207,10 @@ class DpoRebalanceV08Tests(unittest.TestCase):
             s2 = load("dpo_stage2_sheet_compliance.jsonl")
             tr = load("dpo_train_balanced.jsonl")
             ev = load("dpo_eval_unseen_balanced.jsonl")
-            self.assertEqual(len(s1), 15918)
-            self.assertEqual(len(s2), 6822)
-            self.assertEqual(len(tr), 22740)
-            self.assertEqual(len(ev), 4723)
+            self.assertEqual(len(s1), 16576)
+            self.assertEqual(len(s2), 7104)
+            self.assertEqual(len(tr), 23680)
+            self.assertEqual(len(ev), 4926)
             self.assertTrue(all(p["rejection_type"] == "avoid_example" for p in s1))
             self.assertTrue(all(p["split"] == "train" for p in s1))
             self.assertTrue(all(p["rejection_type"] in DPO.SHEET_VIOLATION_TYPES for p in s2))
@@ -221,8 +221,8 @@ class DpoRebalanceV08Tests(unittest.TestCase):
             for subset in (tr, ev):
                 share = sum(1 for p in subset if p["rejection_type"] in DPO.SHEET_VIOLATION_TYPES) / len(subset)
                 self.assertTrue(0.25 <= share <= 0.35, msg=f"share={share}")
-            self.assertEqual(sum(1 for p in ev if p["rejection_type"] == "avoid_example"), 3306)
-            self.assertEqual(sum(1 for p in ev if p["rejection_type"] in DPO.SHEET_VIOLATION_TYPES), 1417)
+            self.assertEqual(sum(1 for p in ev if p["rejection_type"] == "avoid_example"), 3448)
+            self.assertEqual(sum(1 for p in ev if p["rejection_type"] in DPO.SHEET_VIOLATION_TYPES), 1478)
 
     def test_stage_1_and_2_single_output_flags(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -271,9 +271,9 @@ class AuditLeakageV08Tests(unittest.TestCase):
         self.assertEqual(r["sheets"]["ngram_overlap"]["word_3"]["containment_pct"], 42.13)
         self.assertEqual(r["sheets"]["ngram_overlap"]["word_4"]["containment_pct"], 33.53)
         self.assertAlmostEqual(r["sheets"]["max_similarity"], 0.8512, places=3)
-        # SFT 재구성 = sample_line 80 + 배정 chosen 8468 / 20 + 1772
-        self.assertEqual(r["sft"]["train_count"], 8548)
-        self.assertEqual(r["sft"]["eval_count"], 1792)
+        # SFT 재구성 = sample_line 80 + 배정 chosen 8797 / 20 + 1843 (v0.9.0 +400건 반영)
+        self.assertEqual(r["sft"]["train_count"], 8877)
+        self.assertEqual(r["sft"]["eval_count"], 1863)
         self.assertAlmostEqual(r["sft"]["max_similarity"], 0.9863, places=3)
         self.assertIn("reconstructed_from_data", r["sft"]["source"])
 
@@ -433,19 +433,22 @@ class RubricEvalV08Tests(unittest.TestCase):
 
 
 class DocsChecksumsV08Tests(unittest.TestCase):
-    def test_sha256sums_has_35_files_including_new_shards(self):
+    def test_sha256sums_has_38_files_including_new_shards(self):
         lines = [
             line.strip()
             for line in (DATA / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
             if line.strip()
         ]
-        self.assertEqual(len(lines), 35)
+        self.assertEqual(len(lines), 38)
         entries = {}
         for line in lines:
             digest, rel = line.split("  ", 1)
             entries[rel] = digest
         self.assertIn("data/generative/native_ko_rare_v8.jsonl", entries)
         self.assertIn("data/multiturn/conversations_rare_v8.jsonl", entries)
+        self.assertIn("data/generative/short_reactions_v9.jsonl", entries)
+        self.assertIn("data/generative/placeholder_josa_v9.jsonl", entries)
+        self.assertIn("data/generative/in_character_refusal_v9.jsonl", entries)
         for rel, digest in entries.items():
             path = ROOT / rel
             self.assertTrue(path.exists(), rel)
@@ -466,7 +469,8 @@ class DocsChecksumsV08Tests(unittest.TestCase):
             "dpo_train_balanced.jsonl",
             "dpo_eval_unseen_balanced.jsonl",
             "--stage",
-            "10,240",
+            "10,640",
+            "v0.9.0",
         ):
             self.assertIn(needle, readme)
         card = (ROOT / "dataset_card" / "README.md").read_text(encoding="utf-8")

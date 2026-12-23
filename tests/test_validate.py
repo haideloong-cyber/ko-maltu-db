@@ -305,14 +305,14 @@ class RepoDatasetTests(unittest.TestCase):
     def test_repo_dataset_is_valid(self):
         errors, pairs_by_track, files = V.validate_dataset(ROOT / "data")
         self.assertEqual(errors, [], msg="\n".join(errors[:20]))
-        self.assertEqual(files, 33)
+        self.assertEqual(files, 36)
         rewrite = pairs_by_track["rewrite"]
         generative = pairs_by_track["generative"]
         multiturn = pairs_by_track["multiturn"]
         self.assertEqual(len(rewrite), 5000)
         self.assertEqual(len({r["group_id"] for _, r in rewrite}), 299)
         self.assertEqual(len({r["style"] for _, r in rewrite}), 36)
-        self.assertEqual(len(generative), 4200)
+        self.assertEqual(len(generative), 4600)
         self.assertEqual(len({r["style"] for _, r in generative}), 36)
         self.assertEqual(len(multiturn), 1040)
         self.assertEqual(sum(len(r["turns"]) for _, r in multiturn), 3312)

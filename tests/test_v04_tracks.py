@@ -501,10 +501,10 @@ class ExportSftTests(unittest.TestCase):
         with self.assertRaises(argparse.ArgumentTypeError):
             S.parse_tracks("rewrite,unknown")
 
-    def test_repo_dataset_exports_10240_samples(self):
+    def test_repo_dataset_exports_10640_samples(self):
         samples, counts = S.convert_tracks(list(S.ALL_TRACKS), "openai")
-        self.assertEqual(counts, {"rewrite": 5000, "generative": 4200, "multiturn": 1040})
-        self.assertEqual(len(samples), 10240)
+        self.assertEqual(counts, {"rewrite": 5000, "generative": 4600, "multiturn": 1040})
+        self.assertEqual(len(samples), 10640)
         for sample in samples:
             msgs = sample["messages"]
             self.assertGreaterEqual(len(msgs), 3)
@@ -532,9 +532,9 @@ class StatsTests(unittest.TestCase):
         records = ST.iter_records(ROOT / "data")
         s = ST.compute_stats(records)
         self.assertEqual(s["track_counts"], {
-            "rewrite": 5000, "generative": 4200, "multiturn": 1040, "multiturn_turns": 3312,
+            "rewrite": 5000, "generative": 4600, "multiturn": 1040, "multiturn_turns": 3312,
         })
-        self.assertEqual(sum(s["gen_by_tension"].values()), 4200)
+        self.assertEqual(sum(s["gen_by_tension"].values()), 4600)
         self.assertIn("explosive", s["gen_by_tension"])
         self.assertEqual(sum(s["mt_by_tension"].values()), 3312)
         self.assertEqual(round(s["mt_style_shift_ratio"], 1), 98.5)
