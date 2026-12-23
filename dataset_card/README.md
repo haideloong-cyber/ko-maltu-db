@@ -35,24 +35,24 @@ configs:
 
 # ko-maltu-db
 
-**한국어 사람 말투 데이터셋 (v0.4.0, 3트랙)** — 리라이트 병렬 데이터에 더해, `base_text` 없이 상황·의도에서 바로 자연스러운 한국어 대사를 생성하는 생성형 200건과, 감정·긴장 변화에 따라 말투가 흔들리는 멀티턴 대화 60개를 담았습니다.
+**한국어 사람 말투 데이터셋 (v0.5.0, 3트랙 · 5,000건)** — 리라이트 병렬 데이터 2,800건(177개 상황)에 더해, `base_text` 없이 상황·의도에서 바로 자연스러운 한국어 대사를 생성하는 생성형 1,800건과, 감정·긴장 변화에 따라 말투가 흔들리는 멀티턴 대화 400개(1,276턴)를 담았습니다.
 LLM·챗봇·창작 도구가 번역투 없는 자연스러운 한국어 말투를 학습하거나 Few-shot으로 참고할 수 있도록 만들었습니다.
 
-> GitHub 저장소: [haideloong-cyber/ko-maltu-db](https://github.com/haideloong-cyber/ko-maltu-db) · 버전 `v0.4.0`
+> GitHub 저장소: [haideloong-cyber/ko-maltu-db](https://github.com/haideloong-cyber/ko-maltu-db) · 버전 `v0.5.0`
 
 ## 데이터 요약
 
 | 트랙 | config | 파일 | 건수 |
 | --- | --- | --- | ---: |
-| A · 리라이트 (`rewrite`) | `default` | `ko_maltu_db.jsonl` (원본 `data/seed/` 4 + `data/personas/` 3) | **1,140건** · 92개 상황 |
-| B · 순수 생성형 (`generative`) | `generative` | `native_ko_v1.jsonl` | **200건** · 36종 말투 · 16개 도메인 |
-| C · 멀티턴 (`multiturn`) | `multiturn` | `conversations_v1.jsonl` | **60대화 / 192턴** (2~4턴) |
-| **합계** | | JSONL 9개 | **1,400건** |
+| A · 리라이트 (`rewrite`) | `default` | `ko_maltu_db.jsonl` (원본 `data/seed/` 6 + `data/personas/` 4) | **2,800건** · 177개 상황 |
+| B · 순수 생성형 (`generative`) | `generative` | `native_ko_v1.jsonl` | **1,800건** · 36종 말투 · 16개 도메인 |
+| C · 멀티턴 (`multiturn`) | `multiturn` | `conversations_v1.jsonl` | **400대화 / 1,276턴** (2~4턴) |
+| **합계** | | JSONL 18개 | **5,000건** |
 
 - 도메인(`domain`) 16종 · 말투(`style`) 36종 공통
-- 멀티턴 `style_shift`: 45/60 (75.0%) · `tension` 4단계(`low`/`mid`/`high`/`explosive`)
-- 모든 레코드는 JSONL 원문이며, 리라이트 병합본 `ko_maltu_db.jsonl`은 v0.3.0과 동일하게 1,140건입니다.
-- `configs`의 `default`는 리라이트 병합본, `generative`·`multiturn`은 각 트랙 파일입니다.
+- 멀티턴 `style_shift`: 385/400 (96.2%) · `tension` 4단계(`low`/`mid`/`high`/`explosive`)
+- 모든 레코드는 JSONL 원문이며, 리라이트 병합본 `ko_maltu_db.jsonl`은 2,800건입니다. `native_ko_v1.jsonl`은 트랙 B 배치 샤드 4개(`native_ko_batch1`~`4`)를, `conversations_v1.jsonl`은 트랙 C 배치 샤드 2개(`conversations_batch1`~`2`)를 병합한 것입니다.
+- `configs`의 `default`는 리라이트 병합본, `generative`·`multiturn`은 각 트랙 병합본입니다.
 
 ## 사용법
 
@@ -68,9 +68,9 @@ print(ds["train"][0])
 ```python
 from datasets import load_dataset
 
-ds = load_dataset("json", data_files="ko_maltu_db.jsonl")   # 트랙 A 리라이트 1,140건
-gen = load_dataset("json", data_files="native_ko_v1.jsonl") # 트랙 B 생성형 200건
-mt = load_dataset("json", data_files="conversations_v1.jsonl") # 트랙 C 멀티턴 60대화
+ds = load_dataset("json", data_files="ko_maltu_db.jsonl")   # 트랙 A 리라이트 2,800건
+gen = load_dataset("json", data_files="native_ko_v1.jsonl") # 트랙 B 생성형 1,800건
+mt = load_dataset("json", data_files="conversations_v1.jsonl") # 트랙 C 멀티턴 400대화
 df = ds["train"].to_pandas()   # pandas가 있으면 표로
 ```
 
@@ -140,7 +140,7 @@ Few-shot 프롬프트의 **negative anchor**로 활용할 수 있습니다.
 
 | 필드 | 타입 | 필수 | 설명 |
 | --- | --- | --- | --- |
-| `id` | string | ✅ | `m0001`~`m0060` (`^m[0-9]{4}$`) |
+| `id` | string | ✅ | `m0001`~`m0400` (`^m[0-9]{4}$`) |
 | `record_type` | string | ✅ | `"multiturn"` |
 | `domain` / `category` | string | ✅ | 16종 도메인 enum, 정규화된 카테고리 |
 | `situation` | string | ✅ | 대화 상황 설명 |
@@ -160,28 +160,28 @@ python3 scripts/export_sft.py --format sharegpt --out dist/sft_sharegpt.jsonl
 ```
 
 - 트랙 A는 `situation`·관계·감정·말투·`base_text` → `text`, 트랙 B는 `situation`·`intent`·관계·감정·`tension`·말투 → `text`, 트랙 C는 대화 전체를 `user`(A)/`assistant`(B) 메시지로 변환합니다.
-- 전체 3트랙 변환 시 1,400 샘플(리라이트 1,140 + 생성형 200 + 멀티턴 60)입니다.
+- 전체 3트랙 변환 시 5,000 샘플(리라이트 2,800 + 생성형 1,800 + 멀티턴 400)입니다.
 
 ## 도메인 (`domain`) 분포
 
 | domain | 설명 | 레코드 |
 | --- | --- | ---: |
-| `daily` | 일상·잡담 | 156 |
-| `request` | 부탁·요청 | 131 |
-| `gratitude` | 감사·칭찬·축하 | 108 |
-| `apology` | 사과·화해 | 87 |
-| `service` | 서비스 이용 | 80 |
-| `greeting` | 인사·안부 | 78 |
-| `schedule` | 일정·약속 | 73 |
-| `commerce` | 거래·결제 | 67 |
-| `comfort` | 위로·공감 | 66 |
-| `social` | 모임·초대·공지 | 54 |
-| `refusal` | 거절·양보 | 53 |
-| `work` | 직장·업무 | 47 |
-| `family_romance` | 가족·연인 | 42 |
-| `inquiry` | 문의·확인 | 37 |
-| `opinion` | 의견·피드백 | 32 |
-| `complaint` | 불만·환불 | 29 |
+| `service` | 서비스 이용 | 294 |
+| `complaint` | 불만·환불 | 290 |
+| `inquiry` | 문의·확인 | 280 |
+| `commerce` | 거래·결제 | 271 |
+| `daily` | 일상·잡담 | 216 |
+| `request` | 부탁·요청 | 203 |
+| `gratitude` | 감사·칭찬·축하 | 172 |
+| `apology` | 사과·화해 | 144 |
+| `greeting` | 인사·안부 | 138 |
+| `schedule` | 일정·약속 | 138 |
+| `comfort` | 위로·공감 | 125 |
+| `social` | 모임·초대·공지 | 122 |
+| `refusal` | 거절·양보 | 110 |
+| `work` | 직장·업무 | 104 |
+| `family_romance` | 가족·연인 | 102 |
+| `opinion` | 의견·피드백 | 91 |
 
 ## 말투 (`style`) 구성
 
@@ -195,8 +195,8 @@ python3 scripts/export_sft.py --format sharegpt --out dist/sft_sharegpt.jsonl
 
 | 스플릿 | 상황 | 말투 종류 | (group_id × style) 채움률 |
 | --- | ---: | ---: | ---: |
-| `seed/` (일상) | 68 | 18 | 708 / 1,224 = 57.8% |
-| `personas/` (캐릭터·사투리) | 24 | 18 | 432 / 432 = 100.0% |
+| `seed/` (일상) | 123 | 18 | 1,828 / 2,214 = 82.6% |
+| `personas/` (캐릭터·사투리) | 54 | 18 | 972 / 972 = 100.0% |
 
 ## 데이터 품질과 한계
 
@@ -219,7 +219,7 @@ python3 scripts/export_sft.py --format sharegpt --out dist/sft_sharegpt.jsonl
   author  = {haideloong-cyber and ko-maltu-db contributors},
   title   = {ko-maltu-db: Korean Everyday Speech Style Parallel Dataset},
   year    = {2026},
-  version = {v0.4.0},
+  version = {v0.5.0},
   license = {CC-BY-4.0},
   url     = {https://github.com/haideloong-cyber/ko-maltu-db}
 }

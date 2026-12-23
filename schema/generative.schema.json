@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "ko-maltu-db generative record (v0.4.0)",
+  "title": "ko-maltu-db generative record (v0.5.0)",
   "description": "트랙 B(순수 생성형) 레코드 스키마. base_text 없이 situation(상황)+intent(의도)에서 곧바로 한국어 원어민 구어·메신저 대사 text를 생성하는 구조. 생략·도치·말줄임·감탄사 같은 한국어 고유 리듬을 살린다.",
   "type": "object",
   "required": [

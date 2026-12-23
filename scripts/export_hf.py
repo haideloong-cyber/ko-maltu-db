@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""ko-maltu-db를 Hugging Face Datasets 업로드용 패키지로 내보낸다 (v0.4.0, 3트랙).
+"""ko-maltu-db를 Hugging Face Datasets 업로드용 패키지로 내보낸다 (v0.5.0, 3트랙).
 
 출력
-- dist/ko_maltu_db.jsonl   : 트랙 A 리라이트 레코드 병합본 (1,140건, 기존과 동일)
-- dist/native_ko_v1.jsonl  : 트랙 B 생성형 데이터 복사본 (200건)
-- dist/conversations_v1.jsonl : 트랙 C 멀티턴 대화 복사본 (60대화)
+- dist/ko_maltu_db.jsonl   : 트랙 A 리라이트 레코드 병합본 (2,800건)
+- dist/native_ko_v1.jsonl  : 트랙 B 생성형 데이터 병합본 (1,800건, native_ko*.jsonl)
+- dist/conversations_v1.jsonl : 트랙 C 멀티턴 대화 병합본 (400대화)
 - dist/ko_maltu_db.parquet : PyArrow가 설치되어 있을 때만 함께 생성(리라이트 병합본)
 - dist/README.md           : dataset_card/README.md 복사본 (HF Dataset Card)
 - dist/SHA256SUMS          : dist 산출물 체크섬
@@ -36,7 +36,8 @@ CARD_SRC = ROOT / "dataset_card" / "README.md"
 
 # 리라이트 트랙(트랙 A)만 dist/ko_maltu_db.jsonl로 병합한다.
 REWRITE_DIRS = ("seed", "personas")
-# 다른 트랙은 원본 JSONL을 dist/에 파일명 그대로 복사한다.
+# 다른 트랙은 해당 디렉터리의 모든 JSONL을 하나로 병합해 dist/에 내보낸다.
+# (트랙 B: native_ko*.jsonl → native_ko_v1.jsonl, 트랙 C: conversations*.jsonl → conversations_v1.jsonl)
 EXTRA_TRACK_FILES = (
     ("generative", "native_ko_v1.jsonl"),
     ("multiturn", "conversations_v1.jsonl"),
@@ -114,10 +115,18 @@ def load_rewrite(data_dir: Path) -> list[dict[str, Any]]:
 
 
 def load_extra(data_dir: Path, track: str, filename: str) -> list[dict[str, Any]]:
-    path = data_dir / track / filename
-    if not path.exists():
+    """트랙 B·C의 모든 JSONL 샤드를 병합해 반환한다.
+
+    (v0.4.0까지는 단일 파일 복사였으나, v0.5.0부터 배치 샤드가 추가되어
+    디렉터리의 모든 *.jsonl을 정렬 순서대로 병합한다.)
+    """
+    track_dir = data_dir / track
+    if not track_dir.exists():
         return []
-    return _load_jsonl(path, ordered=False)
+    records: list[dict[str, Any]] = []
+    for path in sorted(track_dir.glob("*.jsonl")):
+        records.extend(_load_jsonl(path, ordered=False))
+    return records
 
 
 def sha256_file(path: Path) -> str:
@@ -135,7 +144,7 @@ def write_jsonl(records: list[dict[str, Any]], path: Path) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="ko-maltu-db Hugging Face 패키징 exporter (v0.4.0 3트랙)")
+    ap = argparse.ArgumentParser(description="ko-maltu-db Hugging Face 패키징 exporter (v0.5.0 3트랙)")
     ap.add_argument("--data-dir", type=Path, default=DATA_DIR)
     ap.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     ap.add_argument("--no-parquet", action="store_true", help="PyArrow가 있어도 Parquet를 만들지 않음")
@@ -177,15 +186,14 @@ def main(argv: list[str] | None = None) -> int:
     # 트랙 B·C 파일 복사
     extra_summary: list[str] = []
     for track, filename in EXTRA_TRACK_FILES:
-        src = args.data_dir / track / filename
-        if not src.exists():
-            print(f"WARNING: missing track file {src}", file=sys.stderr)
+        extra_records = load_extra(args.data_dir, track, filename)
+        if not extra_records:
+            print(f"WARNING: missing track files under {args.data_dir / track}", file=sys.stderr)
             continue
         dst = out_dir / filename
-        shutil.copyfile(src, dst)
+        write_jsonl(extra_records, dst)
         outputs.append(dst)
-        extra_count = len(_load_jsonl(src, ordered=False))
-        extra_summary.append(f"{track}={extra_count}")
+        extra_summary.append(f"{track}={len(extra_records)}")
     if extra_summary:
         print("Extra track files: " + ", ".join(extra_summary))
 

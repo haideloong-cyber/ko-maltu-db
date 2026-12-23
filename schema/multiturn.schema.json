@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "ko-maltu-db multiturn conversation (v0.4.0)",
+  "title": "ko-maltu-db multiturn conversation (v0.5.0)",
   "description": "트랙 C(멀티턴 대화) 레코드 스키마. 한 대화 안에서 발화자·감정·긴장도(tension) 변화에 따라 어미·존반말·호흡이 자연스럽게 흔들리는 2~4턴 대화를 담는다.",
   "type": "object",
   "required": [

@@ -275,10 +275,10 @@ class CliAndRepoTests(unittest.TestCase):
 
     def test_repo_dataset_gold_scores_100(self):
         records = E.load_records()
-        self.assertEqual(len(records), 1140)
+        self.assertEqual(len(records), 2800)
         preds = [{"id": rid, "text": rec["text"]} for rid, rec in records.items()]
         report = E.evaluate(preds, records)
-        self.assertEqual(report["matched"], 1140)
+        self.assertEqual(report["matched"], 2800)
         self.assertEqual(report["avoid"]["rate"], 100.0)
         self.assertEqual(report["style"]["rate"], 100.0)
         self.assertEqual(report["copy"]["rate"], 100.0)
