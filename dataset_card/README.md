@@ -4,7 +4,7 @@ language:
   - ko
 pretty_name: ko-maltu-db (한국어 사람 말투 병렬 데이터셋)
 size_categories:
-  - 1K<n<10K
+  - 10K<n<100K
 task_categories:
   - text-generation
   - text-classification
@@ -35,23 +35,23 @@ configs:
 
 # ko-maltu-db
 
-**한국어 사람 말투 데이터셋 (v0.5.0, 3트랙 · 5,000건)** — 리라이트 병렬 데이터 2,800건(177개 상황)에 더해, `base_text` 없이 상황·의도에서 바로 자연스러운 한국어 대사를 생성하는 생성형 1,800건과, 감정·긴장 변화에 따라 말투가 흔들리는 멀티턴 대화 400개(1,276턴)를 담았습니다.
+**한국어 사람 말투 데이터셋 (v0.6.0, 3트랙 · 10,000건)** — 리라이트 병렬 데이터 5,000건(299개 상황)에 더해, `base_text` 없이 상황·의도에서 바로 자연스러운 한국어 대사를 생성하는 생성형 4,000건과, 감정·긴장 변화에 따라 말투가 흔들리는 멀티턴 대화 1,000개(3,188턴)를 담았습니다.
 LLM·챗봇·창작 도구가 번역투 없는 자연스러운 한국어 말투를 학습하거나 Few-shot으로 참고할 수 있도록 만들었습니다.
 
-> GitHub 저장소: [haideloong-cyber/ko-maltu-db](https://github.com/haideloong-cyber/ko-maltu-db) · 버전 `v0.5.0`
+> GitHub 저장소: [haideloong-cyber/ko-maltu-db](https://github.com/haideloong-cyber/ko-maltu-db) · 버전 `v0.6.0`
 
 ## 데이터 요약
 
 | 트랙 | config | 파일 | 건수 |
 | --- | --- | --- | ---: |
-| A · 리라이트 (`rewrite`) | `default` | `ko_maltu_db.jsonl` (원본 `data/seed/` 6 + `data/personas/` 4) | **2,800건** · 177개 상황 |
-| B · 순수 생성형 (`generative`) | `generative` | `native_ko_v1.jsonl` | **1,800건** · 36종 말투 · 16개 도메인 |
-| C · 멀티턴 (`multiturn`) | `multiturn` | `conversations_v1.jsonl` | **400대화 / 1,276턴** (2~4턴) |
-| **합계** | | JSONL 18개 | **5,000건** |
+| A · 리라이트 (`rewrite`) | `default` | `ko_maltu_db.jsonl` (원본 `data/seed/` 9 + `data/personas/` 6) | **5,000건** · 299개 상황 |
+| B · 순수 생성형 (`generative`) | `generative` | `native_ko_v1.jsonl` | **4,000건** · 36종 말투 · 16개 도메인 |
+| C · 멀티턴 (`multiturn`) | `multiturn` | `conversations_v1.jsonl` | **1,000대화 / 3,188턴** (2~4턴) |
+| **합계** | | JSONL 31개 | **10,000건** |
 
 - 도메인(`domain`) 16종 · 말투(`style`) 36종 공통
-- 멀티턴 `style_shift`: 385/400 (96.2%) · `tension` 4단계(`low`/`mid`/`high`/`explosive`)
-- 모든 레코드는 JSONL 원문이며, 리라이트 병합본 `ko_maltu_db.jsonl`은 2,800건입니다. `native_ko_v1.jsonl`은 트랙 B 배치 샤드 4개(`native_ko_batch1`~`4`)를, `conversations_v1.jsonl`은 트랙 C 배치 샤드 2개(`conversations_batch1`~`2`)를 병합한 것입니다.
+- 멀티턴 `style_shift`: 984/1000 (98.4%) · `tension` 4단계(`low`/`mid`/`high`/`explosive`)
+- 모든 레코드는 JSONL 원문이며, 리라이트 병합본 `ko_maltu_db.jsonl`은 5,000건입니다. `native_ko_v1.jsonl`은 트랙 B 배치 샤드 9개(`native_ko_batch1`~`9`)를, `conversations_v1.jsonl`은 트랙 C 배치 샤드 5개(`conversations_batch1`~`5`)를 병합한 것입니다.
 - `configs`의 `default`는 리라이트 병합본, `generative`·`multiturn`은 각 트랙 병합본입니다.
 
 ## 사용법
@@ -68,9 +68,9 @@ print(ds["train"][0])
 ```python
 from datasets import load_dataset
 
-ds = load_dataset("json", data_files="ko_maltu_db.jsonl")   # 트랙 A 리라이트 2,800건
-gen = load_dataset("json", data_files="native_ko_v1.jsonl") # 트랙 B 생성형 1,800건
-mt = load_dataset("json", data_files="conversations_v1.jsonl") # 트랙 C 멀티턴 400대화
+ds = load_dataset("json", data_files="ko_maltu_db.jsonl")   # 트랙 A 리라이트 5,000건
+gen = load_dataset("json", data_files="native_ko_v1.jsonl") # 트랙 B 생성형 4,000건
+mt = load_dataset("json", data_files="conversations_v1.jsonl") # 트랙 C 멀티턴 1,000대화
 df = ds["train"].to_pandas()   # pandas가 있으면 표로
 ```
 
@@ -140,7 +140,7 @@ Few-shot 프롬프트의 **negative anchor**로 활용할 수 있습니다.
 
 | 필드 | 타입 | 필수 | 설명 |
 | --- | --- | --- | --- |
-| `id` | string | ✅ | `m0001`~`m0400` (`^m[0-9]{4}$`) |
+| `id` | string | ✅ | `m0001`~`m1000` (`^m[0-9]{4}$`) |
 | `record_type` | string | ✅ | `"multiturn"` |
 | `domain` / `category` | string | ✅ | 16종 도메인 enum, 정규화된 카테고리 |
 | `situation` | string | ✅ | 대화 상황 설명 |
@@ -160,7 +160,7 @@ python3 scripts/export_sft.py --format sharegpt --out dist/sft_sharegpt.jsonl
 ```
 
 - 트랙 A는 `situation`·관계·감정·말투·`base_text` → `text`, 트랙 B는 `situation`·`intent`·관계·감정·`tension`·말투 → `text`, 트랙 C는 대화 전체를 `user`(A)/`assistant`(B) 메시지로 변환합니다.
-- 전체 3트랙 변환 시 5,000 샘플(리라이트 2,800 + 생성형 1,800 + 멀티턴 400)입니다.
+- 전체 3트랙 변환 시 10,000 샘플(리라이트 5,000 + 생성형 4,000 + 멀티턴 1,000)입니다.
 
 ## 도메인 (`domain`) 분포
 
@@ -219,7 +219,7 @@ python3 scripts/export_sft.py --format sharegpt --out dist/sft_sharegpt.jsonl
   author  = {haideloong-cyber and ko-maltu-db contributors},
   title   = {ko-maltu-db: Korean Everyday Speech Style Parallel Dataset},
   year    = {2026},
-  version = {v0.5.0},
+  version = {v0.6.0},
   license = {CC-BY-4.0},
   url     = {https://github.com/haideloong-cyber/ko-maltu-db}
 }

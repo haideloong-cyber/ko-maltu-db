@@ -503,8 +503,8 @@ class ExportSftTests(unittest.TestCase):
 
     def test_repo_dataset_exports_5000_samples(self):
         samples, counts = S.convert_tracks(list(S.ALL_TRACKS), "openai")
-        self.assertEqual(counts, {"rewrite": 2800, "generative": 1800, "multiturn": 400})
-        self.assertEqual(len(samples), 5000)
+        self.assertEqual(counts, {"rewrite": 5000, "generative": 4000, "multiturn": 1000})
+        self.assertEqual(len(samples), 10000)
         for sample in samples:
             msgs = sample["messages"]
             self.assertGreaterEqual(len(msgs), 3)
@@ -515,7 +515,7 @@ class ExportSftTests(unittest.TestCase):
 
     def test_repo_multiturn_samples_alternate_user_assistant(self):
         recs = S.load_track_records("multiturn")
-        self.assertEqual(len(recs), 400)
+        self.assertEqual(len(recs), 1000)
         total_turns = 0
         for rec in recs:
             msgs = S.multiturn_messages(rec)
@@ -524,7 +524,7 @@ class ExportSftTests(unittest.TestCase):
             self.assertEqual(len(msgs), len(turns) + 1)
             expected = ["user" if t["speaker"] == "A" else "assistant" for t in turns]
             self.assertEqual([m["role"] for m in msgs[1:]], expected)
-        self.assertEqual(total_turns, 1276)
+        self.assertEqual(total_turns, 3188)
 
 
 class StatsTests(unittest.TestCase):
@@ -532,12 +532,12 @@ class StatsTests(unittest.TestCase):
         records = ST.iter_records(ROOT / "data")
         s = ST.compute_stats(records)
         self.assertEqual(s["track_counts"], {
-            "rewrite": 2800, "generative": 1800, "multiturn": 400, "multiturn_turns": 1276,
+            "rewrite": 5000, "generative": 4000, "multiturn": 1000, "multiturn_turns": 3188,
         })
-        self.assertEqual(sum(s["gen_by_tension"].values()), 1800)
+        self.assertEqual(sum(s["gen_by_tension"].values()), 4000)
         self.assertIn("explosive", s["gen_by_tension"])
-        self.assertEqual(sum(s["mt_by_tension"].values()), 1276)
-        self.assertEqual(s["mt_style_shift_ratio"], 96.25)
+        self.assertEqual(sum(s["mt_by_tension"].values()), 3188)
+        self.assertEqual(s["mt_style_shift_ratio"], 98.4)
         md = ST.render_markdown(s)
         self.assertIn("생성형", md)
         self.assertIn("멀티턴", md)

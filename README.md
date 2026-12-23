@@ -1,11 +1,11 @@
 # ko-maltu-db (한국어 사람 말투 병렬 데이터셋)
 
 ![Validate Dataset](https://github.com/haideloong-cyber/ko-maltu-db/actions/workflows/validate.yml/badge.svg)
-![version](https://img.shields.io/badge/version-v0.5.0-blue)
+![version](https://img.shields.io/badge/version-v0.6.0-blue)
 ![license](https://img.shields.io/badge/data-CC--BY--4.0-green)
 
 LLM·챗봇·창작 도구가 **번역투 없는 진짜 한국어 일상 말투**를 참고하고 변환할 수 있도록 만든 오픈소스 데이터셋입니다.
-v0.5.0에서 **3트랙 5,000건**으로 대규모 확장했습니다: 같은 의도를 여러 말투로 나란히 담은 **트랙 A 리라이트**(2,800건 · 177개 상황), `base_text` 없이 상황·의도에서 곧바로 한국어 원어민 대사를 생성하는 **트랙 B 순수 생성형**(1,800건), 감정·긴장 변화에 따라 말투가 흔들리는 **트랙 C 멀티턴 대화**(400대화 · 1,276턴)입니다.
+v0.6.0에서 **3트랙 10,000건**으로 확장했습니다: 같은 의도를 여러 말투로 나란히 담은 **트랙 A 리라이트**(5,000건 · 299개 상황), `base_text` 없이 상황·의도에서 곧바로 한국어 원어민 대사를 생성하는 **트랙 B 순수 생성형**(4,000건), 감정·긴장 변화에 따라 말투가 흔들리는 **트랙 C 멀티턴 대화**(1,000대화 · 3,188턴)입니다.
 
 기존 `SmileStyle`(2022)이 소규모 토이 데이터셋·비상업(CC-BY-NC) 라이선스였던 한계를 넘어, **상황·화자 관계·감정·실제 어미 규칙**까지 구조화하고 누구나 상업적으로도 쓸 수 있도록(데이터·문서 CC-BY-4.0, 코드 MIT) 설계했습니다.
 
@@ -18,24 +18,24 @@ v0.5.0에서 **3트랙 5,000건**으로 대규모 확장했습니다: 같은 의
 - **Few-shot 도구 내장**: `avoid_examples`를 negative anchor로 포함한 프롬프트 생성기(`scripts/build_fewshot.py`)와 Hugging Face 패키징(`scripts/export_hf.py`)
 - **경량 평가 하네스**: 표준 라이브러리만으로 도는 `scripts/eval_style.py` — `avoid_examples` 회피율·스타일 어미 적합도·`base_text` 복사 회피율을 `--self-test`와 `--predictions`로 채점
 - **클린 라이선스**: 무단 크롤링 원문 대신 직접 작성·합성 후 검수를 거친 문장만 수록
-- **3트랙 구조 (v0.4.0~, v0.5.0 확장)**: 리라이트(`rewrite`) + 순수 생성형(`generative`) + 멀티턴(`multiturn`). 생성형은 `situation`+`intent`→`text`, 멀티턴은 `turns`(2~4턴)와 턴별 `emotion`·`tension`·`style` 메타데이터를 담습니다
-- **LoRA SFT 변환기**: 표준 라이브러리만으로 도는 `scripts/export_sft.py` — `--format openai`/`sharegpt`, `--tracks rewrite,generative,multiturn` 선택 변환(전체 5,000 샘플)
+- **3트랙 구조 (v0.4.0~, v0.6.0 확장)**: 리라이트(`rewrite`) + 순수 생성형(`generative`) + 멀티턴(`multiturn`). 생성형은 `situation`+`intent`→`text`, 멀티턴은 `turns`(2~4턴)와 턴별 `emotion`·`tension`·`style` 메타데이터를 담습니다
+- **LoRA SFT 변환기**: 표준 라이브러리만으로 도는 `scripts/export_sft.py` — `--format openai`/`sharegpt`, `--tracks rewrite,generative,multiturn` 선택 변환(전체 10,000 샘플)
 
-## 데이터 현황 (v0.5.0)
+## 데이터 현황 (v0.6.0)
 
 ### 3트랙 요약
 
 | 트랙 | 폴더 | 스키마 | 내용 | 건수 |
 | --- | --- | --- | --- | ---: |
-| **A · 리라이트** (`rewrite`) | `data/seed/`, `data/personas/` | `schema/maltu.schema.json` | 같은 의도의 병렬 변환 레코드(하위 호환 유지) | **2,800건** · 177개 상황 |
-| **B · 순수 생성형** (`generative`) | `data/generative/` (`native_ko_v1` + `batch1`~`batch4`) | `schema/generative.schema.json` | `situation`+`intent` → 자연스러운 한국어 `text` | **1,800건** · 36종 말투 · 16개 도메인 |
-| **C · 멀티턴** (`multiturn`) | `data/multiturn/` (`conversations_v1` + `batch1`~`batch2`) | `schema/multiturn.schema.json` | 2~4턴 대화 400개(총 1,276턴), `style_shift` 96.2% | **400대화 / 1,276턴** |
+| **A · 리라이트** (`rewrite`) | `data/seed/`, `data/personas/` | `schema/maltu.schema.json` | 같은 의도의 병렬 변환 레코드(하위 호환 유지) | **5,000건** · 299개 상황 |
+| **B · 순수 생성형** (`generative`) | `data/generative/` (`native_ko_v1` + `batch1`~`batch9`) | `schema/generative.schema.json` | `situation`+`intent` → 자연스러운 한국어 `text` | **4,000건** · 36종 말투 · 16개 도메인 |
+| **C · 멀티턴** (`multiturn`) | `data/multiturn/` (`conversations_v1` + `batch1`~`batch5`) | `schema/multiturn.schema.json` | 2~4턴 대화 1,000개(총 3,188턴), `style_shift` 98.4% | **1,000대화 / 3,188턴** |
 
-- 트랙 B **`tension` 분포**: `low` 1,159 · `mid` 488 · `high` 133 · `explosive` 20
-- 트랙 C **턴별 `tension` 분포**: `low` 515 · `mid` 595 · `high` 156 · `explosive` 10 · **`style_shift: true` 385/400 (96.2%)**
-- 트랙 B 말투는 36종을 고르게 배분했습니다: `customer_support` 55, `witty_deadpan`·`formal_deferential`·`historical_gentle` 54, `casual_shy` 53, 나머지 31종 49~50
-- 트랙 C 턴 수 구성: 2턴 60대화 · 3턴 204대화 · 4턴 136대화(총 1,276턴)
-- 리라이트 트랙(트랙 A)은 v0.4.0까지의 9개 파일에 v0.5.0 신규 샤드 3개(`everyday_ko_batch1`, `everyday_ko_batch2`, `characters_and_dialects_v3`)를 더해 12개 파일이 되었습니다.
+- 트랙 B **`tension` 분포**: `low` 2,519 · `mid` 1,104 · `high` 293 · `explosive` 84
+- 트랙 C **턴별 `tension` 분포**: `low` 1,777 · `mid` 1,177 · `high` 224 · `explosive` 10 · **`style_shift: true` 984/1000 (98.4%)**
+- 트랙 B 말투는 36종을 고르게 배분했습니다: `customer_support`·`formal_deferential` 116, `witty_deadpan`·`historical_gentle` 115, `casual_shy` 114, 나머지 31종 110~112
+- 트랙 C 턴 수 구성: 2턴 148대화 · 3턴 516대화 · 4턴 336대화(총 3,188턴)
+- 리라이트 트랙(트랙 A)은 v0.5.0의 12개 파일에 v0.6.0 신규 샤드 5개(`everyday_ko_batch3`~`batch5`, `characters_and_dialects_v4`, `v5`)를 더해 17개 파일이 되었습니다.
 
 ### 트랙 A 파일별 현황
 
@@ -51,61 +51,66 @@ v0.5.0에서 **3트랙 5,000건**으로 대규모 확장했습니다: 같은 의
 | `data/seed/everyday_ko_batch1.jsonl` | 54개 (신규 `s0069`~`s0088` 20개 + 기존 그룹 보충 34개) | 436건 | 18종 |
 | `data/seed/everyday_ko_batch2.jsonl` | 66개 (신규 `s0089`~`s0123` 35개 + 기존 그룹 보충 31개) | 684건 | 18종 |
 | `data/personas/characters_and_dialects_v3.jsonl` | 30개 (`p0025`~`p0054`) | 540건 | 18종 |
-| **합계** | **177개 상황** | **2,800건** | **36종** |
+| `data/seed/everyday_ko_batch3.jsonl` | 16개 (`s0124`~`s0139`) | 288건 | 18종 |
+| `data/seed/everyday_ko_batch4.jsonl` | 13개 (`s0140`~`s0152`) | 224건 | 18종 |
+| `data/seed/everyday_ko_batch5.jsonl` | 13개 신규(`s0153`~`s0165`) + 기존 그룹 보충 | 248건 | 17종 |
+| `data/personas/characters_and_dialects_v4.jsonl` | 40개 (`p0055`~`p0094`) | 720건 | 18종 |
+| `data/personas/characters_and_dialects_v5.jsonl` | 40개 (`p0095`~`p0134`) | 720건 | 18종 |
+| **합계** | **299개 상황** | **5,000건** | **36종** |
 
 ### domain 분포 (`python3 scripts/stats.py` 출력과 동일)
 
 | domain | 설명 | 레코드 | 비율 |
 | --- | --- | ---: | ---: |
-| `service` | 서비스 이용 | 294 | 10.5% |
-| `complaint` | 불만·환불 | 290 | 10.4% |
-| `inquiry` | 문의·확인 | 280 | 10.0% |
-| `commerce` | 거래·결제 | 271 | 9.7% |
-| `daily` | 일상·잡담 | 216 | 7.7% |
-| `request` | 부탁·요청 | 203 | 7.2% |
-| `gratitude` | 감사·칭찬·축하 | 172 | 6.1% |
-| `apology` | 사과·화해 | 144 | 5.1% |
-| `greeting` | 인사·안부 | 138 | 4.9% |
-| `schedule` | 일정·약속 | 138 | 4.9% |
-| `comfort` | 위로·공감 | 125 | 4.5% |
-| `social` | 모임·초대·공지 | 122 | 4.4% |
-| `refusal` | 거절·양보 | 110 | 3.9% |
-| `work` | 직장·업무 | 104 | 3.7% |
-| `family_romance` | 가족·연인 | 102 | 3.6% |
-| `opinion` | 의견·피드백 | 91 | 3.2% |
+| `service` | 서비스 이용 | 456 | 9.1% |
+| `complaint` | 불만·환불 | 452 | 9.0% |
+| `inquiry` | 문의·확인 | 442 | 8.8% |
+| `commerce` | 거래·결제 | 433 | 8.7% |
+| `daily` | 일상·잡담 | 343 | 6.9% |
+| `request` | 부탁·요청 | 330 | 6.6% |
+| `schedule` | 일정·약속 | 282 | 5.6% |
+| `gratitude` | 감사·칭찬·축하 | 281 | 5.6% |
+| `apology` | 사과·화해 | 271 | 5.4% |
+| `greeting` | 인사·안부 | 265 | 5.3% |
+| `comfort` | 위로·공감 | 252 | 5.0% |
+| `social` | 모임·초대·공지 | 249 | 5.0% |
+| `family_romance` | 가족·연인 | 243 | 4.9% |
+| `refusal` | 거절·양보 | 237 | 4.7% |
+| `opinion` | 의견·피드백 | 232 | 4.6% |
+| `work` | 직장·업무 | 232 | 4.6% |
 
 ### 채널·지역 분포
 
 | channel | 레코드 | 비율 | | region | 레코드 | 비율 |
 | --- | ---: | ---: | --- | --- | ---: | ---: |
-| `spoken` | 1,566 | 55.9% | | (미기재) | 1,828 | 65.3% |
-| `chat` | 1,224 | 43.7% | | `standard` | 702 | 25.1% |
-| `email` | 10 | 0.4% | | `gyeongsang` | 54 | 1.9% |
-| | | | | `jeolla` | 54 | 1.9% |
-| | | | | `chungcheong` | 54 | 1.9% |
-| | | | | `gangwon` | 54 | 1.9% |
-| | | | | `jeju` | 54 | 1.9% |
+| `chat` | 2,634 | 52.7% | | (미기재) | 2,588 | 51.8% |
+| `spoken` | 2,320 | 46.4% | | `standard` | 1,742 | 34.8% |
+| `email` | 46 | 0.9% | | `gyeongsang` | 134 | 2.7% |
+| | | | | `jeolla` | 134 | 2.7% |
+| | | | | `chungcheong` | 134 | 2.7% |
+| | | | | `gangwon` | 134 | 2.7% |
+| | | | | `jeju` | 134 | 2.7% |
 
 ### 스플릿별 (group_id × style) 채움률
 
 | 스플릿 | 상황 | 말투 | 채워진 칸 | 전체 칸 | 채움률 | 레코드 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `seed/` | 123 | 18 | 1,828 | 2,214 | 82.6% | 1,828 |
-| `personas/` | 54 | 18 | 972 | 972 | 100.0% | 972 |
+| `seed/` | 165 | 18 | 2,588 | 2,970 | 87.1% | 2,588 |
+| `personas/` | 134 | 18 | 2,412 | 2,412 | 100.0% | 2,412 |
 
 **부족한 스타일 Top 5 (`seed/`, 상황 대비 커버율)**
 
 | style | 커버한 상황 | 커버율 | 레코드 |
 | --- | ---: | ---: | ---: |
-| `customer_support` | 61/123 | 49.6% | 61 |
-| `dry_logical` | 90/123 | 73.2% | 90 |
-| `robot_concise` | 90/123 | 73.2% | 90 |
-| `senior_warm` | 90/123 | 73.2% | 90 |
-| `senior_blunt` | 91/123 | 74.0% | 91 |
+| `customer_support` | 80/165 | 48.5% | 80 |
+| `dry_logical` | 134/165 | 81.2% | 134 |
+| `robot_concise` | 135/165 | 81.8% | 135 |
+| `casual_blunt` | 136/165 | 82.4% | 136 |
+| `empathy_care` | 136/165 | 82.4% | 136 |
 
-v0.5.0에서는 고객 응대 성격의 신규 상황 43개와 기존 그룹 보충 142건을 더해 `customer_support`를 18건에서 61건으로 늘리고, `witty_deadpan`·`formal_deferential`·`historical_gentle`·`casual_shy`를 각 121~123건으로 비슷하게 맞췄습니다.
+v0.5.0에서 고객 응대 성격의 신규 상황 43개와 기존 그룹 보충 142건으로 `customer_support`를 18건에서 61건으로 늘렸고, v0.6.0에서는 신규 시드 상황 42개(`s0124`~`s0165`)와 기존 그룹 보충 27건, 새 페르소나 80개(`p0055`~`p0134`)를 더해 5,000건이 되었습니다.
 
-`personas/`는 54개 상황 × 18종 말투가 모두 100% 채워져 있습니다. 전체 카테고리·말투별 상세 통계는 `python3 scripts/stats.py`로 확인합니다.
+`personas/`는 134개 상황 × 18종 말투가 모두 100% 채워져 있습니다. 전체 카테고리·말투별 상세 통계는 `python3 scripts/stats.py`로 확인합니다.
 
 ### 파일별 설명
 
@@ -119,42 +124,55 @@ v0.5.0에서는 고객 응대 성격의 신규 상황 43개와 기존 그룹 보
 - `everyday_ko_batch1.jsonl`: v0.5.0 신규 샤드 — 신규 상황 20개(`s0069`~`s0088`, 고객 응대·거래·요청 성격) × 18종(일부 17종) + 기존 그룹 보충 34건 = 436건
 - `everyday_ko_batch2.jsonl`: v0.5.0 신규 샤드 — 신규 상황 35개(`s0089`~`s0123`, 불만·문의·일상) × 18종(일부 17종) + 기존 그룹 보충 31건 = 684건
 - `characters_and_dialects_v3.jsonl`: v0.5.0 신규 페르소나 30개(`p0025`~`p0054`) × 18종 = 540건
+- `everyday_ko_batch3.jsonl`: v0.6.0 신규 샤드 — 신규 상황 16개(`s0124`~`s0139`) × 18종 = 288건
+- `everyday_ko_batch4.jsonl`: v0.6.0 신규 샤드 — 신규 상황 13개(`s0140`~`s0152`) × 17~18종 = 224건
+- `everyday_ko_batch5.jsonl`: v0.6.0 신규 샤드 — 신규 상황 13개(`s0153`~`s0165`) × 17~18종 + 기존 그룹 보충 27건 = 248건
+- `characters_and_dialects_v4.jsonl`·`characters_and_dialects_v5.jsonl`: v0.6.0 신규 페르소나 80개(`p0055`~`p0134`) × 18종 = 각 720건(합계 1,440건)
 - `native_ko_batch1.jsonl`~`native_ko_batch4.jsonl`: v0.5.0 트랙 B 확장 — 각 400건(50개 상황 가족 × 8종), `g0201`~`g1800`
+- `native_ko_batch5.jsonl`~`native_ko_batch9.jsonl`: v0.6.0 트랙 B 확장 — 각 440건(55개 상황 가족 × 8종), `g1801`~`g4000`
 - `conversations_batch1.jsonl`·`conversations_batch2.jsonl`: v0.5.0 트랙 C 확장 — 각 170대화(`m0061`~`m0230`, `m0231`~`m0400`), 총 1,084턴
+- `conversations_batch3.jsonl`~`conversations_batch5.jsonl`: v0.6.0 트랙 C 확장 — 각 200대화(`m0401`~`m0600`, `m0601`~`m0800`, `m0801`~`m1000`), 총 1,912턴(전체 3,188턴)
 
 ## 폴더 구조
 
 ```text
 ko-maltu-db/
 ├─ data/
-│  ├─ SHA256SUMS                 # 데이터 파일 18개 체크섬 (sha256sum -c data/SHA256SUMS)
+│  ├─ SHA256SUMS                 # 데이터 파일 31개 체크섬 (sha256sum -c data/SHA256SUMS)
 │  ├─ seed/
 │  │  ├─ sample_parallel.jsonl   # 기본 예시 데이터 (5개 상황 × 8개 말투 = 40건)
 │  │  ├─ everyday_ko_v1.jsonl    # 일상 확장 시드 데이터 (30개 상황 × 8~11개 말투 = 288건)
 │  │  ├─ everyday_ko_v2.jsonl    # 일상 확장 시드 데이터 v2 (26개 상황 × 10개 말투 = 260건)
 │  │  ├─ everyday_ko_balance_v3.jsonl  # v0.3.0 밸런스 보충 + 고객 응대 신규 상황 7개 (120건)
 │  │  ├─ everyday_ko_batch1.jsonl      # v0.5.0 신규 샤드 (신규 20개 상황 + 기존 보충 = 436건)
-│  │  └─ everyday_ko_batch2.jsonl      # v0.5.0 신규 샤드 (신규 35개 상황 + 기존 보충 = 684건)
+│  │  ├─ everyday_ko_batch2.jsonl      # v0.5.0 신규 샤드 (신규 35개 상황 + 기존 보충 = 684건)
+│  │  ├─ everyday_ko_batch3.jsonl      # v0.6.0 신규 샤드 (신규 16개 상황 = 288건)
+│  │  ├─ everyday_ko_batch4.jsonl      # v0.6.0 신규 샤드 (신규 13개 상황 = 224건)
+│  │  └─ everyday_ko_batch5.jsonl      # v0.6.0 신규 샤드 (신규 13개 상황 + 기존 보충 = 248건)
 │  ├─ personas/
 │  │  ├─ characters_and_dialects_v1.jsonl  # 캐릭터·사투리 (14개 상황 × 12개 말투 = 168건)
 │  │  ├─ archetypes_v1.jsonl              # 콘셉트 캐릭터 6종 (14개 상황 × 6개 말투 = 84건)
 │  │  ├─ characters_and_dialects_v2.jsonl  # 캐릭터·사투리 12종 + 콘셉트 6종 (10개 상황 × 18개 말투 = 180건)
-│  │  └─ characters_and_dialects_v3.jsonl  # v0.5.0 신규 페르소나 30개 × 18종 (540건)
+│  │  ├─ characters_and_dialects_v3.jsonl  # v0.5.0 신규 페르소나 30개 × 18종 (540건)
+│  │  ├─ characters_and_dialects_v4.jsonl  # v0.6.0 신규 페르소나 40개 × 18종 (720건)
+│  │  └─ characters_and_dialects_v5.jsonl  # v0.6.0 신규 페르소나 40개 × 18종 (720건)
 │  ├─ generative/
 │  │  ├─ native_ko_v1.jsonl      # 트랙 B 순수 생성형 200건 (36종 말투 · 16개 도메인)
-│  │  └─ native_ko_batch1~4.jsonl # v0.5.0 트랙 B 확장 샤드 (각 400건, 합계 1,600건)
+│  │  ├─ native_ko_batch1~4.jsonl # v0.5.0 트랙 B 확장 샤드 (각 400건, 합계 1,600건)
+│  │  └─ native_ko_batch5~9.jsonl # v0.6.0 트랙 B 확장 샤드 (각 440건, 합계 2,200건)
 │  └─ multiturn/
 │     ├─ conversations_v1.jsonl  # 트랙 C 멀티턴 60대화 / 192턴
-│     └─ conversations_batch1~2.jsonl # v0.5.0 트랙 C 확장 샤드 (각 170대화, 합계 340대화 / 1,084턴)
+│     ├─ conversations_batch1~2.jsonl # v0.5.0 트랙 C 확장 샤드 (각 170대화, 합계 340대화 / 1,084턴)
+│     └─ conversations_batch3~5.jsonl # v0.6.0 트랙 C 확장 샤드 (각 200대화, 합계 600대화 / 1,912턴)
 ├─ schema/
 │  ├─ maltu.schema.json          # 트랙 A 리라이트 레코드 스키마 (v0.2.0 구조 유지)
 │  ├─ generative.schema.json     # 트랙 B 순수 생성형 레코드 스키마 (v0.4.0~)
 │  └─ multiturn.schema.json      # 트랙 C 멀티턴 대화 스키마 (v0.4.0~)
 ├─ scripts/
 │  ├─ validate.py                # 3트랙 자동 라우팅 엄격 검증(스키마·패턴·enum·중복·번역투 금지어·턴 연속성)
-│  ├─ eval_style.py              # 경량 평가 하네스 (리라이트 트랙 2,800건 대상 · self-test/predictions)
+│  ├─ eval_style.py              # 경량 평가 하네스 (리라이트 트랙 5,000건 대상 · self-test/predictions)
 │  ├─ stats.py                   # 3트랙 마크다운 통계 리포트(--summary로 GITHUB_STEP_SUMMARY 지원)
-│  ├─ export_sft.py              # LoRA SFT 변환기 (openai/sharegpt · 트랙 선택 · 전체 5,000 샘플)
+│  ├─ export_sft.py              # LoRA SFT 변환기 (openai/sharegpt · 트랙 선택 · 전체 10,000 샘플)
 │  ├─ build_fewshot.py           # avoid_examples negative anchor 포함 Few-shot 프롬프트 빌더
 │  ├─ export_hf.py               # 리라이트 병합 dist/ko_maltu_db.jsonl + 생성형·멀티턴 병합본 + SHA256SUMS
 │  └─ migrate_v0_2_0.py          # v0.1.0 → v0.2.0 데이터 마이그레이션(domain·category·6건 수정)
@@ -287,6 +305,13 @@ ko-maltu-db/
 - **통계·HF 패키징 갱신** — `scripts/stats.py`가 3트랙 요약·`tension` 분포·`style_shift` 비율을 출력하고, `scripts/export_hf.py`는 기존 리라이트 병합 `dist/ko_maltu_db.jsonl`을 유지하면서 `dist/native_ko_v1.jsonl`·`dist/conversations_v1.jsonl`을 함께 복사합니다.
 - `data/SHA256SUMS`가 9개 데이터 파일을 모두 포함합니다.
 
+### v0.6.0 변경 사항 — 10,000건 확장
+
+- **트랙 A 리라이트 2,800 → 5,000건 (+2,200건, 299개 상황)** — 기존 파일은 그대로 두고 신규 샤드 5개(`data/seed/everyday_ko_batch3.jsonl` 288건, `everyday_ko_batch4.jsonl` 224건, `everyday_ko_batch5.jsonl` 248건, `data/personas/characters_and_dialects_v4.jsonl` 720건, `characters_and_dialects_v5.jsonl` 720건)를 추가했습니다. 신규 시드 상황 42개(`s0124`~`s0165`), 새 페르소나 80개(`p0055`~`p0134`), 기존 그룹 보충 27건으로 36종 말투를 고르게 채웠습니다.
+- **트랙 B 순수 생성형 1,800 → 4,000건 (+2,200건)** — `data/generative/native_ko_batch5.jsonl`~`native_ko_batch9.jsonl`(각 440건, `g1801`~`g4000`). 상황 가족 275개 × 8종 말투로 16개 도메인·`tension` 4종·36종 말투를 고르게(110~116건) 배분했습니다.
+- **트랙 C 멀티턴 400 → 1,000대화 (+600대화, 총 3,188턴)** — `data/multiturn/conversations_batch3.jsonl`~`conversations_batch5.jsonl`(각 200대화, `m0401`~`m1000`). 2턴 88 · 3턴 312 · 4턴 200대화를 16개 도메인에 배분하고, 캐릭터·사투리 말투가 들어간 대화 42.2%, `style_shift` 98.4%를 담았습니다.
+- **검증·테스트·문서·체크섬 갱신** — `python3 scripts/validate.py` → `OK: 10000 records across 31 file(s)`, 단위 테스트 108건 전원 PASS, `scripts/export_hf.py`는 `dist/ko_maltu_db.jsonl`(5,000건)·`dist/native_ko_v1.jsonl`(4,000건)·`dist/conversations_v1.jsonl`(1,000대화)로 내보내며, `data/SHA256SUMS`는 31개 데이터 파일을 모두 포함합니다.
+
 ### v0.5.0 변경 사항 — 5,000건 배치 확장
 
 - **트랙 A 리라이트 1,140 → 2,800건 (+1,660건, 177개 상황)** — 기존 파일은 그대로 두고 신규 샤드 3개(`data/seed/everyday_ko_batch1.jsonl` 436건, `data/seed/everyday_ko_batch2.jsonl` 684건, `data/personas/characters_and_dialects_v3.jsonl` 540건)를 추가했습니다. 신규 상황 55개(`s0069`~`s0123`)와 페르소나 30개(`p0025`~`p0054`), 기존 그룹 보충 142건으로 비중이 낮던 `customer_support`(18→61건)·`witty_deadpan`·`formal_deferential`·`historical_gentle`·`casual_shy`를 집중 보강했습니다.
@@ -323,7 +348,7 @@ python3 scripts/eval_style.py --predictions preds.jsonl --show-violations 20 --j
 | **스타일 어미 적합도** | `style`별 기대 종결어미·표식 패턴(36종, `STYLE_PATTERNS`)에 하나 이상 맞는 비율. `chat_short`은 35자 이하 짧은 메신저 문장도 인정. 일상 18종·캐릭터/사투리 12종·콘셉트 6종 그룹별 요약도 출력 |
 | **`base_text` 복사 회피율** | 예측문이 `base_text`와 같으면(앞뒤·중복 공백만 무시) 위반 |
 
-`--self-test`는 리라이트 트랙 2,800건의 골드 `text`를 그대로 예측으로 넣어 `avoid_examples` 회피율 100%·스타일 어미 적합도 100%·`base_text` 복사 회피율 100%를 확인하고, `base_text`·`avoid_examples[0]`을 그대로 넣은 탐지 프로브가 모두 위반으로 잡히는지도 점검합니다. (v0.4.0부터 생성형·멀티턴 트랙은 이 하네스의 대상에서 제외됩니다.)
+`--self-test`는 리라이트 트랙 5,000건의 골드 `text`를 그대로 예측으로 넣어 `avoid_examples` 회피율 100%·스타일 어미 적합도 100%·`base_text` 복사 회피율 100%를 확인하고, `base_text`·`avoid_examples[0]`을 그대로 넣은 탐지 프로브가 모두 위반으로 잡히는지도 점검합니다. (v0.4.0부터 생성형·멀티턴 트랙은 이 하네스의 대상에서 제외됩니다.)
 
 ### 통계 리포트
 
@@ -344,7 +369,7 @@ python3 scripts/export_sft.py --format openai --tracks generative,multiturn --ou
 python3 scripts/export_sft.py --format openai --out dist/sft_openai.jsonl --show 2   # 샘플 2건 출력
 ```
 
-- `--tracks` 기본값은 전체 3트랙(`rewrite,generative,multiturn`)이며, 전체 변환 시 **5,000 샘플**(리라이트 2,800 + 생성형 1,800 + 멀티턴 400)입니다.
+- `--tracks` 기본값은 전체 3트랙(`rewrite,generative,multiturn`)이며, 전체 변환 시 **10,000 샘플**(리라이트 5,000 + 생성형 4,000 + 멀티턴 1,000)입니다.
 - `--format openai`는 `{"messages": [{"role": "system|user|assistant", "content": "..."}]}`, `--format sharegpt`는 `{"conversations": [{"from": "system|human|gpt", "value": "..."}]}` 형식입니다.
 - 트랙 A는 상황·관계·감정·말투 + `base_text` → `text`, 트랙 B는 상황·의도·관계·감정·긴장도·말투 → `text`, 트랙 C는 상황·참여자·턴별 톤 흐름을 system에 넣고 `speaker A`→`user`, `speaker B`→`assistant`로 2~4턴을 그대로 매핑합니다.
 - `dist/`는 `.gitignore` 대상입니다.
@@ -365,7 +390,7 @@ python3 scripts/build_fewshot.py --style polite_neutral --limit 3 \
 ### Hugging Face 패키징
 
 ```bash
-python3 scripts/export_hf.py             # dist/ko_maltu_db.jsonl(리라이트 병합) + native_ko_v1.jsonl(1,800)·conversations_v1.jsonl(400대화) 병합본 + dist/README.md, dist/SHA256SUMS
+python3 scripts/export_hf.py             # dist/ko_maltu_db.jsonl(리라이트 5,000건 병합) + native_ko_v1.jsonl(4,000건)·conversations_v1.jsonl(1,000대화) 병합본 + dist/README.md, dist/SHA256SUMS
 ```
 
 `dist/`는 `.gitignore` 대상입니다. `dataset_card/README.md`의 YAML 메타데이터 카드가 `dist/README.md`로 복사되므로, Hugging Face 계정/토큰이 준비되면 `dist/` 폴더를 그대로 데이터셋 저장소로 업로드하면 됩니다.
@@ -412,7 +437,8 @@ python3 scripts/migrate_v0_2_0.py           # 적용(여러 번 실행해도 동
 - [x] **v0.4.0 3트랙 구축** — 트랙 B 순수 생성형 200건(`data/generative/native_ko_v1.jsonl`), 트랙 C 멀티턴 60대화/192턴(`data/multiturn/conversations_v1.jsonl`), 3트랙 자동 라우팅 검증기·통계·`scripts/export_sft.py` LoRA SFT 변환기·단위 테스트 (**총 9개 파일 · 1,400건**) 
 - [x] `seed/` 부족 말투 보강 (`customer_support`, `empathy_care`, `historical_gentle`, `senior_blunt`, `energetic_extrovert`)
 - [x] **v0.5.0 5,000건 배치 확장** — 리라이트 2,800건(177개 상황)·생성형 1,800건·멀티턴 400대화/1,276턴 (**총 18개 파일 · 5,000건**)
-- [ ] 일상 상황 100개 × 18개 말투 = 1,800건 1차 데이터 구축 (현재 리라이트 177개 상황 · 2,800건, 전체 5,000건)
+- [x] **v0.6.0 10,000건 확장** — 리라이트 5,000건(299개 상황)·생성형 4,000건·멀티턴 1,000대화/3,188턴 (**총 31개 파일 · 10,000건**)
+- [ ] 일상 상황 확장 (현재 리라이트 299개 상황 · 5,000건, 전체 10,000건)
 - [ ] 관계별(친한 친구 / 연인 / 직장 상사 / 고객 / 가족) 화용 변화 세트 추가
 - [x] 지역 방언(경상·전라·충청·강원·제주) 선택 확장
 - [x] LLM Few-shot 프롬프트 빌더 및 Hugging Face 패키징 준비 (`build_fewshot.py`, `export_hf.py`, `dataset_card/`)
