@@ -1,0 +1,38 @@
+name: 새 말투 예문 제보
+description: ko-maltu-db에 추가할 자연스러운 한국어 일상 대화 말투 예문을 제안합니다.
+title: "[예문] "
+labels: ["dataset"]
+body:
+  - type: input
+    id: category
+    attributes:
+      label: 상황 분류
+      placeholder: 예) 일정조율, 부탁거절, 위로공감, 칭찬감사, 문의확인
+    validations:
+      required: true
+  - type: textarea
+    id: situation
+    attributes:
+      label: 구체적인 상황 설명
+      placeholder: 예) 친한 친구한테 갑자기 내일 만나자고 제안하는 상황
+    validations:
+      required: true
+  - type: input
+    id: style
+    attributes:
+      label: 말투 코드 (taxonomy.md 참고)
+      placeholder: 예) casual_friend, polite_warm, dry_logical
+    validations:
+      required: true
+  - type: textarea
+    id: text
+    attributes:
+      label: 실제 사람이 쓸 법한 예문
+      placeholder: 내일 시간 돼? 저녁에 간단히 볼까?
+    validations:
+      required: true
+  - type: textarea
+    id: avoid
+    attributes:
+      label: 피해야 할 어색한 AI 번역투 (선택)
+      placeholder: 내일 너의 일정이 비어 있다면 만나는 것을 제안한다.
