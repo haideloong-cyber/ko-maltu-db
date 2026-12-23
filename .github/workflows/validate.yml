@@ -10,12 +10,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
       - name: Validate all JSONL records under data/
         run: python3 scripts/validate.py
+
+      - name: Run validator unit tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Append dataset stats to job summary
+        run: python3 scripts/stats.py --summary
