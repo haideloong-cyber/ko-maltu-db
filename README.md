@@ -1,19 +1,23 @@
 # ko-maltu-db (한국어 사람 말투 병렬 데이터셋)
 
 ![Validate Dataset](https://github.com/haideloong-cyber/ko-maltu-db/actions/workflows/validate.yml/badge.svg)
+![version](https://img.shields.io/badge/version-v0.2.0-blue)
+![license](https://img.shields.io/badge/data-CC--BY--4.0-green)
 
 LLM·챗봇·창작 도구가 **번역투 없는 진짜 한국어 일상 말투**를 참고하고 변환할 수 있도록 만든 오픈소스 병렬 데이터셋입니다.
 
-기존 `SmileStyle`(2022)이 소규모 토이 데이터셋·비상업(CC-BY-NC) 라이선스였던 한계를 넘어, **상황·화자 관계·감정·실제 어미 규칙**까지 구조화하고 누구나 상업적으로도 쓸 수 있도록(데이터 CC-BY-4.0, 코드 MIT) 설계했습니다.
+기존 `SmileStyle`(2022)이 소규모 토이 데이터셋·비상업(CC-BY-NC) 라이선스였던 한계를 넘어, **상황·화자 관계·감정·실제 어미 규칙**까지 구조화하고 누구나 상업적으로도 쓸 수 있도록(데이터·문서 CC-BY-4.0, 코드 MIT) 설계했습니다.
 
 ## 특징
 
 - **일상 대화 전반 커버**: 안부·부탁·거절·사과·칭찬·농담·불만·일정 조율·결제/예약·메신저 등 실제 자주 쓰는 상황 중심
 - **병렬 구조 (`group_id`)**: 같은 의도의 발화를 여러 말투로 1:1 대응시켜 비교·Few-shot 프롬프팅·LoRA 학습에 바로 활용
-- **관계/상황 메타데이터**: 단순 "반말/존댓말"이 아니라 `화자 관계`, `채널(대면/카톡/이메일)`, `감정`, `피해야 할 번역투`까지 기록
-- **클린 라이선스**: 무단 크롤링 원문 대신 직접 작성·합성 후 사람 검수를 거친 문장만 수록
+- **2단계 분류 체계**: 16개 상위 `domain` enum + 정규화된 `category`(구분자 혼용 제거)
+- **관계/상황 메타데이터**: `화자 관계`, `채널(대면/카톡/이메일)`, `감정`, `페르소나·지역`, `피해야 할 번역투(avoid_examples, 필수)`
+- **Few-shot 도구 내장**: `avoid_examples`를 negative anchor로 포함한 프롬프트 생성기(`scripts/build_fewshot.py`)와 Hugging Face 패키징(`scripts/export_hf.py`)
+- **클린 라이선스**: 무단 크롤링 원문 대신 직접 작성·합성 후 검수를 거친 문장만 수록
 
-## 데이터 현황
+## 데이터 현황 (v0.2.0)
 
 | 파일 | 상황 (`group_id`) | 레코드 | 말투 |
 | --- | --- | --- | --- |
@@ -25,72 +29,73 @@ LLM·챗봇·창작 도구가 **번역투 없는 진짜 한국어 일상 말투*
 | `data/personas/characters_and_dialects_v2.jsonl` | 10개 (`p0015`~`p0024`) | 180건 | 18종 (캐릭터·사투리 12종 + 콘셉트 6종) |
 | **합계** | **85개 상황** | **1,020건** | **36종** |
 
-`everyday_ko_v1.jsonl`은 18개 일상 카테고리를 골고루 다루며, 상황마다 8~11개 말투를 병렬로 담았습니다.
+### domain 분포 (`python3 scripts/stats.py` 출력과 동일)
 
-`everyday_ko_v2.jsonl`은 기존 `s0001`~`s0035`와 겹치지 않는 일상 장면 26개(`s0036`~`s0061`)를 18개 일상 말투 중 10종씩 골고루 배분해 채운 확장 파일입니다. 택배 오배송 문의, 병원 예약·증상 설명, 카페 주문 변경, 층간소음·주차 양해, 중고거래 가격 제안·직거래, 회식 장소·메뉴 조율, 연차 신청, 업무 인수인계·마감 연장, 돈 빌리기·더치페이, 선물 추천, 사진 부탁, 소개팅·모임 첫인사, 운동 다짐, 발표 전 긴장, 연인 서운함, 부모님 안부·용돈, 집들이 초대, 여행 일정, A/S 접수, 구독 해지 문의, 단톡방 공지 등을 다룹니다.
+| domain | 설명 | 레코드 | 비율 |
+| --- | --- | ---: | ---: |
+| `daily` | 일상·잡담 | 155 | 15.2% |
+| `request` | 부탁·요청 | 125 | 12.3% |
+| `gratitude` | 감사·칭찬·축하 | 101 | 9.9% |
+| `apology` | 사과·화해 | 84 | 8.2% |
+| `greeting` | 인사·안부 | 74 | 7.3% |
+| `comfort` | 위로·공감 | 65 | 6.4% |
+| `commerce` | 거래·결제 | 56 | 5.5% |
+| `schedule` | 일정·약속 | 54 | 5.3% |
+| `refusal` | 거절·양보 | 52 | 5.1% |
+| `social` | 모임·초대·공지 | 50 | 4.9% |
+| `service` | 서비스 이용 | 50 | 4.9% |
+| `work` | 직장·업무 | 40 | 3.9% |
+| `family_romance` | 가족·연인 | 39 | 3.8% |
+| `opinion` | 의견·피드백 | 29 | 2.8% |
+| `inquiry` | 문의·확인 | 27 | 2.6% |
+| `complaint` | 불만·환불 | 19 | 1.9% |
 
-`characters_and_dialects_v1.jsonl`은 안부·흥정·길 안내·날씨·감사·사과·위로·칭찬·거절·재촉·놀람·계산·배웅·실수 넘기기 등 14개 장면마다 12개 캐릭터·사투리 말투를 병렬로 담았습니다. 모든 레코드에는 화자 역할을 나타내는 `persona`, 지역을 나타내는 `region`, 피해야 할 표현을 담은 `avoid_examples`가 포함됩니다.
+### 채널·지역 분포
 
-`archetypes_v1.jsonl`은 같은 14개 장면(`p0001`~`p0014`)마다 콘셉트 캐릭터 6종(조선 왕·조선 선비·중2병·스포츠 중계 캐스터·개발자·직장인 드립)을 병렬로 채운 파일입니다. 기존 `category`, `situation`, `base_text`를 그대로 유지하고, `persona`, `region: "standard"`, `avoid_examples`를 모든 레코드에 포함합니다.
+| channel | 레코드 | 비율 | | region | 레코드 | 비율 |
+| --- | ---: | ---: | --- | --- | ---: | ---: |
+| `spoken` | 560 | 54.9% | | (미기재) | 588 | 57.6% |
+| `chat` | 450 | 44.1% | | `standard` | 312 | 30.6% |
+| `email` | 10 | 1.0% | | `gyeongsang` | 24 | 2.4% |
+| | | | | `jeolla` | 24 | 2.4% |
+| | | | | `chungcheong` | 24 | 2.4% |
+| | | | | `gangwon` | 24 | 2.4% |
+| | | | | `jeju` | 24 | 2.4% |
 
-`characters_and_dialects_v2.jsonl`은 지각 변명, 메뉴 추천, 전화 착오, 사진 칭찬, 우산 당부, 자리 양보, 택배 알림, 피곤 하소연, 쉬는 날 설렘, 물건 빌리기 등 10개 신규 장면(`p0015`~`p0024`)마다 캐릭터·사투리 12종과 콘셉트 캐릭터 6종, 총 18종 말투를 전부 병렬로 담았습니다. 전 레코드에 `persona`, `region`, `avoid_examples`가 포함됩니다.
+### 스플릿별 (group_id × style) 채움률
 
-| 카테고리 | 상황 (`group_id`) | 레코드 |
-| --- | --- | --- |
-| 일정조율·지각/취소 | `s0006`, `s0007` | 18건 |
-| 부탁/요청 | `s0008`, `s0009` | 19건 |
-| 거절/양보 | `s0010` | 8건 |
-| 사과/수습 | `s0011`, `s0012` | 20건 |
-| 감사/칭찬 | `s0013`, `s0014` | 20건 |
-| 위로/공감 | `s0015` | 11건 |
-| 안부/근황 | `s0016`, `s0017` | 18건 |
-| 축하/응원 | `s0018`, `s0019` | 19건 |
-| 가벼운 농담/수다 | `s0020`, `s0021` | 19건 |
-| 불만/컴플레인/환불 | `s0022`, `s0023` | 19건 |
-| 의견제시/반론 | `s0024`, `s0025` | 20건 |
-| 질문/확인 (가게·예약·배송) | `s0026`, `s0027` | 19건 |
-| 직장 협업/보고/피드백 | `s0028`, `s0029` | 19건 |
-| 가족·연인 일상 | `s0030`, `s0031` | 19건 |
-| 모임·회식/밥 약속 | `s0032` | 10건 |
-| 부탁 후 리마인드 | `s0033` | 10건 |
-| 오해 풀기 | `s0034` | 10건 |
-| 긴급 연락 | `s0035` | 10건 |
+| 스플릿 | 상황 | 말투 | 채워진 칸 | 전체 칸 | 채움률 | 레코드 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `seed/` | 61 | 18 | 588 | 1,098 | 53.6% | 588 |
+| `personas/` | 24 | 18 | 432 | 432 | 100.0% | 432 |
 
-### `everyday_ko_v2.jsonl` 신규 카테고리 (`s0036`~`s0061`)
+**부족한 스타일 Top 5 (`seed/`, 상황 대비 커버율)**
 
-| 카테고리 | 상황 (`group_id`) | 레코드 |
-| --- | --- | --- |
-| 택배·배달/문의 | `s0036` | 10건 |
-| 병원/예약·증상 | `s0037` | 10건 |
-| 카페/주문변경 | `s0038` | 10건 |
-| 이웃/양해부탁 | `s0039`, `s0040` | 20건 |
-| 중고거래/가격제안 | `s0041` | 10건 |
-| 중고거래/직거래 | `s0042` | 10건 |
-| 모임·회식/장소·메뉴 | `s0043` | 10건 |
-| 직장 협업/연차신청 | `s0044` | 10건 |
-| 직장 협업/인수인계 | `s0045` | 10건 |
-| 직장 협업/마감연장 | `s0046` | 10건 |
-| 가족·친구/돈 빌리기 | `s0047` | 10건 |
-| 모임·회식/더치페이 | `s0048` | 10건 |
-| 선물/추천 | `s0049` | 10건 |
-| 부탁/사진 | `s0050` | 10건 |
-| 첫인사/소개팅 | `s0051` | 10건 |
-| 첫인사/모임 | `s0052` | 10건 |
-| 다이어트·운동/다짐 | `s0053` | 10건 |
-| 위로/긴장 | `s0054` | 10건 |
-| 가족·연인/서운함 | `s0055` | 10건 |
-| 가족·부모님/안부·용돈 | `s0056` | 10건 |
-| 모임·집들이/초대 | `s0057` | 10건 |
-| 여행/일정조율 | `s0058` | 10건 |
-| A/S·수리/접수 | `s0059` | 10건 |
-| 구독/해지문의 | `s0060` | 10건 |
-| 메신저/공지·리마인드 | `s0061` | 10건 |
+| style | 커버한 상황 | 커버율 | 레코드 |
+| --- | ---: | ---: | ---: |
+| `customer_support` | 11/61 | 18.0% | 11 |
+| `empathy_care` | 20/61 | 32.8% | 20 |
+| `historical_gentle` | 20/61 | 32.8% | 20 |
+| `senior_blunt` | 22/61 | 36.1% | 22 |
+| `energetic_extrovert` | 25/61 | 41.0% | 25 |
+
+`personas/`는 24개 상황 × 18종 말투가 모두 100% 채워져 있습니다. 전체 카테고리·말투별 상세 통계는 `python3 scripts/stats.py`로 확인합니다.
+
+### 파일별 설명
+
+- `sample_parallel.jsonl`: 기본 예시 5개 상황 × 8개 말투 = 40건
+- `everyday_ko_v1.jsonl`: 일상 30개 상황(`s0006`~`s0035`) × 8~11개 말투 = 288건
+- `everyday_ko_v2.jsonl`: 겹치지 않는 일상 장면 26개(`s0036`~`s0061`) × 10개 말투 = 260건 — 택배 오배송 문의, 병원 예약·증상, 카페 주문 변경, 층간소음·주차 양해, 중고거래 가격 제안·직거래, 회식 장소·메뉴 조율, 연차 신청, 업무 인수인계·마감 연장, 돈 빌리기·더치페이, 선물 추천, 사진 부탁, 소개팅·모임 첫인사, 운동 다짐, 발표 전 긴장, 연인 서운함, 부모님 안부·용돈, 집들이 초대, 여행 일정, A/S 접수, 구독 해지 문의, 단톡방 공지 등
+- `characters_and_dialects_v1.jsonl`: 14개 장면(`p0001`~`p0014`) × 12개 캐릭터·사투리 말투 = 168건. `persona`, `region`, `avoid_examples` 포함
+- `archetypes_v1.jsonl`: 같은 14개 장면 × 콘셉트 캐릭터 6종 = 84건
+- `characters_and_dialects_v2.jsonl`: 신규 10개 장면(`p0015`~`p0024`) × 18종(캐릭터·사투리 12 + 콘셉트 6) = 180건
 
 ## 폴더 구조
 
 ```text
 ko-maltu-db/
 ├─ data/
+│  ├─ SHA256SUMS                 # 데이터 파일 6개 체크섬 (sha256sum -c data/SHA256SUMS)
 │  ├─ seed/
 │  │  ├─ sample_parallel.jsonl   # 기본 예시 데이터 (5개 상황 × 8개 말투 = 40건)
 │  │  ├─ everyday_ko_v1.jsonl    # 일상 확장 시드 데이터 (30개 상황 × 8~11개 말투 = 288건)
@@ -100,17 +105,23 @@ ko-maltu-db/
 │     ├─ archetypes_v1.jsonl              # 콘셉트 캐릭터 6종 (14개 상황 × 6개 말투 = 84건)
 │     └─ characters_and_dialects_v2.jsonl  # 캐릭터·사투리 12종 + 콘셉트 6종 (10개 상황 × 18개 말투 = 180건)
 ├─ schema/
-│  └─ maltu.schema.json          # JSONL 레코드 검증 스키마
+│  └─ maltu.schema.json          # JSONL 레코드 검증 스키마 (v0.2.0)
 ├─ scripts/
-│  └─ validate.py                # 스키마·중복·통계 검증 스크립트 (data/ 아래 모든 *.jsonl 검사)
+│  ├─ validate.py                # 스키마·패턴·enum·중복·그룹 일관성 엄격 검증
+│  ├─ stats.py                   # 마크다운 통계 리포트(--summary로 GITHUB_STEP_SUMMARY 지원)
+│  ├─ build_fewshot.py           # avoid_examples negative anchor 포함 Few-shot 프롬프트 빌더
+│  ├─ export_hf.py               # data/ 전체를 dist/ko_maltu_db.jsonl(+Parquet)로 병합
+│  └─ migrate_v0_2_0.py          # v0.1.0 → v0.2.0 데이터 마이그레이션(domain·category·6건 수정)
+├─ tests/
+│  └─ test_validate.py           # 표준 unittest 검증기 단위 테스트
+├─ dataset_card/
+│  └─ README.md                  # Hugging Face Datasets YAML 메타데이터 카드
 ├─ .github/
-│  ├─ workflows/
-│  │  └─ validate.yml            # push(main)·PR 시 자동 검증 워크플로 (GitHub Actions)
-│  └─ ISSUE_TEMPLATE/
-│     └─ new-style-sample.yml    # 말투/예문 제보용 이슈 템플릿
-├─ taxonomy.md                   # 말투 분류 체계 및 작성 기준
+│  ├─ workflows/validate.yml     # push(main)·PR 시 자동 검증 워크플로 (GitHub Actions)
+│  └─ ISSUE_TEMPLATE/new-style-sample.yml
+├─ taxonomy.md                   # 말투·도메인 분류 체계 및 작성 기준
 ├─ CONTRIBUTING.md               # 기여 및 검수 가이드
-└─ LICENSE                       # 코드 MIT / 데이터 CC-BY-4.0
+└─ LICENSE                       # 데이터·문서 CC-BY-4.0 / 코드 MIT
 ```
 
 ## 데이터 포맷 (JSONL)
@@ -121,49 +132,150 @@ ko-maltu-db/
 {
   "id": "s0001_polite_warm",
   "group_id": "s0001",
-  "category": "일정조율",
-  "situation": "약속 시간을 30분 미루자고 상대에게 부탁하는 상황",
+  "domain": "schedule",
+  "category": "약속 시간 변경",
+  "situation": "오늘 약속 시간을 30분 미루자고 상대에게 부탁하는 상황",
   "channel": "chat",
   "relationship": "직장 동료",
   "emotion": "미안함",
   "style": "polite_warm",
   "base_text": "오늘 약속을 30분만 늦출 수 있을까요?",
   "text": "죄송한데 오늘 약속 30분만 미뤄도 될까요? 제가 지금 좀 늦어질 것 같아서요.",
-  "avoid_examples": ["오늘 약속을 30분 지연시키는 것이 가능할까요?"],
+  "avoid_examples": ["미안하지만 당신은 30분을 기다려 줄 수 있나요?"],
   "source": "original_seed",
   "verified": true
 }
 ```
 
-캐릭터·사투리 및 콘셉트 캐릭터 레코드에는 선택 필드인 `persona`(예: `"시장 반찬가게 사장님"`)와 `region`(`standard`, `gyeongsang`, `jeolla`, `chungcheong`, `gangwon`, `jeju`)이 추가됩니다. 두 필드는 선택 사항이므로 기존 레코드는 그대로 유효합니다.
+### 스키마 주요 변경 (v0.2.0)
 
-## 로컬 검증
+| 필드 | 필수 | 설명 |
+| --- | --- | --- |
+| `domain` | ✅ | 상위 도메인 16종 enum: `greeting`, `schedule`, `request`, `refusal`, `apology`, `gratitude`, `comfort`, `daily`, `inquiry`, `complaint`, `service`, `opinion`, `work`, `family_romance`, `social`, `commerce` |
+| `category` | ✅ | 정규화된 세부 카테고리. `/` 없이 공백과 `·`만 사용(패턴 검증) |
+| `avoid_examples` | ✅ | **필수** 배열. `minItems: 1`, `uniqueItems: true`, 항목당 2자 이상 |
+| `id` / `group_id` | ✅ | `id`는 `^[sp][0-9]{4}_[a-z0-9_]+$`, `group_id`는 `^[sp][0-9]{4}$` 패턴이며 `id == "{group_id}_{style}"` |
+| `persona` / `region` | 선택 | 페르소나 레코드의 화자 역할·권역 |
+| `reviewed_by_native` | 선택 | 방언·캐릭터 말투의 원어민·구사자 검수 여부(`boolean`). 없으면 미검수 기록 없음 |
+
+- 1,020건 전부 `domain` 추가 + `category` 정규화 마이그레이션 완료(`scripts/migrate_v0_2_0.py`, idempotent).
+- `base_text == text`였던 6건(`p0013_market_merchant`, `s0009_chat_short`, `s0048_casual_friend`, `s0049_casual_friend`, `s0052_senior_blunt`, `s0057_casual_blunt`)은 말투에 맞는 변환문으로 수정.
+- 응대자(`customer_support`)가 고객 발화와 한 `group_id`에 짝지어진 5개 그룹(`s0005`, `s0022`, `s0023`, `s0026`, `s0027`)만 `situation`/`base_text`가 레코드별로 다를 수 있습니다. 이 예외에서도 `domain`/`category`는 동일해야 합니다(검증기 `RESPONDER_EXCEPTION_GROUPS`에 명시).
+
+## 도구
+
+### 검증
 
 ```bash
-python3 scripts/validate.py
+python3 scripts/validate.py              # 0 errors면 통계 출력, GITHUB_STEP_SUMMARY 있으면 마크다운 append
+python3 -m unittest discover -s tests -v # 검증기 단위 테스트 31건
 ```
 
-`data/` 아래 모든 `.jsonl` 파일의 필수·선택 필드, 허용 `style`/`region` 코드, ID 중복, 말투별 분포를 검사합니다.
+`validate.py`는 `schema/maltu.schema.json`의 `type`, `required`, `enum`, `minLength`, `maxLength`, `pattern`, `items`, `minItems`, `maxItems`, `uniqueItems`, `additionalProperties`를 모두 실제로 검증합니다. 추가로 중복 `id`·`(group_id, style)`·`text`, `base_text == text`, 그룹 내 `domain`/`category`/`situation`/`base_text` 일관성을 검사합니다.
+
+### 통계 리포트
+
+```bash
+python3 scripts/stats.py                 # 전체 요약·domain/category/channel/region 분포·채움률·부족한 스타일 Top 5
+python3 scripts/stats.py --summary       # $GITHUB_STEP_SUMMARY에 append
+python3 scripts/stats.py --out stats.md
+```
+
+### Few-shot 프롬프트 빌더
+
+```bash
+python3 scripts/build_fewshot.py --style casual_friend --limit 3
+python3 scripts/build_fewshot.py --style polite_warm --domain work --limit 2
+python3 scripts/build_fewshot.py --style casual_friend --category "약속 취소" --limit 3
+python3 scripts/build_fewshot.py --style casual_friend --list-filters
+python3 scripts/build_fewshot.py --style polite_neutral --limit 3 \
+  --base-text "오늘 약속 30분 늦을 것 같아요." --out prompt.md
+```
+
+각 예시의 `base_text` → `text` 쌍과 함께 `avoid_examples`를 **피해야 할 표현(negative anchor)**으로 넣은 LLM 프롬프트를 출력합니다. 같은 `group_id`에서는 한 예시만 골라 상황 다양성을 확보합니다.
+
+### Hugging Face 패키징
+
+```bash
+python3 scripts/export_hf.py             # dist/ko_maltu_db.jsonl (+ pyarrow 있으면 .parquet), dist/README.md, dist/SHA256SUMS
+```
+
+`dist/`는 `.gitignore` 대상입니다. `dataset_card/README.md`의 YAML 메타데이터 카드가 `dist/README.md`로 복사되므로, Hugging Face 계정/토큰이 준비되면 `dist/` 폴더를 그대로 데이터셋 저장소로 업로드하면 됩니다.
+
+```python
+from datasets import load_dataset
+ds = load_dataset("haideloong-cyber/ko-maltu-db")  # 업로드 후
+```
+
+### 데이터 체크섬
+
+```bash
+sha256sum -c data/SHA256SUMS
+```
+
+### v0.2.0 마이그레이션
+
+```bash
+python3 scripts/migrate_v0_2_0.py --check   # 변경 예정만 확인
+python3 scripts/migrate_v0_2_0.py           # 적용(여러 번 실행해도 동일)
+```
 
 ## 자동 검증 (GitHub Actions)
 
 `.github/workflows/validate.yml`이 `main` 브랜치 `push`와 모든 `pull_request`에서 실행되어 `python3 scripts/validate.py`로 전체 데이터를 검증합니다. 새 데이터 파일을 추가해도 `data/` 아래에 두기만 하면 자동으로 검사 대상에 포함됩니다.
+
+> **워크플로 업데이트 제안** — 현재 저장소 토큰의 `workflows` 쓰기 권한이 없어 `validate.yml`은 수정하지 않았습니다. 저장소 관리자가 아래처럼 업데이트하면 Node.js 20 deprecation을 없애고(2026-09-16 Node 20 지원 종료) 검증 요약과 통계를 Actions Summary에 남길 수 있습니다.
+>
+> ```yaml
+> name: Validate Dataset
+>
+> on:
+>   push:
+>     branches: [main]
+>   pull_request:
+>
+> jobs:
+>   validate:
+>     runs-on: ubuntu-latest
+>     steps:
+>       - name: Checkout repository
+>         uses: actions/checkout@v5        # node24 (최신 v6도 가능)
+>
+>       - name: Set up Python 3.12
+>         uses: actions/setup-python@v6     # node24
+>         with:
+>           python-version: "3.12"
+>
+>       - name: Validate all JSONL records under data/
+>         run: python3 scripts/validate.py   # GITHUB_STEP_SUMMARY에 요약 markdown 자동 append
+>
+>       - name: Run validator unit tests
+>         run: python3 -m unittest discover -s tests -v
+>
+>       - name: Append dataset stats to job summary
+>         run: python3 scripts/stats.py --summary
+> ```
 
 ## 로드맵
 
 - [x] 스키마 · 18종 일상 말투 분류표 · 시드 데이터(40건) · 검증 스크립트
 - [x] 일상 확장 시드 데이터 v1 — 일상 상황 30개 추가, 총 35개 상황 · 328건
 - [x] GitHub Actions 자동 검증 워크플로(`validate.yml`) 추가
-- [x] 캐릭터·페르소나 & 지역 사투리 12종 추가 — 14개 상황 · 168건 (총 49개 상황 · 496건, 30종 말투)
-- [x] 콘셉트 캐릭터 6종 추가 — 14개 상황 · 84건 (총 49개 상황 · 580건, 36종 말투)
-- [x] 일상 확장 시드 데이터 v2 — 일상 상황 26개 추가, 260건 (총 61개 일상 상황 · 588건)
-- [x] 캐릭터·사투리·콘셉트 v2 — 10개 상황 × 18종 = 180건 추가 (**총 85개 상황 · 1,020건 돌파**, 36종 말투)
+- [x] 캐릭터·페르소나 & 지역 사투리 12종 추가 — 14개 상황 · 168건
+- [x] 콘셉트 캐릭터 6종 추가 — 14개 상황 · 84건
+- [x] 일상 확장 시드 데이터 v2 — 일상 상황 26개 추가, 260건
+- [x] 캐릭터·사투리·콘셉트 v2 — 10개 상황 × 18종 = 180건 (**총 85개 상황 · 1,020건**, 36종 말투)
+- [x] **v0.2.0 품질 고도화** — `domain`+정규화 `category` 2단계 분류, `avoid_examples` 필수화, 엄격 검증기·단위 테스트·통계 리포트·Few-shot 빌더·HF 패키징·SHA256SUMS
 - [ ] 일상 상황 100개 × 18개 말투 = 1,800건 1차 데이터 구축 (현재 일상 61개 상황 · 588건, 전체 85개 상황 · 1,020건)
+- [ ] `seed/` 부족 말투 보강 (`customer_support`, `empathy_care`, `historical_gentle`, `senior_blunt`, `energetic_extrovert`)
 - [ ] 관계별(친한 친구 / 연인 / 직장 상사 / 고객 / 가족) 화용 변화 세트 추가
 - [x] 지역 방언(경상·전라·충청·강원·제주) 선택 확장
-- [ ] LLM Few-shot 프롬프트 빌더 및 Hugging Face Datasets 업로드
+- [x] LLM Few-shot 프롬프트 빌더 및 Hugging Face 패키징 준비 (`build_fewshot.py`, `export_hf.py`, `dataset_card/`)
+- [ ] Hugging Face Datasets 실제 업로드 (HF 계정·토큰 확보 후 `dist/` 업로드)
+- [ ] 방언·캐릭터 말투 원어민 검수 후 `reviewed_by_native: true` 반영
 
 ## 라이선스
 
-- 데이터(`data/`): [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) (출처 표기 시 상업적 이용 가능)
-- 코드 및 스크립트(`scripts/`, `schema/`): MIT License
+- 데이터(`data/`, 병합본 JSONL/Parquet): [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) (출처 표기 시 상업적 이용 가능)
+- 문서(`README.md`, `CONTRIBUTING.md`, `taxonomy.md`, `dataset_card/` 등 `*.md`): CC-BY-4.0
+- 코드 및 스키마(`scripts/`, `schema/`, `tests/`): MIT License
