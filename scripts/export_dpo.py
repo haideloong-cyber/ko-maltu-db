@@ -1,30 +1,42 @@
 #!/usr/bin/env python3
-"""ko-maltu-db DPO 선호도 페어 변환기 (v0.7.0, 표준 라이브러리만 사용).
+"""ko-maltu-db DPO 선호도 페어 변환기 (v0.8.0, 표준 라이브러리만 사용).
+
+v0.8.0 핵심 변경
+----------------
+1. **DPO 리밸런싱** — v0.7.0의 19,144쌍은 `avoid_example`(번역투) 97.9% 편중이었습니다.
+   v0.8.0은 시트 규칙 위반 반례(`wrong_addressing`·`taboo_word`·`modern_slang`·`ending_mismatch`)를
+   시트 `sample_line` 1개씩(400쌍)뿐 아니라 **실제 3트랙 레코드(10,240건)의 상황·대화에 배정된
+   캐릭터 시트를 적용해 대폭 증강**하고, 스플릿별로 시트 위반 반례 비중이 **30%(허용 25~35%)**가
+   되도록 결정적으로 선별합니다.
+2. **2단계 학습용 분리 출력 (`--stage 1|2|balanced|all`, 기본 `balanced`)**:
+   - `--stage 1`  → `dist/dpo_stage1_translationese.jsonl` (train 스플릿, 번역투 `avoid_example` 전용)
+   - `--stage 2`  → `dist/dpo_stage2_sheet_compliance.jsonl` (train 스플릿, 시트 위반 4종 전용)
+   - `--stage balanced` (기본) → `dist/dpo_train_balanced.jsonl` + `dist/dpo_eval_unseen_balanced.jsonl`
+   - `--stage all` → 위 4개 파일을 모두 출력
 
 데이터 소스
 -----------
-1. `avoid_example` — 기존 3트랙 10,000건의 모든 `avoid_examples`를 `rejected`로 승격.
-   - `prompt`  : 배정된 캐릭터 시트 + 해당 레코드의 SFT 사용자 프롬프트
-   - `chosen`  : 레코드의 정답 발화(리라이트/생성형은 `text`, 멀티턴은 첫 응답자 B 턴)
-   - `rejected`: `avoid_examples` 항목 그대로
-2. 합성 위반 오답 — 캐릭터 시트 100종의 `sample_line`을 일부러 망가뜨린 오답 4종(시트당 1개씩):
-   - `wrong_addressing`: 유효 호칭(self_term/target_term)을 `forbidden_terms`로 바꿔 호칭 위반
-   - `taboo_word`: `taboo_words` 중 세계관 금기어를 문장에 끼워 넣음
-   - `modern_slang`: `taboo_words` 중 현대 슬랭을 문장에 끼워 넣음
-   - `ending_mismatch`: 허용 종결어미를 `forbidden_endings`로 바꿈
+1. `avoid_example` — 기존 3트랙 10,240건의 모든 `avoid_examples`를 `rejected`로 승격.
+   `prompt`는 배정된 캐릭터 시트 + 해당 레코드의 SFT 사용자 프롬프트, `chosen`은 정답 발화
+   (리라이트/생성형은 `text`, 멀티턴은 첫 응답자 B 턴), `rejected`는 `avoid_examples` 항목.
+2. 시트 규칙 위반 합성 오답 4종 — `sample_line` 기반(시트당 1개씩 400쌍) + 실제 레코드 기반 증강:
+   - `wrong_addressing`: 유효 호칭(`self_term`/`target_term`)을 `forbidden_terms`로 교체 (또는 삽입)
+   - `taboo_word`: 세계관 금기어(현대 슬랭 제외)를 문장에 삽입
+   - `modern_slang`: 현대 슬랭을 문장에 삽입
+   - `ending_mismatch`: 허용 종결어미를 `forbidden_endings`로 교체
+   합성 반례는 `chosen`이 해당 지표에서 깨끗한 레코드만 골라 만들고, 생성 직후
+   `sheet_lib.analyze_text`로 의도한 위반이 실제 검출되는지 확인한 뒤 채택합니다.
 
 출력 레코드 형식 (한 줄에 하나)
 --------------------------------
 `{"prompt", "chosen", "rejected", "rejection_type", "sheet_id", "split"}`
 
-`--sheet-split train|eval_unseen|all`(기본 all)로 시트 스플릿을 거른다.
-`--out PATH`가 없으면 `dist/dpo_train.jsonl`과 `dist/dpo_eval_unseen.jsonl`로 나누어 쓴다.
-(레코드의 시트 배정은 export_sft.py의 `--with-sheet`와 동일한 결정적 해시 방식이다.)
-
 사용:
-    python3 scripts/export_dpo.py                       # dist/dpo_train.jsonl + dist/dpo_eval_unseen.jsonl
-    python3 scripts/export_dpo.py --sheet-split train --out dist/dpo_train.jsonl
-    python3 scripts/export_dpo.py --sheet-format json --out dist/dpo_all.jsonl --show 2
+    python3 scripts/export_dpo.py --stage all          # 4개 파일 모두 (v0.8.0 기본 배포)
+    python3 scripts/export_dpo.py                      # balanced 2개 파일
+    python3 scripts/export_dpo.py --stage 1            # 번역투 전용 (train)
+    python3 scripts/export_dpo.py --stage 2            # 시트 준수 전용 (train)
+    python3 scripts/export_dpo.py --sheet-split eval_unseen --out dist/eval.jsonl
 """
 
 from __future__ import annotations
@@ -32,7 +44,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -45,13 +57,16 @@ DEFAULT_OUT_DIR = ROOT / "dist"
 
 SHEET_SPLIT_CHOICES: tuple[str, ...] = ("train", "eval_unseen", "all")
 SHEET_FORMAT_CHOICES: tuple[str, ...] = ("text", "json")
-REJECTION_TYPES: tuple[str, ...] = (
-    "avoid_example",
+STAGE_CHOICES: tuple[str, ...] = ("1", "2", "balanced", "all")
+SHEET_VIOLATION_TYPES: tuple[str, ...] = (
     "wrong_addressing",
     "taboo_word",
     "modern_slang",
     "ending_mismatch",
 )
+REJECTION_TYPES: tuple[str, ...] = ("avoid_example",) + SHEET_VIOLATION_TYPES
+DEFAULT_TARGET_SHARE: float = 0.30
+TARGET_SHARE_RANGE: tuple[float, float] = (0.25, 0.35)
 
 
 def _first_assistant_text(track: str, rec: dict[str, Any]) -> str:
@@ -109,85 +124,122 @@ def _inject_word(line: str, word: str) -> str:
     return word + " " + line
 
 
-def corrupt_wrong_addressing(sheet: dict[str, Any]) -> str:
-    """호칭 실수: sample_line의 유효 호칭을 forbidden_terms[0]으로 바꾼다."""
-    line = str(sheet["sample_line"])
+def _pick_by_rotation(options: list[str], line: str) -> str:
+    if not options:
+        return ""
+    return options[len(line) % len(options)]
+
+
+def corrupt_wrong_addressing(sheet: dict[str, Any], line: str | None = None) -> str:
+    """호칭 실수: 유효 호칭을 forbidden_terms로 바꾼다(없으면 문장에 삽입)."""
+    src = str(sheet["sample_line"]) if line is None else str(line)
     rules = sheet.get("addressing_rules", {})
     forbidden = [str(x) for x in rules.get("forbidden_terms", []) if x]
     if not forbidden:
-        return line
-    wrong = forbidden[0]
+        return src
+    wrong = _pick_by_rotation(forbidden, src)
     target = str(rules.get("target_term", ""))
     self_term = str(rules.get("self_term", ""))
-    if target and target in line:
-        new_line = line.replace(target, wrong)
-    elif self_term and self_term in line:
-        new_line = line.replace(self_term, wrong)
+    if target and target in src:
+        new_line = src.replace(target, wrong, 1)
+    elif self_term and self_term in src:
+        new_line = src.replace(self_term, wrong, 1)
     else:
-        new_line = _inject_word(line, wrong)
+        new_line = _inject_word(src, wrong)
     return new_line
 
 
-def _pick_word(sheet: dict[str, Any], want_slang: bool) -> str | None:
+def _pick_word(sheet: dict[str, Any], want_slang: bool, line: str = "") -> str | None:
     words = [str(x) for x in sheet.get("taboo_words", []) if isinstance(x, str)]
-    for w in words:
-        is_slang = w in sheetlib.MODERN_SLANG_LEXICON
-        if is_slang == want_slang:
-            return w
-    return None
+    cands = [w for w in words if (w in sheetlib.MODERN_SLANG_LEXICON) == want_slang and w not in line]
+    if not cands:
+        return None
+    return _pick_by_rotation(cands, line)
 
 
-def corrupt_taboo_word(sheet: dict[str, Any]) -> str:
+def corrupt_taboo_word(sheet: dict[str, Any], line: str | None = None) -> str:
     """세계관 금기어를 문장에 끼워 넣는다(슬랭 제외)."""
-    word = _pick_word(sheet, want_slang=False)
-    line = str(sheet["sample_line"])
-    return _inject_word(line, word) if word else line
+    src = str(sheet["sample_line"]) if line is None else str(line)
+    word = _pick_word(sheet, want_slang=False, line=src)
+    return _inject_word(src, word) if word else src
 
 
-def corrupt_modern_slang(sheet: dict[str, Any]) -> str:
+def corrupt_modern_slang(sheet: dict[str, Any], line: str | None = None) -> str:
     """현대 슬랭을 문장에 끼워 넣는다."""
-    word = _pick_word(sheet, want_slang=True)
-    line = str(sheet["sample_line"])
-    return _inject_word(line, word) if word else line
+    src = str(sheet["sample_line"]) if line is None else str(line)
+    word = _pick_word(sheet, want_slang=True, line=src)
+    return _inject_word(src, word) if word else src
 
 
-def corrupt_ending_mismatch(sheet: dict[str, Any]) -> str:
+def corrupt_ending_mismatch(sheet: dict[str, Any], line: str | None = None) -> str:
     """허용 종결어미를 금지 종결어미로 바꾼다."""
-    line = str(sheet["sample_line"])
+    src = str(sheet["sample_line"]) if line is None else str(line)
     forbidden_endings = [str(x) for x in sheet.get("forbidden_endings", []) if x]
     allowed_endings = [str(x) for x in sheet.get("allowed_endings", []) if x]
     if not forbidden_endings:
-        return line
-    core = _strip_trailing_punct(line)
+        return src
+    core = _strip_trailing_punct(src)
     matched = None
     for ending in sorted(allowed_endings, key=len, reverse=True):
         if ending and core.endswith(ending):
             matched = ending
             break
     if matched is None:
-        return line
-    new_core = core[: -len(matched)] + forbidden_endings[0]
-    suffix = "?" if line.strip().endswith("?") else "."
+        return src
+    wrong = _pick_by_rotation(forbidden_endings, src)
+    new_core = core[: -len(matched)] + wrong
+    suffix = "?" if src.strip().endswith("?") else "."
     return new_core + suffix
+
+
+CORRUPTORS = {
+    "wrong_addressing": corrupt_wrong_addressing,
+    "taboo_word": corrupt_taboo_word,
+    "modern_slang": corrupt_modern_slang,
+    "ending_mismatch": corrupt_ending_mismatch,
+}
+
+
+def _matches_violation(rtype: str, analysis: dict[str, Any]) -> bool:
+    """생성된 rejected가 의도한 지표 기준으로 실제 위반인지 확인한다."""
+    if rtype == "wrong_addressing":
+        return not analysis["addressing_ok"]
+    if rtype == "taboo_word":
+        return any(w not in sheetlib.MODERN_SLANG_LEXICON for w in analysis["taboo_hits"])
+    if rtype == "modern_slang":
+        return bool(analysis["slang_hits"])
+    if rtype == "ending_mismatch":
+        return not analysis["ending_ok"]
+    return False
+
+
+def _chosen_clean_for(rtype: str, analysis: dict[str, Any]) -> bool:
+    """chosen이 해당 지표에서 깨끗한지(대조가 성립하는지) 확인한다."""
+    if rtype == "wrong_addressing":
+        return bool(analysis["addressing_ok"])
+    if rtype == "taboo_word":
+        return not analysis["taboo_hits"] and not analysis["forbidden_term_hits"]
+    if rtype == "modern_slang":
+        return not analysis["slang_hits"]
+    if rtype == "ending_mismatch":
+        return bool(analysis["ending_ok"])
+    return False
 
 
 def synthetic_pairs_for_sheet(
     sheet: dict[str, Any], sheet_format: str = "text"
 ) -> list[dict[str, str]]:
-    """시트 1종에 대해 합성 위반 오답 4종의 DPO 페어를 만든다."""
+    """시트 1종의 sample_line을 망가뜨린 합성 위반 오답 4종 DPO 페어."""
     sid = str(sheet.get("sheet_id", ""))
     split = str(sheet.get("split", "train"))
     chosen = str(sheet.get("sample_line", ""))
     prompt = synthetic_prompt(sheet, sheet_format)
-    corruptions = [
-        ("wrong_addressing", corrupt_wrong_addressing(sheet)),
-        ("taboo_word", corrupt_taboo_word(sheet)),
-        ("modern_slang", corrupt_modern_slang(sheet)),
-        ("ending_mismatch", corrupt_ending_mismatch(sheet)),
-    ]
     pairs: list[dict[str, str]] = []
-    for rtype, rejected in corruptions:
+    for rtype in SHEET_VIOLATION_TYPES:
+        rejected = CORRUPTORS[rtype](sheet)
         if not rejected or rejected == chosen:
+            continue
+        if not _matches_violation(rtype, sheetlib.analyze_text(sheet, rejected)):
             continue
         pairs.append(
             {
@@ -205,9 +257,70 @@ def synthetic_pairs_for_sheet(
 def build_synthetic_pairs(
     sheets: list[dict[str, Any]], sheet_format: str = "text"
 ) -> list[dict[str, str]]:
+    """시트 100종 sample_line 기반 합성 위반 오답(400쌍)."""
     pairs: list[dict[str, str]] = []
     for sheet in sheets:
         pairs.extend(synthetic_pairs_for_sheet(sheet, sheet_format))
+    return pairs
+
+
+def build_record_sheet_pairs(
+    data_dir: Path = DATA_DIR,
+    all_sheets: list[dict[str, Any]] | None = None,
+    sheet_format: str = "text",
+) -> list[dict[str, str]]:
+    """실제 3트랙 레코드(상황·대화) 기반 시트 위반 반례 후보를 만든다.
+
+    레코드에 배정된 시트(`assign_sheet_for_record`)를 기준으로:
+    - `chosen`은 레코드의 정답 발화
+    - 해당 지표에서 `chosen`이 깨끗한 레코드만 사용
+    - `rejected`는 시트 규칙을 깨뜨린 변형이며 `analyze_text`로 위반 검출을 확인한 것만 채택
+    """
+    if all_sheets is None:
+        all_sheets = sheetlib.load_sheets(data_dir, split="all")
+    pairs: list[dict[str, str]] = []
+    seen: set[tuple[str, str, str, str]] = set()
+    prompt_cache: dict[tuple[str, str, str], str] = {}
+
+    for track in sft.ALL_TRACKS:
+        for rec in sft.load_track_records(track, data_dir):
+            sheet = sheetlib.assign_sheet_for_record(rec, track, all_sheets)
+            if sheet is None:
+                continue
+            chosen = _first_assistant_text(track, rec)
+            if not chosen:
+                continue
+            a0 = sheetlib.analyze_text(sheet, chosen)
+            sid = str(sheet.get("sheet_id", ""))
+            split = str(sheet.get("split", "train"))
+            rec_id = str(rec.get("id", ""))
+            for rtype in SHEET_VIOLATION_TYPES:
+                if not _chosen_clean_for(rtype, a0):
+                    continue
+                rejected = CORRUPTORS[rtype](sheet, chosen)
+                if not rejected or rejected == chosen:
+                    continue
+                if not _matches_violation(rtype, sheetlib.analyze_text(sheet, rejected)):
+                    continue
+                dedupe_key = (sid, rtype, chosen, rejected)
+                if dedupe_key in seen:
+                    continue
+                seen.add(dedupe_key)
+                cache_key = (track, rec_id, sheet_format)
+                prompt = prompt_cache.get(cache_key)
+                if prompt is None:
+                    prompt = build_prompt(track, rec, sheet, sheet_format)
+                    prompt_cache[cache_key] = prompt
+                pairs.append(
+                    {
+                        "prompt": prompt,
+                        "chosen": chosen,
+                        "rejected": rejected,
+                        "rejection_type": rtype,
+                        "sheet_id": sid,
+                        "split": split,
+                    }
+                )
     return pairs
 
 
@@ -216,7 +329,7 @@ def build_avoid_example_pairs(
     all_sheets: list[dict[str, Any]] | None = None,
     sheet_format: str = "text",
 ) -> list[dict[str, str]]:
-    """기존 3트랙 10,000건의 모든 avoid_examples를 rejected로 승격한다."""
+    """기존 3트랙 10,240건의 모든 avoid_examples를 rejected로 승격한다."""
     if all_sheets is None:
         all_sheets = sheetlib.load_sheets(data_dir, split="all")
     pairs: list[dict[str, str]] = []
@@ -248,25 +361,141 @@ def build_avoid_example_pairs(
     return pairs
 
 
+def select_rebalanced_pairs(
+    candidates: list[dict[str, str]],
+    avoid_counts_by_split: dict[str, int],
+    target_share: float = DEFAULT_TARGET_SHARE,
+) -> list[dict[str, str]]:
+    """스플릿별로 시트 위반 반례가 `target_share` 비중이 되도록 결정적으로 선별한다.
+
+    시트(`sheet_id`) × 위반 유형(`rejection_type`) 버킷을 라운드로빈으로 돌며
+    가능한 한 모든 시트와 유형에 고르게 배분한다.
+    """
+    if not (0.0 < target_share < 1.0):
+        raise ValueError("target_share must be between 0 and 1")
+    buckets: dict[str, dict[str, dict[str, list[dict[str, str]]]]] = defaultdict(
+        lambda: defaultdict(lambda: defaultdict(list))
+    )
+    for pair in candidates:
+        buckets[pair["split"]][pair["sheet_id"]][pair["rejection_type"]].append(pair)
+
+    selected: list[dict[str, str]] = []
+    for split in sheetlib.SHEET_SPLITS:
+        avoid_n = int(avoid_counts_by_split.get(split, 0))
+        if avoid_n <= 0:
+            continue
+        target = round(avoid_n * target_share / (1.0 - target_share))
+        if target <= 0:
+            continue
+        split_buckets = buckets.get(split)
+        if not split_buckets:
+            continue
+        sheets = sorted(split_buckets.keys())
+        offsets = {sid: i for i, sid in enumerate(sheets)}
+        # 버킷 순서를 결정적으로 유지(리스트 앞에서부터 pop)
+        queues = {
+            sid: {t: list(split_buckets[sid].get(t, [])) for t in SHEET_VIOLATION_TYPES}
+            for sid in sheets
+        }
+        chosen_for_split = 0
+        round_idx = 0
+        progress = True
+        while chosen_for_split < target and progress:
+            progress = False
+            for sid in sheets:
+                for k in range(len(SHEET_VIOLATION_TYPES)):
+                    t = SHEET_VIOLATION_TYPES[(k + round_idx + offsets[sid]) % len(SHEET_VIOLATION_TYPES)]
+                    bucket = queues[sid][t]
+                    if not bucket:
+                        continue
+                    selected.append(bucket.pop(0))
+                    chosen_for_split += 1
+                    progress = True
+                    if chosen_for_split >= target:
+                        break
+                if chosen_for_split >= target:
+                    break
+            round_idx += 1
+    return selected
+
+
+def build_balanced_pairs(
+    data_dir: Path = DATA_DIR,
+    sheet_split: str = "all",
+    sheet_format: str = "text",
+    include_synthetic: bool = True,
+    include_avoid: bool = True,
+    rebalance: bool = True,
+    target_share: float = DEFAULT_TARGET_SHARE,
+) -> list[dict[str, str]]:
+    """리밸런싱된 DPO 페어(avoid_example + 시트 위반 반례)를 만든다."""
+    if sheet_split not in SHEET_SPLIT_CHOICES:
+        raise ValueError(f"unknown sheet split: {sheet_split}")
+    all_sheets = sheetlib.load_sheets(data_dir, split="all")
+
+    avoid_pairs: list[dict[str, str]] = []
+    if include_avoid:
+        avoid_pairs = build_avoid_example_pairs(data_dir, all_sheets, sheet_format)
+
+    sheet_pairs: list[dict[str, str]] = []
+    if include_synthetic:
+        sample_pairs = build_synthetic_pairs(all_sheets, sheet_format)
+        if rebalance:
+            record_pairs = build_record_sheet_pairs(data_dir, all_sheets, sheet_format)
+            candidates = sample_pairs + record_pairs
+            if include_avoid:
+                avoid_counts = Counter(p["split"] for p in avoid_pairs)
+                sheet_pairs = select_rebalanced_pairs(candidates, dict(avoid_counts), target_share)
+            else:
+                sheet_pairs = candidates
+        else:
+            sheet_pairs = sample_pairs
+
+    pairs = avoid_pairs + sheet_pairs
+    if sheet_split != "all":
+        pairs = [p for p in pairs if p["split"] == sheet_split]
+    return pairs
+
+
 def build_all_pairs(
     data_dir: Path = DATA_DIR,
     sheet_split: str = "all",
     sheet_format: str = "text",
     include_synthetic: bool = True,
     include_avoid: bool = True,
+    rebalance: bool = True,
+    target_share: float = DEFAULT_TARGET_SHARE,
 ) -> list[dict[str, str]]:
-    """전체(또는 스플릿 필터) DPO 페어를 만든다."""
-    if sheet_split not in SHEET_SPLIT_CHOICES:
-        raise ValueError(f"unknown sheet split: {sheet_split}")
-    all_sheets = sheetlib.load_sheets(data_dir, split="all")
-    pairs: list[dict[str, str]] = []
-    if include_avoid:
-        pairs.extend(build_avoid_example_pairs(data_dir, all_sheets, sheet_format))
-    if include_synthetic:
-        pairs.extend(build_synthetic_pairs(all_sheets, sheet_format))
-    if sheet_split != "all":
-        pairs = [p for p in pairs if p["split"] == sheet_split]
-    return pairs
+    """`build_balanced_pairs`의 이전 이름 호환 래퍼."""
+    return build_balanced_pairs(
+        data_dir,
+        sheet_split=sheet_split,
+        sheet_format=sheet_format,
+        include_synthetic=include_synthetic,
+        include_avoid=include_avoid,
+        rebalance=rebalance,
+        target_share=target_share,
+    )
+
+
+def split_for_stage(pairs: list[dict[str, str]], stage: str) -> list[dict[str, str]]:
+    """stage별로 페어를 고른다(stage 1·2는 train 스플릿 전용 학습 파일)."""
+    if stage == "1":
+        return [p for p in pairs if p["split"] == "train" and p["rejection_type"] == "avoid_example"]
+    if stage == "2":
+        return [p for p in pairs if p["split"] == "train" and p["rejection_type"] in SHEET_VIOLATION_TYPES]
+    if stage == "balanced":
+        return list(pairs)
+    if stage == "all":
+        return list(pairs)
+    raise ValueError(f"unknown stage: {stage}")
+
+
+def sheet_violation_share(pairs: list[dict[str, str]]) -> float:
+    if not pairs:
+        return 0.0
+    n = sum(1 for p in pairs if p["rejection_type"] in SHEET_VIOLATION_TYPES)
+    return n / len(pairs) * 100.0
 
 
 def write_jsonl(pairs: list[dict[str, str]], out: Path) -> None:
@@ -279,18 +508,87 @@ def write_jsonl(pairs: list[dict[str, str]], out: Path) -> None:
 def summarize(pairs: list[dict[str, str]]) -> dict[str, Any]:
     by_type = Counter(p["rejection_type"] for p in pairs)
     by_split = Counter(p["split"] for p in pairs)
+    per_split = {}
+    for split in sheetlib.SHEET_SPLITS:
+        sp = [p for p in pairs if p["split"] == split]
+        per_split[split] = {
+            "total": len(sp),
+            "sheet_violation": sum(1 for p in sp if p["rejection_type"] in SHEET_VIOLATION_TYPES),
+            "sheet_violation_share_pct": round(sheet_violation_share(sp), 2),
+        }
     return {
         "total": len(pairs),
         "by_rejection_type": {t: by_type.get(t, 0) for t in REJECTION_TYPES},
         "by_split": {s: by_split.get(s, 0) for s in sheetlib.SHEET_SPLITS},
+        "sheet_violation": sum(1 for p in pairs if p["rejection_type"] in SHEET_VIOLATION_TYPES),
+        "sheet_violation_share_pct": round(sheet_violation_share(pairs), 2),
+        "per_split": per_split,
     }
 
 
+def _write_stage_outputs(
+    pairs: list[dict[str, str]],
+    stage: str,
+    out_dir: Path,
+    sheet_split: str,
+) -> list[Path]:
+    outputs: list[Path] = []
+    train_pairs = [p for p in pairs if p["split"] == "train"]
+    eval_pairs = [p for p in pairs if p["split"] == "eval_unseen"]
+
+    if stage == "balanced":
+        if sheet_split in ("all", "train"):
+            path = out_dir / "dpo_train_balanced.jsonl"
+            write_jsonl(train_pairs, path)
+            outputs.append(path)
+        if sheet_split in ("all", "eval_unseen"):
+            path = out_dir / "dpo_eval_unseen_balanced.jsonl"
+            write_jsonl(eval_pairs, path)
+            outputs.append(path)
+        return outputs
+
+    if stage == "1":
+        selected = [p for p in train_pairs if p["rejection_type"] == "avoid_example"]
+        path = out_dir / "dpo_stage1_translationese.jsonl"
+        write_jsonl(selected, path)
+        outputs.append(path)
+        return outputs
+
+    if stage == "2":
+        selected = [p for p in train_pairs if p["rejection_type"] in SHEET_VIOLATION_TYPES]
+        path = out_dir / "dpo_stage2_sheet_compliance.jsonl"
+        write_jsonl(selected, path)
+        outputs.append(path)
+        return outputs
+
+    if stage == "all":
+        stage1 = [p for p in train_pairs if p["rejection_type"] == "avoid_example"]
+        stage2 = [p for p in train_pairs if p["rejection_type"] in SHEET_VIOLATION_TYPES]
+        for filename, subset in (
+            ("dpo_stage1_translationese.jsonl", stage1),
+            ("dpo_stage2_sheet_compliance.jsonl", stage2),
+            ("dpo_train_balanced.jsonl", train_pairs),
+            ("dpo_eval_unseen_balanced.jsonl", eval_pairs),
+        ):
+            path = out_dir / filename
+            write_jsonl(subset, path)
+            outputs.append(path)
+        return outputs
+
+    raise ValueError(f"unknown stage: {stage}")
+
+
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="ko-maltu-db DPO 선호도 페어 변환기 (v0.7.0)")
+    ap = argparse.ArgumentParser(description="ko-maltu-db DPO 선호도 페어 변환기 (v0.8.0)")
     ap.add_argument("--data-dir", type=Path, default=DATA_DIR)
     ap.add_argument("--out", type=Path, default=None, help="단일 출력 JSONL 경로")
     ap.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR, help="기본 출력 디렉터리 (기본: dist/)")
+    ap.add_argument(
+        "--stage",
+        choices=list(STAGE_CHOICES),
+        default="balanced",
+        help="출력 단계: 1=번역투 전용(train), 2=시트 준수 전용(train), balanced=리밸런싱 train+eval(기본), all=4개 파일 모두",
+    )
     ap.add_argument(
         "--sheet-split",
         choices=list(SHEET_SPLIT_CHOICES),
@@ -303,44 +601,68 @@ def main(argv: list[str] | None = None) -> int:
         default="text",
         help="prompt에 넣을 시트 렌더링 형식 (기본: text)",
     )
-    ap.add_argument("--no-synthetic", action="store_true", help="합성 위반 오답 4종을 제외")
+    ap.add_argument("--no-synthetic", action="store_true", help="시트 위반 반례(4종)를 제외")
     ap.add_argument("--no-avoid", action="store_true", help="avoid_examples 승격 페어를 제외")
+    ap.add_argument(
+        "--target-share",
+        type=float,
+        default=DEFAULT_TARGET_SHARE,
+        help="리밸런싱 시트 위반 반례 목표 비중 (기본 0.30, 허용 0.25~0.35)",
+    )
     ap.add_argument("--show", type=int, default=0, metavar="N", help="처음 N건 미리보기")
     args = ap.parse_args(argv)
 
-    pairs = build_all_pairs(
+    if not (TARGET_SHARE_RANGE[0] <= args.target_share <= TARGET_SHARE_RANGE[1]):
+        print(
+            f"WARNING: --target-share {args.target_share} is outside the recommended "
+            f"{TARGET_SHARE_RANGE[0]:.2f}~{TARGET_SHARE_RANGE[1]:.2f} range",
+            file=sys.stderr,
+        )
+
+    pairs = build_balanced_pairs(
         args.data_dir,
         sheet_split=args.sheet_split,
         sheet_format=args.sheet_format,
         include_synthetic=not args.no_synthetic,
         include_avoid=not args.no_avoid,
+        rebalance=not args.no_synthetic,
+        target_share=args.target_share,
     )
     if not pairs:
         print("No DPO pairs generated.", file=sys.stderr)
         return 1
 
     if args.out:
-        write_jsonl(pairs, args.out)
+        if args.stage == "1":
+            out_pairs = [p for p in pairs if p["split"] == "train" and p["rejection_type"] == "avoid_example"]
+        elif args.stage == "2":
+            out_pairs = [p for p in pairs if p["split"] == "train" and p["rejection_type"] in SHEET_VIOLATION_TYPES]
+        else:
+            out_pairs = pairs
+        write_jsonl(out_pairs, args.out)
         outputs = [args.out]
+        shown_pairs = out_pairs
     else:
-        outputs = []
-        if args.sheet_split in ("all", "train"):
-            train_pairs = [p for p in pairs if p["split"] == "train"]
-            path = args.out_dir / "dpo_train.jsonl"
-            write_jsonl(train_pairs, path)
-            outputs.append(path)
-        if args.sheet_split in ("all", "eval_unseen"):
-            eval_pairs = [p for p in pairs if p["split"] == "eval_unseen"]
-            path = args.out_dir / "dpo_eval_unseen.jsonl"
-            write_jsonl(eval_pairs, path)
-            outputs.append(path)
+        outputs = _write_stage_outputs(pairs, args.stage, args.out_dir, args.sheet_split)
+        shown_pairs = pairs
+        if args.stage == "all":
+            shown_pairs = pairs
 
-    summary = summarize(pairs)
+    summary = summarize(pairs if not args.out else shown_pairs)
     print(f"Wrote {summary['total']:,} DPO pairs -> " + ", ".join(str(o) for o in outputs))
     print("  by rejection_type: " + ", ".join(f"{k}={v:,}" for k, v in summary["by_rejection_type"].items()))
     print("  by split: " + ", ".join(f"{k}={v:,}" for k, v in summary["by_split"].items()))
+    print(
+        "  sheet-violation share: "
+        f"{summary['sheet_violation_share_pct']:.2f}% ({summary['sheet_violation']:,}/{summary['total']:,})"
+    )
+    for split, sp in summary["per_split"].items():
+        print(
+            f"    {split}: total={sp['total']:,}, sheet_violation={sp['sheet_violation']:,} "
+            f"({sp['sheet_violation_share_pct']:.2f}%)"
+        )
     if args.show > 0:
-        for i, pair in enumerate(pairs[: args.show], start=1):
+        for i, pair in enumerate(shown_pairs[: args.show], start=1):
             print(f"\n=== pair {i} ===")
             print(json.dumps(pair, ensure_ascii=False, indent=2))
     return 0

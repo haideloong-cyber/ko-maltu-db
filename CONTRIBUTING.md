@@ -57,6 +57,14 @@
 - `eval_unseen` 시트는 학습 시트와 겹치지 않는 이름·세계관·관계·금기어 조합으로 작성하고, `name`·`sample_line`·조합은 100종 전체에서 고유해야 합니다.
 - 시트는 3트랙 데이터와 분리해 집계됩니다(`sheets 100 (train 80 / eval_unseen 20)`).
 
+## v0.8.0 희소 보강 · 누수 감사 · 블라인드 평가셋
+
+- **기존 데이터 파일은 수정하지 않습니다.** 희소 구간 보강은 신규 샤드 파일(`data/generative/native_ko_rare_v8.jsonl`, `data/multiturn/conversations_rare_v8.jsonl`)로만 추가합니다.
+- **DPO 변환 (`scripts/export_dpo.py`, v0.8.0)**: `--stage 1|2|balanced|all`(기본 `balanced`). `--stage all`은 `dist/dpo_stage1_translationese.jsonl`(train 15,918 · 번역투 전용) · `dist/dpo_stage2_sheet_compliance.jsonl`(train 6,822 · 시트 위반 4종 전용) · `dist/dpo_train_balanced.jsonl`(22,740) · `dist/dpo_eval_unseen_balanced.jsonl`(4,723)을 출력합니다. 시트 위반 반례 비중은 30.00%(허용 25~35%)로 리밸런싱됩니다.
+- **누수 감사 (`scripts/audit_leakage.py`, v0.8.0)**: `python3 scripts/audit_leakage.py --json audit_report.json` — 시트 80/20과 SFT train/eval_unseen 간 완전 일치 중복·문자/어절 3·4-gram 겹침률·최고 유사도 Top-5를 표준 라이브러리만으로 검사합니다. `--threshold`(기본 0.99) 초과 시 경고 + exit code 2.
+- **2계층 블라인드 평가셋 (`eval/unseen_60_rubric.jsonl` + `eval/RUBRIC.md`, v0.8.0)**: `eval_unseen` 20시트 × 3상황 = 60건. 1차 `scripts/eval_sheet.py --predictions preds.jsonl --sheet-split eval_unseen` 규칙 채점 + 2차 LLM-as-a-Judge/인간 블라인드 채점(성격 반영도·구어 자연스러움·관계/호흡 일관성·세계관 몰입도 1~5점, `disqualifiers` 즉시 0점).
+- **Track A 파일 수 안내**: `data/seed/` 9개 + `data/personas/` 6개 = **15개 파일**(5,000건)입니다.
+
 ## 절대 넣으면 안 되는 것
 
 - 실명, 전화번호, 이메일, 집 주소 등 개인정보
@@ -82,13 +90,15 @@
 
 - 스키마: `schema/maltu.schema.json`(트랙 A), `schema/generative.schema.json`(트랙 B), `schema/multiturn.schema.json`(트랙 C), `schema/character_sheet.schema.json`(v0.7.0 캐릭터 시트) — 공통 JSON Schema draft 2020-12
 - 검증기: `scripts/validate.py` — `data/` 하위 폴더를 보고 3트랙으로 자동 라우팅해 `type`, `required`, `enum`, `minLength`, `maxLength`, `pattern`, `items`, `minItems`, `maxItems`, `uniqueItems`, `additionalProperties`를 모두 검사합니다. 트랙 A는 `id == {group_id}_{style}`, `base_text != text`, 중복 `id`·`(group_id, style)`·`text`, 그룹 내 `domain`/`category` 일관성(및 예외 그룹 제외 `situation`/`base_text` 일관성)을 확인합니다. 트랙 B·C는 중복 `id`·중복 `text`(트랙 C는 턴별), 번역투 금지어, `verified: true`, 턴 번호 연속성·화자 A/B 교대를 검사하고, 트랙을 넘어 `id`·발화 `text`가 겹치지 않는지도 확인합니다. `relationship`(화자 관계)은 페르소나·아키타입·말투에 따라 그룹 안에서 달라지는 것이 허용됩니다.
-- 단위 테스트: `tests/test_validate.py`, `tests/test_eval_style.py`, `tests/test_v04_tracks.py`, `tests/test_v07_sheets_dpo.py` (표준 `unittest`, `pytest`에서도 실행 가능)
+- 단위 테스트: `tests/test_validate.py`, `tests/test_eval_style.py`, `tests/test_v04_tracks.py`, `tests/test_v07_sheets_dpo.py`, `tests/test_v08_quality.py` (표준 `unittest`, `pytest`에서도 실행 가능 · 전체 153건)
 - 통계: `python3 scripts/stats.py` (3트랙 요약·tension 분포·style_shift 비율)
 - 경량 평가 하네스: `python3 scripts/eval_style.py --self-test` / `--predictions preds.jsonl` (리라이트 트랙 5,000건 대상 · `avoid_examples` 회피율·스타일 어미 적합도·`base_text` 복사 회피율)
 - LoRA SFT 변환: `python3 scripts/export_sft.py --format openai|sharegpt --tracks rewrite,generative,multiturn --out dist/sft_openai.jsonl`
 - 시트 주입 SFT (v0.7.0): `python3 scripts/export_sft.py --format openai --with-sheet --sheet-split train|eval_unseen|all --sheet-format text|json --out dist/sft_sheet_train_openai.jsonl`
-- DPO 변환 (v0.7.0): `python3 scripts/export_dpo.py --sheet-split train|eval_unseen|all` → `dist/dpo_train.jsonl`(15,820) · `dist/dpo_eval_unseen.jsonl`(3,324)
+- DPO 변환 (v0.8.0): `python3 scripts/export_dpo.py --stage 1|2|balanced|all --sheet-split train|eval_unseen|all` → `dist/dpo_stage1_translationese.jsonl`(15,918) · `dist/dpo_stage2_sheet_compliance.jsonl`(6,822) · `dist/dpo_train_balanced.jsonl`(22,740) · `dist/dpo_eval_unseen_balanced.jsonl`(4,723)
+- 누수 감사 (v0.8.0): `python3 scripts/audit_leakage.py --json audit_report.json` (`--threshold` 기본 0.99)
 - 시트 자동 채점 (v0.7.0): `python3 scripts/eval_sheet.py --self-test` / `--predictions preds.jsonl --json report.json`
+- 2계층 블라인드 평가셋 (v0.8.0): `eval/unseen_60_rubric.jsonl` (60건) + `eval/RUBRIC.md`
 
 ## 라이선스 범위
 

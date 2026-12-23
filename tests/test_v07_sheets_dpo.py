@@ -85,11 +85,11 @@ class SheetDatasetTests(unittest.TestCase):
     def test_validate_dataset_counts_sheets_separately(self):
         errors, pairs_by_track, files = V.validate_dataset(DATA)
         self.assertEqual(errors, [], msg="\n".join(errors[:20]))
-        # 기존 3트랙 데이터 파일 수/건수는 그대로 유지
-        self.assertEqual(files, 31)
+        # v0.8.0 희소 구간 보강 샤드 2개 추가 (31 + 2 = 33 파일)
+        self.assertEqual(files, 33)
         self.assertEqual(len(pairs_by_track["rewrite"]), 5000)
-        self.assertEqual(len(pairs_by_track["generative"]), 4000)
-        self.assertEqual(len(pairs_by_track["multiturn"]), 1000)
+        self.assertEqual(len(pairs_by_track["generative"]), 4200)
+        self.assertEqual(len(pairs_by_track["multiturn"]), 1040)
         # 시트는 별도로 100종 (train 80 / eval_unseen 20)
         self.assertEqual(len(pairs_by_track["sheets"]), 100)
         splits = [rec["split"] for _, rec in pairs_by_track["sheets"]]
@@ -225,11 +225,11 @@ class ExportSftSheetTests(unittest.TestCase):
         orig = SFT.multiturn_messages(self.mt)
         self.assertEqual(msgs[1:], orig[1:])
 
-    def test_convert_tracks_with_sheet_split_partitions_10000(self):
+    def test_convert_tracks_with_sheet_split_partitions_10240(self):
         tr, counts_tr = SFT.convert_tracks(list(SFT.ALL_TRACKS), "openai", DATA, with_sheet=True, sheet_split="train")
         ev, counts_ev = SFT.convert_tracks(list(SFT.ALL_TRACKS), "openai", DATA, with_sheet=True, sheet_split="eval_unseen")
-        self.assertEqual(len(tr) + len(ev), 10000)
-        self.assertEqual(sum(counts_tr.values()) + sum(counts_ev.values()), 10000)
+        self.assertEqual(len(tr) + len(ev), 10240)
+        self.assertEqual(sum(counts_tr.values()) + sum(counts_ev.values()), 10240)
         self.assertTrue(tr and ev)
         for sample in tr[:50] + tr[-20:]:
             sys_text = sample["messages"][0]["content"]
@@ -325,7 +325,13 @@ class ExportDpoTests(unittest.TestCase):
             pairs = DPO.build_all_pairs(data, sheet_split="all")
             n_avoid = self._expected_avoid_count(data)
             self.assertEqual(sum(1 for p in pairs if p["rejection_type"] == "avoid_example"), n_avoid)
-            self.assertEqual(len(pairs), n_avoid + 400)
+            # v0.8.0: 리밸런싱으로 시트 위반 반례가 25~35% 비중이 된다
+            sheet_n = sum(1 for p in pairs if p["rejection_type"] != "avoid_example")
+            self.assertGreater(sheet_n, 0)
+            self.assertEqual(len(pairs), n_avoid + sheet_n)
+            share = sheet_n / len(pairs)
+            self.assertGreaterEqual(share, 0.25)
+            self.assertLessEqual(share, 0.35)
             types = {p["rejection_type"] for p in pairs}
             self.assertEqual(types, set(DPO.REJECTION_TYPES))
             for p in pairs:
@@ -341,7 +347,7 @@ class ExportDpoTests(unittest.TestCase):
             self.assertTrue(all(p["split"] == "eval_unseen" for p in ev))
             self.assertEqual(len(tr) + len(ev), len(pairs))
 
-    def test_cli_writes_train_and_eval_files(self):
+    def test_cli_writes_balanced_train_and_eval_files(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             data = self._make_temp_dataset(tmp_path)
@@ -350,8 +356,8 @@ class ExportDpoTests(unittest.TestCase):
             with redirect_stdout(buf):
                 rc = DPO.main(["--data-dir", str(data), "--out-dir", str(out_dir)])
             self.assertEqual(rc, 0)
-            train_lines = (out_dir / "dpo_train.jsonl").read_text(encoding="utf-8").strip().splitlines()
-            eval_lines = (out_dir / "dpo_eval_unseen.jsonl").read_text(encoding="utf-8").strip().splitlines()
+            train_lines = (out_dir / "dpo_train_balanced.jsonl").read_text(encoding="utf-8").strip().splitlines()
+            eval_lines = (out_dir / "dpo_eval_unseen_balanced.jsonl").read_text(encoding="utf-8").strip().splitlines()
             self.assertTrue(train_lines and eval_lines)
             first = json.loads(train_lines[0])
             self.assertEqual(set(first), {"prompt", "chosen", "rejected", "rejection_type", "sheet_id", "split"})
