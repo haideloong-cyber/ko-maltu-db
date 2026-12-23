@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ko-maltu-db를 Hugging Face Datasets 업로드용 패키지로 내보낸다 (v0.5.0, 3트랙).
+"""ko-maltu-db를 Hugging Face Datasets 업로드용 패키지로 내보낸다 (v0.7.0, 3트랙 + 캐릭터 시트).
 
 출력
 - dist/ko_maltu_db.jsonl   : 트랙 A 리라이트 레코드 병합본 (2,800건)
@@ -41,6 +41,11 @@ REWRITE_DIRS = ("seed", "personas")
 EXTRA_TRACK_FILES = (
     ("generative", "native_ko_v1.jsonl"),
     ("multiturn", "conversations_v1.jsonl"),
+)
+# v0.7.0 캐릭터 시트 100종(80/20)은 data/sheets/의 두 파일을 그대로 복사한다.
+SHEET_FILENAMES = (
+    "virtual_sheets_train.jsonl",
+    "virtual_sheets_eval_unseen.jsonl",
 )
 
 CANONICAL_ORDER = [
@@ -196,6 +201,20 @@ def main(argv: list[str] | None = None) -> int:
         extra_summary.append(f"{track}={len(extra_records)}")
     if extra_summary:
         print("Extra track files: " + ", ".join(extra_summary))
+
+    # v0.7.0 캐릭터 시트 파일 복사
+    sheet_summary: list[str] = []
+    for filename in SHEET_FILENAMES:
+        src = args.data_dir / "sheets" / filename
+        if not src.exists():
+            print(f"WARNING: missing sheet file {src}", file=sys.stderr)
+            continue
+        dst = out_dir / filename
+        shutil.copyfile(src, dst)
+        outputs.append(dst)
+        sheet_summary.append(f"{filename}={sum(1 for line in src.open(encoding='utf-8') if line.strip())}")
+    if sheet_summary:
+        print("Sheet files: " + ", ".join(sheet_summary))
 
     if CARD_SRC.exists():
         shutil.copyfile(CARD_SRC, out_dir / "README.md")

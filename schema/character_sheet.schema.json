@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/haideloong-cyber/ko-maltu-db/schema/character_sheet.schema.json",
+  "title": "ko-maltu-db virtual character sheet (v0.7.0)",
+  "description": "v0.7.0 캐릭터 시트 1종 스키마. 데이터/sheets/의 가상 시트 100종(80 train / 20 eval_unseen)이 이 스키마를 따릅니다. scripts/validate.py가 이 파일의 keyword(type, required, properties, additionalProperties, enum, minLength, maxLength, pattern, items, minItems, maxItems, uniqueItems, minimum, maximum)를 모두 검증하고, 각 시트의 sample_line이 해당 시트의 taboo_words·addressing_rules.forbidden_terms·forbidden_endings를 0건 위반하는지, 길이(max_sentence_chars)와 allowed_endings를 지키는지도 자동 검사합니다.",
+  "type": "object",
+  "required": [
+    "sheet_id",
+    "split",
+    "name",
+    "style",
+    "worldview",
+    "relationship",
+    "addressing_rules",
+    "personality_traits",
+    "speech_habits",
+    "taboo_words",
+    "allowed_endings",
+    "forbidden_endings",
+    "max_sentence_chars",
+    "sample_line"
+  ],
+  "properties": {
+    "sheet_id": {
+      "type": "string",
+      "pattern": "^cs[0-9]{3}$",
+      "description": "시트 고유 ID. cs001~cs080은 train, cs081~cs100은 eval_unseen."
+    },
+    "split": {
+      "type": "string",
+      "enum": ["train", "eval_unseen"],
+      "description": "학습용(train) 또는 미학습 평가용(eval_unseen). 파일과 일치해야 한다."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 50,
+      "description": "캐릭터 이름 · 역할 (전 시트 고유)."
+    },
+    "style": {
+      "type": "string",
+      "enum": [
+        "polite_neutral",
+        "polite_warm",
+        "formal_deferential",
+        "formal_soft",
+        "casual_friend",
+        "casual_playful",
+        "casual_blunt",
+        "casual_shy",
+        "chat_short",
+        "senior_warm",
+        "senior_blunt",
+        "energetic_extrovert",
+        "dry_logical",
+        "empathy_care",
+        "witty_deadpan",
+        "customer_support",
+        "historical_gentle",
+        "robot_concise",
+        "elder_grandma",
+        "elder_grandpa",
+        "market_merchant",
+        "taxi_driver",
+        "parttime_clerk",
+        "boss_oldschool",
+        "teen_casual",
+        "dialect_gyeongsang",
+        "dialect_jeolla",
+        "dialect_chungcheong",
+        "dialect_gangwon",
+        "dialect_jeju",
+        "historical_king",
+        "historical_scholar",
+        "chuuni_dramatic",
+        "sports_caster",
+        "developer_slang",
+        "office_meme"
+      ],
+      "description": "시트가 구사하는 말투 36종 enum (maltu.schema.json과 동일)."
+    },
+    "worldview": {
+      "type": "string",
+      "enum": [
+        "현대 일상",
+        "판타지",
+        "사극",
+        "SF",
+        "학원",
+        "오피스",
+        "시장·골목",
+        "레트로"
+      ],
+      "description": "캐릭터가 사는 세계관."
+    },
+    "relationship": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 80,
+      "description": "화자와 대상의 관계."
+    },
+    "addressing_rules": {
+      "type": "object",
+      "required": ["self_term", "target_term", "forbidden_terms"],
+      "additionalProperties": false,
+      "properties": {
+        "self_term": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "description": "화자가 자신을 부르는 호칭."
+        },
+        "target_term": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "description": "화자가 대상을 부르는 호칭."
+        },
+        "forbidden_terms": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1, "maxLength": 20},
+          "description": "이 시트에서 쓰면 안 되는 호칭(현대식 호칭·어색한 호칭 등)."
+        }
+      }
+    },
+    "personality_traits": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1, "maxLength": 30},
+      "description": "성격 특성 2~4개."
+    },
+    "speech_habits": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 2, "maxLength": 40},
+      "description": "말버릇·화법 2~4개."
+    },
+    "taboo_words": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 6,
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1, "maxLength": 20},
+      "description": "세계관 금기어 + 현대 슬랭 혼입 방지 단어 3~6개."
+    },
+    "allowed_endings": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 6,
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1, "maxLength": 10},
+      "description": "허용 종결어미 목록(문장 끝에서 매칭)."
+    },
+    "forbidden_endings": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 2, "maxLength": 10},
+      "description": "금지 종결어미 목록."
+    },
+    "max_sentence_chars": {
+      "type": "integer",
+      "minimum": 15,
+      "maximum": 200,
+      "description": "권장 최대 문장 길이(글자 수)."
+    },
+    "sample_line": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 120,
+      "description": "시트 규칙(taboo_words·forbidden_terms·forbidden_endings·allowed_endings·max_sentence_chars·호칭)을 완벽히 지킨 대표 대사 1줄."
+    }
+  },
+  "additionalProperties": false
+}

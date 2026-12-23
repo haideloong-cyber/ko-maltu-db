@@ -54,6 +54,10 @@ def load_taxonomy_styles(path: Path = TAXONOMY_PATH) -> dict[str, dict[str, str]
 def load_records(data_dir: Path = DATA_DIR) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     for path in sorted(data_dir.rglob("*.jsonl")):
+        rel_parts = path.resolve().relative_to(data_dir.resolve()).parts
+        if rel_parts and rel_parts[0] == "sheets":
+            # v0.7.0 캐릭터 시트는 리라이트 Few-shot 예시 대상이 아니다.
+            continue
         with path.open(encoding="utf-8") as f:
             for line_no, raw in enumerate(f, start=1):
                 line = raw.strip()
@@ -82,6 +86,7 @@ def select_examples(
         r
         for r in records
         if r.get("style") == style
+        and isinstance(r.get("group_id"), str)
         and (category is None or r.get("category") == category)
         and (domain is None or r.get("domain") == domain)
     ]

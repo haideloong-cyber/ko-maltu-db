@@ -31,14 +31,22 @@ configs:
     data_files:
       - split: train
         path: conversations_v1.jsonl
+  - config_name: character_sheets_train
+    data_files:
+      - split: train
+        path: virtual_sheets_train.jsonl
+  - config_name: character_sheets_eval_unseen
+    data_files:
+      - split: eval_unseen
+        path: virtual_sheets_eval_unseen.jsonl
 ---
 
 # ko-maltu-db
 
-**한국어 사람 말투 데이터셋 (v0.6.0, 3트랙 · 10,000건)** — 리라이트 병렬 데이터 5,000건(299개 상황)에 더해, `base_text` 없이 상황·의도에서 바로 자연스러운 한국어 대사를 생성하는 생성형 4,000건과, 감정·긴장 변화에 따라 말투가 흔들리는 멀티턴 대화 1,000개(3,188턴)를 담았습니다.
+**한국어 사람 말투 데이터셋 (v0.7.0, 3트랙 · 10,000건 + 캐릭터 시트 100종)** — 리라이트 병렬 데이터 5,000건(299개 상황)에 더해, `base_text` 없이 상황·의도에서 바로 자연스러운 한국어 대사를 생성하는 생성형 4,000건과, 감정·긴장 변화에 따라 말투가 흔들리는 멀티턴 대화 1,000개(3,188턴)를 담았습니다. v0.7.0에서는 **가상 캐릭터 시트 100종(80 train / 20 eval_unseen)**과 시트 주입 SFT(`--with-sheet`)·DPO 변환기(`export_dpo.py`)·자동 채점기(`eval_sheet.py`)를 추가했습니다.
 LLM·챗봇·창작 도구가 번역투 없는 자연스러운 한국어 말투를 학습하거나 Few-shot으로 참고할 수 있도록 만들었습니다.
 
-> GitHub 저장소: [haideloong-cyber/ko-maltu-db](https://github.com/haideloong-cyber/ko-maltu-db) · 버전 `v0.6.0`
+> GitHub 저장소: [haideloong-cyber/ko-maltu-db](https://github.com/haideloong-cyber/ko-maltu-db) · 버전 `v0.7.0`
 
 ## 데이터 요약
 
@@ -48,11 +56,22 @@ LLM·챗봇·창작 도구가 번역투 없는 자연스러운 한국어 말투�
 | B · 순수 생성형 (`generative`) | `generative` | `native_ko_v1.jsonl` | **4,000건** · 36종 말투 · 16개 도메인 |
 | C · 멀티턴 (`multiturn`) | `multiturn` | `conversations_v1.jsonl` | **1,000대화 / 3,188턴** (2~4턴) |
 | **합계** | | JSONL 31개 | **10,000건** |
+| D · 캐릭터 시트 (`character_sheets_train` / `character_sheets_eval_unseen`) | `character_sheets_*` | `virtual_sheets_train.jsonl`(80종) · `virtual_sheets_eval_unseen.jsonl`(20종) | **100종** (80 train / 20 eval_unseen) |
 
 - 도메인(`domain`) 16종 · 말투(`style`) 36종 공통
 - 멀티턴 `style_shift`: 984/1000 (98.4%) · `tension` 4단계(`low`/`mid`/`high`/`explosive`)
 - 모든 레코드는 JSONL 원문이며, 리라이트 병합본 `ko_maltu_db.jsonl`은 5,000건입니다. `native_ko_v1.jsonl`은 트랙 B 배치 샤드 9개(`native_ko_batch1`~`9`)를, `conversations_v1.jsonl`은 트랙 C 배치 샤드 5개(`conversations_batch1`~`5`)를 병합한 것입니다.
-- `configs`의 `default`는 리라이트 병합본, `generative`·`multiturn`은 각 트랙 병합본입니다.
+- `configs`의 `default`는 리라이트 병합본, `generative`·`multiturn`은 각 트랙 병합본, `character_sheets_train`·`character_sheets_eval_unseen`은 v0.7.0 캐릭터 시트입니다.
+
+### 캐릭터 시트 100종 (v0.7.0 · 80 train / 20 eval_unseen)
+
+| 스플릿 | 파일 | 시트 | 내용 |
+| --- | --- | ---: | --- |
+| `train` | `virtual_sheets_train.jsonl` | **80종** (`cs001`~`cs080`) | 36종 말투 전부 커버(말투별 2~3종) · 8개 세계관 |
+| `eval_unseen` | `virtual_sheets_eval_unseen.jsonl` | **20종** (`cs081`~`cs100`) | 학습 시트와 겹치지 않는 20개 말투·이름·세계관·관계·금기어 조합 |
+
+- 필수 필드: `sheet_id`(`^cs[0-9]{3}$`), `split`(`train`/`eval_unseen`), `name`, `style`(36종), `worldview`(현대 일상·판타지·사극·SF·학원·오피스·시장·골목·레트로), `relationship`, `addressing_rules`(`self_term`/`target_term`/`forbidden_terms`), `personality_traits`, `speech_habits`, `taboo_words`(세계관 금기어 + 현대 슬랭), `allowed_endings`, `forbidden_endings`, `max_sentence_chars`, `sample_line`
+- `scripts/validate.py`가 시트 스키마와 `sample_line`의 `taboo_words`·`forbidden_terms`·`forbidden_endings` 0건 위반, `allowed_endings`/`max_sentence_chars`/호칭 규칙 준수를 검증합니다. 시트는 3트랙 10,000건 카운트와 분리해 `sheets 100 (train 80 / eval_unseen 20)`으로 표시합니다.
 
 ## 사용법
 
@@ -161,6 +180,28 @@ python3 scripts/export_sft.py --format sharegpt --out dist/sft_sharegpt.jsonl
 
 - 트랙 A는 `situation`·관계·감정·말투·`base_text` → `text`, 트랙 B는 `situation`·`intent`·관계·감정·`tension`·말투 → `text`, 트랙 C는 대화 전체를 `user`(A)/`assistant`(B) 메시지로 변환합니다.
 - 전체 3트랙 변환 시 10,000 샘플(리라이트 5,000 + 생성형 4,000 + 멀티턴 1,000)입니다.
+- **v0.7.0 시트 주입 (`--with-sheet`)**: `python3 scripts/export_sft.py --format openai --with-sheet --sheet-split train --out dist/sft_sheet_train_openai.jsonl` (8,259 샘플) · `--sheet-split eval_unseen` (1,741 샘플) · `--sheet-format text|json`. `system` 자리에 레코드의 `style`과 같은 말투의 캐릭터 시트를 고정 주입합니다.
+
+## DPO 변환 (`scripts/export_dpo.py`, v0.7.0)
+
+```bash
+python3 scripts/export_dpo.py    # dist/dpo_train.jsonl (15,820) + dist/dpo_eval_unseen.jsonl (3,324) = 19,144 페어
+```
+
+- 레코드 형식: `{"prompt","chosen","rejected","rejection_type","sheet_id","split"}`
+- `rejection_type`: `avoid_example` 18,744(기존 10,000건의 모든 `avoid_examples`) · `wrong_addressing` 100 · `taboo_word` 100 · `modern_slang` 100 · `ending_mismatch` 100
+- `--sheet-split train|eval_unseen|all`, `--sheet-format text|json`, `--out PATH` 지원
+
+## 캐릭터 시트 자동 채점 (`scripts/eval_sheet.py`, v0.7.0)
+
+```bash
+python3 scripts/eval_sheet.py --self-test
+python3 scripts/eval_sheet.py --predictions preds.jsonl --sheet-split eval_unseen --json report.json
+```
+
+- 4대 지표: 금기어 검출률(`taboo_words` + `forbidden_terms`, 목표 0.0%) · 종결어미 일치율(`allowed_endings`/`forbidden_endings`) · 호칭 준수율(`forbidden_terms` 미사용 + `self_term`/`target_term` 사용) · 문장 길이 분포(평균·중앙값·p95·`max_sentence_chars` 초과율)
+- 예측 JSONL: `{"sheet_id": "cs001", "text": "..."}` (`{"id","pred"}` 별칭 허용)
+- `--self-test`: chosen(100종 `sample_line`) 금기어 0.0% · 종결어미 100.0% · 호칭 100.0% · 길이 초과 0.0%, rejected(합성 위반 오답 400건)는 유형별 표적 지표로 전부 검출
 
 ## 도메인 (`domain`) 분포
 
@@ -219,7 +260,7 @@ python3 scripts/export_sft.py --format sharegpt --out dist/sft_sharegpt.jsonl
   author  = {haideloong-cyber and ko-maltu-db contributors},
   title   = {ko-maltu-db: Korean Everyday Speech Style Parallel Dataset},
   year    = {2026},
-  version = {v0.6.0},
+  version = {v0.7.0},
   license = {CC-BY-4.0},
   url     = {https://github.com/haideloong-cyber/ko-maltu-db}
 }

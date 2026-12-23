@@ -245,6 +245,10 @@ def load_records(data_dir: Path = DATA_DIR) -> dict[str, dict[str, Any]]:
     """
     records: dict[str, dict[str, Any]] = {}
     for path in sorted(data_dir.rglob("*.jsonl")):
+        rel_parts = path.resolve().relative_to(data_dir.resolve()).parts
+        if rel_parts and rel_parts[0] == "sheets":
+            # v0.7.0 캐릭터 시트(data/sheets/)는 리라이트 트랙 평가 대상이 아니다.
+            continue
         with path.open(encoding="utf-8") as f:
             for line_no, raw in enumerate(f, start=1):
                 line = raw.strip()

@@ -67,6 +67,10 @@ def split_track(split: str) -> str:
 def iter_records(data_dir: Path) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     for path in sorted(data_dir.rglob("*.jsonl")):
+        rel_parts = path.resolve().relative_to(data_dir.resolve()).parts
+        if rel_parts and rel_parts[0] == "sheets":
+            # v0.7.0 캐릭터 시트는 3트랙 데이터 통계 대상이 아니다.
+            continue
         with path.open(encoding="utf-8") as f:
             for line_no, raw in enumerate(f, start=1):
                 line = raw.strip()

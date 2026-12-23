@@ -1,11 +1,12 @@
 # ko-maltu-db (한국어 사람 말투 병렬 데이터셋)
 
 ![Validate Dataset](https://github.com/haideloong-cyber/ko-maltu-db/actions/workflows/validate.yml/badge.svg)
-![version](https://img.shields.io/badge/version-v0.6.0-blue)
+![version](https://img.shields.io/badge/version-v0.7.0-blue)
 ![license](https://img.shields.io/badge/data-CC--BY--4.0-green)
 
 LLM·챗봇·창작 도구가 **번역투 없는 진짜 한국어 일상 말투**를 참고하고 변환할 수 있도록 만든 오픈소스 데이터셋입니다.
 v0.6.0에서 **3트랙 10,000건**으로 확장했습니다: 같은 의도를 여러 말투로 나란히 담은 **트랙 A 리라이트**(5,000건 · 299개 상황), `base_text` 없이 상황·의도에서 곧바로 한국어 원어민 대사를 생성하는 **트랙 B 순수 생성형**(4,000건), 감정·긴장 변화에 따라 말투가 흔들리는 **트랙 C 멀티턴 대화**(1,000대화 · 3,188턴)입니다.
+v0.7.0에서는 3트랙 데이터 위에 **가상 캐릭터 시트 100종(80 train / 20 eval_unseen)**을 추가하고, 시트를 `system` 프롬프트에 주입하는 SFT 확장(`--with-sheet`), `avoid_examples` 승격 + 시트 기반 합성 위반 오답 DPO 변환기(`scripts/export_dpo.py`), 4대 지표 자동 채점기(`scripts/eval_sheet.py`)를 도입했습니다.
 
 기존 `SmileStyle`(2022)이 소규모 토이 데이터셋·비상업(CC-BY-NC) 라이선스였던 한계를 넘어, **상황·화자 관계·감정·실제 어미 규칙**까지 구조화하고 누구나 상업적으로도 쓸 수 있도록(데이터·문서 CC-BY-4.0, 코드 MIT) 설계했습니다.
 
@@ -20,8 +21,12 @@ v0.6.0에서 **3트랙 10,000건**으로 확장했습니다: 같은 의도를 �
 - **클린 라이선스**: 무단 크롤링 원문 대신 직접 작성·합성 후 검수를 거친 문장만 수록
 - **3트랙 구조 (v0.4.0~, v0.6.0 확장)**: 리라이트(`rewrite`) + 순수 생성형(`generative`) + 멀티턴(`multiturn`). 생성형은 `situation`+`intent`→`text`, 멀티턴은 `turns`(2~4턴)와 턴별 `emotion`·`tension`·`style` 메타데이터를 담습니다
 - **LoRA SFT 변환기**: 표준 라이브러리만으로 도는 `scripts/export_sft.py` — `--format openai`/`sharegpt`, `--tracks rewrite,generative,multiturn` 선택 변환(전체 10,000 샘플)
+- **캐릭터 시트 100종 (v0.7.0)**: `data/sheets/`에 `cs001`~`cs080`(train 80) · `cs081`~`cs100`(eval_unseen 20). 세계관·관계·호칭 규칙·금기어·허용/금지 종결어미·최대 문장 길이·대표 대사(`sample_line`)를 구조화 (`schema/character_sheet.schema.json`)
+- **시트 주입 SFT (`--with-sheet`)**: `scripts/export_sft.py`에 `--with-sheet`, `--sheet-format text|json`, `--sheet-split train|eval_unseen|all` 추가 — 레코드와 같은 말투의 시트를 `system`에 고정 주입
+- **DPO 선호도 페어 변환기**: `scripts/export_dpo.py` — 기존 10,000건의 모든 `avoid_examples`(18,744개)를 `rejected`로 승격 + 시트 기반 합성 위반 오답 400개(`wrong_addressing`·`taboo_word`·`modern_slang`·`ending_mismatch`) = **19,144 페어**
+- **캐릭터 시트 자동 채점기**: `scripts/eval_sheet.py` — 금기어 검출률(목표 0.0%)·종결어미 일치율·호칭 준수율·문장 길이 분포(평균·중앙값·p95·`max_sentence_chars` 초과율), `--self-test`/`--predictions`/`--json`
 
-## 데이터 현황 (v0.6.0)
+## 데이터 현황 (v0.7.0)
 
 ### 3트랙 요약
 
@@ -36,6 +41,19 @@ v0.6.0에서 **3트랙 10,000건**으로 확장했습니다: 같은 의도를 �
 - 트랙 B 말투는 36종을 고르게 배분했습니다: `customer_support`·`formal_deferential` 116, `witty_deadpan`·`historical_gentle` 115, `casual_shy` 114, 나머지 31종 110~112
 - 트랙 C 턴 수 구성: 2턴 148대화 · 3턴 516대화 · 4턴 336대화(총 3,188턴)
 - 리라이트 트랙(트랙 A)은 v0.5.0의 12개 파일에 v0.6.0 신규 샤드 5개(`everyday_ko_batch3`~`batch5`, `characters_and_dialects_v4`, `v5`)를 더해 17개 파일이 되었습니다.
+
+### 캐릭터 시트 100종 (v0.7.0 · 80 train / 20 eval_unseen)
+
+| 파일 | 스플릿 | 시트 | 내용 |
+| --- | --- | ---: | --- |
+| `data/sheets/virtual_sheets_train.jsonl` | `train` | **80종** (`cs001`~`cs080`) | 36종 말투 전부 커버(말투별 2~3종) · 8개 세계관 |
+| `data/sheets/virtual_sheets_eval_unseen.jsonl` | `eval_unseen` | **20종** (`cs081`~`cs100`) | 학습 시트와 겹치지 않는 20개 말투·이름·세계관·관계·금기어 조합 |
+| **합계** | | **100종** | `schema/character_sheet.schema.json` |
+
+- 시트 필드: `sheet_id`(`^cs[0-9]{3}$`), `split`(`train`/`eval_unseen`), `name`, `style`(36종), `worldview`(현대 일상·판타지·사극·SF·학원·오피스·시장·골목·레트로), `relationship`, `addressing_rules`(`self_term`/`target_term`/`forbidden_terms`), `personality_traits`, `speech_habits`, `taboo_words`(세계관 금기어 + 현대 슬랭), `allowed_endings`, `forbidden_endings`, `max_sentence_chars`, `sample_line`.
+- `scripts/validate.py`가 모든 시트의 스키마를 검증하고, 각 `sample_line`이 해당 시트의 `taboo_words`·`forbidden_terms`·`forbidden_endings` 0건 위반인지, `allowed_endings`로 끝나고 `max_sentence_chars`·호칭 규칙을 지키는지 자동 검사합니다.
+- 시트는 3트랙 데이터와 분리해 집계합니다: `OK: 10000 records across 31 file(s)` + `sheets 100 (train 80 / eval_unseen 20) across 2 file(s)`.
+- `data/SHA256SUMS`는 3트랙 31개 파일 + 시트 2개 파일 = **33개 파일**을 포함합니다.
 
 ### 트랙 A 파일별 현황
 
@@ -138,7 +156,10 @@ v0.5.0에서 고객 응대 성격의 신규 상황 43개와 기존 그룹 보충
 ```text
 ko-maltu-db/
 ├─ data/
-│  ├─ SHA256SUMS                 # 데이터 파일 31개 체크섬 (sha256sum -c data/SHA256SUMS)
+│  ├─ SHA256SUMS                 # 데이터 파일 33개(3트랙 31 + 시트 2) 체크섬 (sha256sum -c data/SHA256SUMS)
+│  ├─ sheets/
+│  │  ├─ virtual_sheets_train.jsonl       # v0.7.0 캐릭터 시트 80종 (cs001~cs080, train)
+│  │  └─ virtual_sheets_eval_unseen.jsonl # v0.7.0 캐릭터 시트 20종 (cs081~cs100, eval_unseen)
 │  ├─ seed/
 │  │  ├─ sample_parallel.jsonl   # 기본 예시 데이터 (5개 상황 × 8개 말투 = 40건)
 │  │  ├─ everyday_ko_v1.jsonl    # 일상 확장 시드 데이터 (30개 상황 × 8~11개 말투 = 288건)
@@ -167,19 +188,24 @@ ko-maltu-db/
 ├─ schema/
 │  ├─ maltu.schema.json          # 트랙 A 리라이트 레코드 스키마 (v0.2.0 구조 유지)
 │  ├─ generative.schema.json     # 트랙 B 순수 생성형 레코드 스키마 (v0.4.0~)
-│  └─ multiturn.schema.json      # 트랙 C 멀티턴 대화 스키마 (v0.4.0~)
+│  ├─ multiturn.schema.json      # 트랙 C 멀티턴 대화 스키마 (v0.4.0~)
+│  └─ character_sheet.schema.json # v0.7.0 캐릭터 시트 스키마
 ├─ scripts/
 │  ├─ validate.py                # 3트랙 자동 라우팅 엄격 검증(스키마·패턴·enum·중복·번역투 금지어·턴 연속성)
 │  ├─ eval_style.py              # 경량 평가 하네스 (리라이트 트랙 5,000건 대상 · self-test/predictions)
 │  ├─ stats.py                   # 3트랙 마크다운 통계 리포트(--summary로 GITHUB_STEP_SUMMARY 지원)
-│  ├─ export_sft.py              # LoRA SFT 변환기 (openai/sharegpt · 트랙 선택 · 전체 10,000 샘플)
+│  ├─ export_sft.py              # LoRA SFT 변환기 (openai/sharegpt · 트랙 선택 · --with-sheet 시트 주입)
+│  ├─ export_dpo.py              # v0.7.0 DPO 선호도 페어 변환기 (avoid_examples + 합성 위반 오답)
+│  ├─ eval_sheet.py              # v0.7.0 캐릭터 시트 자동 채점기 (4대 지표 · --self-test/--predictions/--json)
+│  ├─ sheet_lib.py               # v0.7.0 캐릭터 시트 공용 라이브러리 (로드·렌더·배정·위반 분석)
 │  ├─ build_fewshot.py           # avoid_examples negative anchor 포함 Few-shot 프롬프트 빌더
 │  ├─ export_hf.py               # 리라이트 병합 dist/ko_maltu_db.jsonl + 생성형·멀티턴 병합본 + SHA256SUMS
 │  └─ migrate_v0_2_0.py          # v0.1.0 → v0.2.0 데이터 마이그레이션(domain·category·6건 수정)
 ├─ tests/
 │  ├─ test_validate.py           # 검증기·3트랙 라우팅 단위 테스트
 │  ├─ test_eval_style.py         # 평가 하네스 단위 테스트 (24건)
-│  └─ test_v04_tracks.py         # v0.4.0 생성형·멀티턴 스키마 + export_sft·stats 단위 테스트
+│  ├─ test_v04_tracks.py         # v0.4.0 생성형·멀티턴 스키마 + export_sft·stats 단위 테스트
+│  └─ test_v07_sheets_dpo.py     # v0.7.0 시트 80/20·--with-sheet SFT·export_dpo·eval_sheet 단위 테스트
 ├─ dataset_card/
 │  └─ README.md                  # Hugging Face Datasets YAML 메타데이터 카드
 ├─ .github/
@@ -305,6 +331,15 @@ ko-maltu-db/
 - **통계·HF 패키징 갱신** — `scripts/stats.py`가 3트랙 요약·`tension` 분포·`style_shift` 비율을 출력하고, `scripts/export_hf.py`는 기존 리라이트 병합 `dist/ko_maltu_db.jsonl`을 유지하면서 `dist/native_ko_v1.jsonl`·`dist/conversations_v1.jsonl`을 함께 복사합니다.
 - `data/SHA256SUMS`가 9개 데이터 파일을 모두 포함합니다.
 
+### v0.7.0 변경 사항 — 캐릭터 시트 100종 · DPO 변환기 · 자동 채점기
+
+- **캐릭터 시트 스키마·가상 시트 100종(80/20)** — `schema/character_sheet.schema.json`(JSON Schema draft 2020-12)과 `data/sheets/virtual_sheets_train.jsonl` **80종**(`cs001`~`cs080`, 36종 말투 전부 커버) · `data/sheets/virtual_sheets_eval_unseen.jsonl` **20종**(`cs081`~`cs100`, 서로 다른 20개 말투·학습 시트와 겹치지 않는 이름·세계관·관계·금기어 조합). 8개 세계관(현대 일상·판타지·사극·SF·학원·오피스·시장·골목·레트로)에 걸쳐 `addressing_rules`·`taboo_words`(세계관 금기어 + 현대 슬랭)·`allowed_endings`/`forbidden_endings`·`max_sentence_chars`·`sample_line`을 구조화했습니다.
+- **검증기 확장 (`scripts/validate.py`)** — `minimum`/`maximum` keyword 지원 추가, `data/sheets/`를 `"sheet"`로 라우팅해 시트 스키마 + `sample_line` 위반 0건(`taboo_words`·`forbidden_terms`·`forbidden_endings`, `allowed_endings`·길이·호칭) + `sheet_id`/`name`/`sample_line`/조합 중복 + `train` 정확히 80(`cs001`~`cs080`) / `eval_unseen` 정확히 20(`cs081`~`cs100`)을 검사합니다. 3트랙 `10000 records across 31 file(s)` 카운트는 그대로 두고 `sheets 100 (train 80 / eval_unseen 20)`을 별도로 표시합니다.
+- **시트 주입 SFT (`scripts/export_sft.py --with-sheet`)** — 기존 `--format openai|sharegpt --tracks ...` 하위 호환 100% 유지. `--with-sheet`로 `system` 자리에 구조화 시트(`--sheet-format text|json`)를 고정 주입하고 `--sheet-split train|eval_unseen|all`로 스플릿을 분리합니다. 레코드 id 해시로 같은 말투의 시트에 결정적으로 배정하므로 `train`(8,259 샘플) + `eval_unseen`(1,741 샘플) = 10,000 샘플로 겹치지 않게 나뉩니다.
+- **DPO 선호도 페어 변환기 (`scripts/export_dpo.py`)** — 표준 라이브러리만 사용. 10,000건의 모든 `avoid_examples`(18,744개)를 `rejected`로 승격(`avoid_example`)하고, 시트 `sample_line`을 망가뜨린 합성 위반 오답 400개(`wrong_addressing` 100 · `taboo_word` 100 · `modern_slang` 100 · `ending_mismatch` 100)를 더해 총 **19,144 페어**(`dist/dpo_train.jsonl` 15,820 + `dist/dpo_eval_unseen.jsonl` 3,324)를 `{"prompt","chosen","rejected","rejection_type","sheet_id","split"}` 형식으로 출력합니다.
+- **자동 채점기 (`scripts/eval_sheet.py`)** — 금기어 검출률(목표 0.0%)·종결어미 일치율·호칭 준수율·문장 길이 분포(평균·중앙값·p95·`max_sentence_chars` 초과율)를 표/JSON(`--json`)으로 채점합니다. `--self-test`: chosen(100종 `sample_line`)은 금기어 0.0% · 종결어미 100.0% · 호칭 100.0% · 길이 초과 0.0%, rejected는 `wrong_addressing` 호칭 준수 0.0% · `taboo_word` 금기어 검출 100.0% · `modern_slang` 슬랭 검출 100.0% · `ending_mismatch` 종결어미 일치 0.0%로 전부 검출하며, `avoid_example` 표본 300건은 99.7%가 위반으로 잡힙니다.
+- **테스트·체크섬·문서** — `tests/test_v07_sheets_dpo.py` 27건 추가(전체 135건 PASS), `data/SHA256SUMS` 33개 파일(3트랙 31 + 시트 2), `scripts/stats.py`·`scripts/eval_style.py`·`scripts/build_fewshot.py`는 `data/sheets/`를 3트랙 대상에서 제외하도록 보정했습니다.
+
 ### v0.6.0 변경 사항 — 10,000건 확장
 
 - **트랙 A 리라이트 2,800 → 5,000건 (+2,200건, 299개 상황)** — 기존 파일은 그대로 두고 신규 샤드 5개(`data/seed/everyday_ko_batch3.jsonl` 288건, `everyday_ko_batch4.jsonl` 224건, `everyday_ko_batch5.jsonl` 248건, `data/personas/characters_and_dialects_v4.jsonl` 720건, `characters_and_dialects_v5.jsonl` 720건)를 추가했습니다. 신규 시드 상황 42개(`s0124`~`s0165`), 새 페르소나 80개(`p0055`~`p0134`), 기존 그룹 보충 27건으로 36종 말투를 고르게 채웠습니다.
@@ -325,7 +360,7 @@ ko-maltu-db/
 
 ```bash
 python3 scripts/validate.py              # 3트랙 자동 라우팅 검증 · 0 errors면 통계 출력
-python3 -m unittest discover -s tests -v # 단위 테스트 108건
+python3 -m unittest discover -s tests -v # 단위 테스트 135건 (v0.7.0 신규 27건 포함)
 ```
 
 `validate.py`는 3개 스키마의 `type`, `required`, `enum`, `minLength`, `maxLength`, `pattern`, `items`, `minItems`, `maxItems`, `uniqueItems`, `additionalProperties`를 모두 실제로 검증합니다. 트랙 A는 추가로 중복 `id`·`(group_id, style)`·`text`, `base_text == text`, 그룹 내 `domain`/`category`/`situation`/`base_text` 일관성을 검사합니다(`relationship` 가변성은 의도된 설계로 제외). 트랙 B·C는 중복 `id`·중복 `text`, 번역투 금지어, `verified: true`, 트랙 C의 턴 번호 연속성·화자 A/B 교대까지 검사하며, 트랙을 넘어 `id`·발화 `text`가 겹치지 않는지도 확인합니다. `validate.py`는 폴더 구조를 보고 자동으로 라우팅합니다(`data/generative/`→생성형, `data/multiturn/`→멀티턴, 그 외→리라이트).
@@ -373,6 +408,61 @@ python3 scripts/export_sft.py --format openai --out dist/sft_openai.jsonl --show
 - `--format openai`는 `{"messages": [{"role": "system|user|assistant", "content": "..."}]}`, `--format sharegpt`는 `{"conversations": [{"from": "system|human|gpt", "value": "..."}]}` 형식입니다.
 - 트랙 A는 상황·관계·감정·말투 + `base_text` → `text`, 트랙 B는 상황·의도·관계·감정·긴장도·말투 → `text`, 트랙 C는 상황·참여자·턴별 톤 흐름을 system에 넣고 `speaker A`→`user`, `speaker B`→`assistant`로 2~4턴을 그대로 매핑합니다.
 - `dist/`는 `.gitignore` 대상입니다.
+
+### 캐릭터 시트 주입 SFT (`scripts/export_sft.py --with-sheet`, v0.7.0)
+
+```bash
+python3 scripts/export_sft.py --format openai --with-sheet --sheet-split train \
+  --out dist/sft_sheet_train_openai.jsonl          # 8,259 샘플 (시트 cs001~cs080)
+python3 scripts/export_sft.py --format openai --with-sheet --sheet-split eval_unseen \
+  --out dist/sft_sheet_eval_unseen_openai.jsonl    # 1,741 샘플 (시트 cs081~cs100)
+python3 scripts/export_sft.py --format openai --with-sheet --sheet-format json --show 1
+```
+
+- `--with-sheet`는 각 레코드의 `style`(멀티턴은 첫 응답자 B의 `style`)과 같은 `style` 시트 중 하나를 레코드 `id` SHA-1 해시로 결정적으로 배정해 `system`에 고정 주입합니다. `train`(80종)과 `eval_unseen`(20종) 출력은 겹치지 않으며 합치면 정확히 10,000 샘플입니다.
+- `--sheet-format text`(기본)는 `[캐릭터 시트 csXXX]`로 시작하는 구조화 텍스트, `json`은 시트 JSON을 그대로 `system`에 넣습니다. 멀티턴은 시트 뒤에 원래 컨텍스트(`[상황]`·`[참여자]`·`[턴별 톤]`)를 이어 붙여 문맥을 유지합니다.
+- `--sheet-split`은 `--with-sheet`와 함께 쓸 때만 적용되며, 기존 호출(`--format openai --tracks ...`)은 그대로 동작합니다.
+
+### DPO 선호도 페어 변환기 (`scripts/export_dpo.py`, v0.7.0)
+
+```bash
+python3 scripts/export_dpo.py                               # dist/dpo_train.jsonl + dist/dpo_eval_unseen.jsonl (19,144 페어)
+python3 scripts/export_dpo.py --sheet-split eval_unseen --out dist/dpo_eval_unseen.jsonl
+python3 scripts/export_dpo.py --sheet-format json --out dist/dpo_all.jsonl --show 2
+```
+
+출력 레코드(한 줄에 하나): `{"prompt","chosen","rejected","rejection_type","sheet_id","split"}`
+
+| `rejection_type` | 건수 | 생성 방식 |
+| --- | ---: | --- |
+| `avoid_example` | 18,744 | 기존 3트랙 10,000건의 모든 `avoid_examples` 항목을 `rejected`로 승격, `chosen`은 정답 발화(멀티턴은 첫 응답자 B 턴) |
+| `wrong_addressing` | 100 | 시트 `sample_line`의 유효 호칭(`self_term`/`target_term`)을 `forbidden_terms`로 교체 |
+| `taboo_word` | 100 | 시트 `taboo_words` 중 세계관 금기어(슬랭 제외)를 문장에 삽입 |
+| `modern_slang` | 100 | 시트 `taboo_words` 중 현대 슬랭을 문장에 삽입 |
+| `ending_mismatch` | 100 | `allowed_endings` 종결어미를 `forbidden_endings`로 교체 |
+
+- `prompt`는 배정된 캐릭터 시트(`--sheet-format text|json`) + 레코드의 SFT 사용자 프롬프트(시트 기반 합성 페어는 시트 + 대사 요청)입니다.
+- `--sheet-split train|eval_unseen|all`(기본 `all`)로 거르며, `--out`을 생략하면 스플릿별로 `dist/dpo_train.jsonl`(15,820) / `dist/dpo_eval_unseen.jsonl`(3,324) 두 파일에 나누어 씁니다.
+
+### 캐릭터 시트 자동 채점기 (`scripts/eval_sheet.py`, v0.7.0)
+
+```bash
+python3 scripts/eval_sheet.py --self-test                         # chosen vs rejected 비교 표
+python3 scripts/eval_sheet.py --self-test --json report.json
+python3 scripts/eval_sheet.py --predictions preds.jsonl           # 예측 JSONL 채점
+python3 scripts/eval_sheet.py --predictions preds.jsonl --sheet-split eval_unseen --json report.json
+```
+
+예측 JSONL은 한 줄에 `{"sheet_id": "cs001", "text": "..."}` (`{"id","pred"}` 별칭 허용) 형식입니다.
+
+| 지표 | 계산 방식 | 목표(chosen) |
+| --- | --- | --- |
+| **금기어 검출률** | `taboo_words` 또는 `addressing_rules.forbidden_terms`가 텍스트에 포함된 비율 (현대 슬랭 검출률 별도 집계) | **0.0%** |
+| **종결어미 일치율** | 마지막 문장이 `allowed_endings`로 끝나고 `forbidden_endings`로 끝나지 않는 비율 | 100.0% |
+| **호칭 준수율** | `forbidden_terms` 미사용 + 유효 호칭(`self_term`/`target_term`) 1개 이상 사용 비율 | 100.0% |
+| **문장 길이 분포** | 평균·중앙값·p95·`max_sentence_chars` 초과율 | 초과율 0.0% |
+
+`--self-test`는 100종 `sample_line`(chosen)과 DPO 합성 오답(rejected)을 같은 채점기로 비교합니다: chosen은 금기어 0.0%·종결어미 100.0%·호칭 100.0%·길이 초과 0.0%, `wrong_addressing`은 호칭 준수 0.0%, `taboo_word`는 금기어 검출 100.0%, `modern_slang`은 슬랭 검출 100.0%, `ending_mismatch`는 종결어미 일치 0.0%(전부 검출)입니다. 실제 `avoid_examples` 표본 300건은 99.7%가 위반으로 잡힙니다.
 
 ### Few-shot 프롬프트 빌더
 
@@ -438,6 +528,7 @@ python3 scripts/migrate_v0_2_0.py           # 적용(여러 번 실행해도 동
 - [x] `seed/` 부족 말투 보강 (`customer_support`, `empathy_care`, `historical_gentle`, `senior_blunt`, `energetic_extrovert`)
 - [x] **v0.5.0 5,000건 배치 확장** — 리라이트 2,800건(177개 상황)·생성형 1,800건·멀티턴 400대화/1,276턴 (**총 18개 파일 · 5,000건**)
 - [x] **v0.6.0 10,000건 확장** — 리라이트 5,000건(299개 상황)·생성형 4,000건·멀티턴 1,000대화/3,188턴 (**총 31개 파일 · 10,000건**)
+- [x] **v0.7.0 캐릭터 시트·DPO·자동 채점기** — 가상 캐릭터 시트 100종(80 train / 20 eval_unseen), `--with-sheet` SFT(8,259 + 1,741), `export_dpo.py` 19,144 페어, `eval_sheet.py` 4대 지표 채점기 (**테스트 135건 · SHA256SUMS 33개 파일**)
 - [ ] 일상 상황 확장 (현재 리라이트 299개 상황 · 5,000건, 전체 10,000건)
 - [ ] 관계별(친한 친구 / 연인 / 직장 상사 / 고객 / 가족) 화용 변화 세트 추가
 - [x] 지역 방언(경상·전라·충청·강원·제주) 선택 확장

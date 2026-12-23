@@ -27,7 +27,7 @@
    ```
 5. 데이터를 수정했다면 체크섬을 다시 만들고 확인합니다.
    ```bash
-   sha256sum data/seed/*.jsonl data/personas/*.jsonl data/generative/*.jsonl data/multiturn/*.jsonl > data/SHA256SUMS
+   sha256sum data/seed/*.jsonl data/personas/*.jsonl data/generative/*.jsonl data/multiturn/*.jsonl data/sheets/*.jsonl > data/SHA256SUMS
    sha256sum -c data/SHA256SUMS
    ```
 6. 검증이 통과하면 Pull Request를 열어 주세요.
@@ -48,6 +48,14 @@
 - `participants`는 역할명 2개, `style_shift`는 대화 중 어미·톤이 바뀌는지 여부(boolean)입니다.
 - `low → mid → high → low`(화해), `mid → explosive → low` 같은 긴장 전이와, 턴별 `style` 변화를 자연스럽게 담아 주세요.
 - `avoid_examples`는 필수(1개 이상, 중복 금지)이며, 모든 턴 `text`에서 번역투 금지어를 피합니다.
+
+## 캐릭터 시트 (`data/sheets/`, v0.7.0)
+
+- `data/sheets/virtual_sheets_train.jsonl`(학습용, `cs001`~`cs080` 정확히 80종)과 `data/sheets/virtual_sheets_eval_unseen.jsonl`(미학습 평가용, `cs081`~`cs100` 정확히 20종)로 나뉩니다.
+- 각 시트는 `schema/character_sheet.schema.json`을 따르며 필수 필드는 `sheet_id`(`^cs[0-9]{3}$`), `split`(`train`/`eval_unseen`), `name`, `style`(36종), `worldview`(현대 일상·판타지·사극·SF·학원·오피스·시장·골목·레트로), `relationship`, `addressing_rules`(`self_term`/`target_term`/`forbidden_terms`), `personality_traits`, `speech_habits`, `taboo_words`(세계관 금기어 + 현대 슬랭), `allowed_endings`, `forbidden_endings`, `max_sentence_chars`, `sample_line`입니다.
+- `sample_line`은 해당 시트의 `taboo_words`·`forbidden_terms`·`forbidden_endings`를 0건 위반해야 하고, `allowed_endings`로 끝나며 `max_sentence_chars` 이하이고 유효 호칭(`self_term`/`target_term`)을 1개 이상 사용해야 합니다. `scripts/validate.py`가 자동 검사합니다.
+- `eval_unseen` 시트는 학습 시트와 겹치지 않는 이름·세계관·관계·금기어 조합으로 작성하고, `name`·`sample_line`·조합은 100종 전체에서 고유해야 합니다.
+- 시트는 3트랙 데이터와 분리해 집계됩니다(`sheets 100 (train 80 / eval_unseen 20)`).
 
 ## 절대 넣으면 안 되는 것
 
@@ -72,12 +80,15 @@
 
 ## 스키마·검증 안내
 
-- 스키마: `schema/maltu.schema.json`(트랙 A), `schema/generative.schema.json`(트랙 B), `schema/multiturn.schema.json`(트랙 C) — 공통 JSON Schema draft 2020-12
+- 스키마: `schema/maltu.schema.json`(트랙 A), `schema/generative.schema.json`(트랙 B), `schema/multiturn.schema.json`(트랙 C), `schema/character_sheet.schema.json`(v0.7.0 캐릭터 시트) — 공통 JSON Schema draft 2020-12
 - 검증기: `scripts/validate.py` — `data/` 하위 폴더를 보고 3트랙으로 자동 라우팅해 `type`, `required`, `enum`, `minLength`, `maxLength`, `pattern`, `items`, `minItems`, `maxItems`, `uniqueItems`, `additionalProperties`를 모두 검사합니다. 트랙 A는 `id == {group_id}_{style}`, `base_text != text`, 중복 `id`·`(group_id, style)`·`text`, 그룹 내 `domain`/`category` 일관성(및 예외 그룹 제외 `situation`/`base_text` 일관성)을 확인합니다. 트랙 B·C는 중복 `id`·중복 `text`(트랙 C는 턴별), 번역투 금지어, `verified: true`, 턴 번호 연속성·화자 A/B 교대를 검사하고, 트랙을 넘어 `id`·발화 `text`가 겹치지 않는지도 확인합니다. `relationship`(화자 관계)은 페르소나·아키타입·말투에 따라 그룹 안에서 달라지는 것이 허용됩니다.
-- 단위 테스트: `tests/test_validate.py`, `tests/test_eval_style.py`, `tests/test_v04_tracks.py` (표준 `unittest`, `pytest`에서도 실행 가능)
+- 단위 테스트: `tests/test_validate.py`, `tests/test_eval_style.py`, `tests/test_v04_tracks.py`, `tests/test_v07_sheets_dpo.py` (표준 `unittest`, `pytest`에서도 실행 가능)
 - 통계: `python3 scripts/stats.py` (3트랙 요약·tension 분포·style_shift 비율)
 - 경량 평가 하네스: `python3 scripts/eval_style.py --self-test` / `--predictions preds.jsonl` (리라이트 트랙 5,000건 대상 · `avoid_examples` 회피율·스타일 어미 적합도·`base_text` 복사 회피율)
 - LoRA SFT 변환: `python3 scripts/export_sft.py --format openai|sharegpt --tracks rewrite,generative,multiturn --out dist/sft_openai.jsonl`
+- 시트 주입 SFT (v0.7.0): `python3 scripts/export_sft.py --format openai --with-sheet --sheet-split train|eval_unseen|all --sheet-format text|json --out dist/sft_sheet_train_openai.jsonl`
+- DPO 변환 (v0.7.0): `python3 scripts/export_dpo.py --sheet-split train|eval_unseen|all` → `dist/dpo_train.jsonl`(15,820) · `dist/dpo_eval_unseen.jsonl`(3,324)
+- 시트 자동 채점 (v0.7.0): `python3 scripts/eval_sheet.py --self-test` / `--predictions preds.jsonl --json report.json`
 
 ## 라이선스 범위
 

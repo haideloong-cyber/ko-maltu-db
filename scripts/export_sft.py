@@ -13,11 +13,21 @@
 - `multiturn`  : 트랙 C 멀티턴 대화(`data/multiturn/`)
                  상황·참여자·턴별 톤 흐름 → A(user)·B(assistant)가 주고받는 2~4턴 대화
 
+v0.7.0 캐릭터 시트 주입 (`--with-sheet`)
+- `--with-sheet`      : system 프롬프트 자리에 각 레코드에 배정된 캐릭터 시트를 고정 주입.
+                        레코드의 style(멀티턴은 첫 응답자 B의 style)과 같은 style의 시트 중
+                        하나를 레코드 id 해시로 결정적으로 배정한다.
+- `--sheet-format`    : `text`(구조화 텍스트, 기본) | `json`(시트 JSON 그대로)
+- `--sheet-split`     : `train`(cs001~cs080) | `eval_unseen`(cs081~cs100) | `all`(기본)
+- 멀티턴은 시트 뒤에 원래 컨텍스트(상황·참여자·턴별 톤)를 이어 붙여 문맥을 유지한다.
+
 사용:
     python3 scripts/export_sft.py --format openai --out dist/sft_openai.jsonl
     python3 scripts/export_sft.py --format sharegpt --out dist/sft_sharegpt.jsonl
     python3 scripts/export_sft.py --format openai --tracks generative,multiturn --out dist/sft_gen_mt.jsonl
     python3 scripts/export_sft.py --format openai --show 2        # 샘플 2건 출력
+    python3 scripts/export_sft.py --format openai --with-sheet --sheet-split train --out dist/sft_sheet_train_openai.jsonl
+    python3 scripts/export_sft.py --format openai --with-sheet --sheet-split eval_unseen --sheet-format json --out dist/sft_sheet_eval_unseen_openai.jsonl
 """
 
 from __future__ import annotations
@@ -28,10 +38,14 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import sheet_lib as sheetlib
+
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 
 ALL_TRACKS: tuple[str, ...] = ("rewrite", "generative", "multiturn")
+SHEET_SPLIT_CHOICES: tuple[str, ...] = ("train", "eval_unseen", "all")
+SHEET_FORMAT_CHOICES: tuple[str, ...] = ("text", "json")
 
 SYSTEM_REWRITE = (
     "당신은 한국어 말투 변환기입니다. 주어진 상황·관계·채널·감정에 맞게, "
@@ -148,6 +162,43 @@ def record_messages(track: str, rec: dict[str, Any]) -> list[dict[str, str]]:
     raise ValueError(f"unknown track: {track}")
 
 
+def sheet_messages(
+    track: str,
+    rec: dict[str, Any],
+    sheet: dict[str, Any],
+    sheet_format: str = "text",
+) -> list[dict[str, str]]:
+    """레코드 메시지의 system 자리에 캐릭터 시트를 주입한 메시지 목록을 만든다.
+
+    - rewrite / generative: system = 시트 렌더링 결과(텍스트 또는 JSON) 그대로.
+    - multiturn: 시트 뒤에 원래 system 컨텍스트(상황·참여자·턴별 톤)를 이어 붙여 문맥을 유지.
+    """
+    messages = record_messages(track, rec)
+    block = sheetlib.render_sheet(sheet, sheet_format)
+    if track == "multiturn":
+        content = block + "\n\n" + messages[0]["content"]
+    else:
+        content = block
+    return [{"role": "system", "content": content}] + [
+        {"role": m["role"], "content": m["content"]} for m in messages[1:]
+    ]
+
+
+def sft_sample_with_sheet(
+    track: str,
+    rec: dict[str, Any],
+    fmt: str,
+    sheet: dict[str, Any],
+    sheet_format: str = "text",
+) -> dict[str, Any]:
+    messages = sheet_messages(track, rec, sheet, sheet_format)
+    if fmt == "openai":
+        return to_openai(messages)
+    if fmt == "sharegpt":
+        return to_sharegpt(messages)
+    raise ValueError(f"unknown format: {fmt}")
+
+
 def to_openai(messages: list[dict[str, str]]) -> dict[str, Any]:
     return {"messages": [{"role": m["role"], "content": m["content"]} for m in messages]}
 
@@ -200,15 +251,47 @@ def sft_sample(track: str, rec: dict[str, Any], fmt: str) -> dict[str, Any]:
 
 
 def convert_tracks(
-    tracks: list[str], fmt: str, data_dir: Path = DATA_DIR
+    tracks: list[str],
+    fmt: str,
+    data_dir: Path = DATA_DIR,
+    with_sheet: bool = False,
+    sheet_format: str = "text",
+    sheet_split: str = "all",
 ) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    """트랙 레코드를 SFT 샘플로 변환한다.
+
+    with_sheet=True이면 각 레코드에 배정된 캐릭터 시트를 system에 주입하고,
+    sheet_split("train" | "eval_unseen" | "all")으로 시트 스플릿을 거른다.
+    배정은 항상 전체 시트(100종) 기준으로 결정하므로 train/eval 출력이 겹치지 않는다.
+    """
     samples: list[dict[str, Any]] = []
     counts: dict[str, int] = {}
+
+    if not with_sheet:
+        for track in tracks:
+            recs = load_track_records(track, data_dir)
+            counts[track] = len(recs)
+            for rec in recs:
+                samples.append(sft_sample(track, rec, fmt))
+        return samples, counts
+
+    all_sheets = sheetlib.load_sheets(data_dir, split="all")
+    if not all_sheets:
+        raise SystemExit(f"No character sheets found under {Path(data_dir) / sheetlib.SHEETS_DIRNAME}")
+    if sheet_split not in SHEET_SPLIT_CHOICES:
+        raise ValueError(f"unknown sheet split: {sheet_split}")
+
     for track in tracks:
         recs = load_track_records(track, data_dir)
-        counts[track] = len(recs)
+        counts[track] = 0
         for rec in recs:
-            samples.append(sft_sample(track, rec, fmt))
+            sheet = sheetlib.assign_sheet_for_record(rec, track, all_sheets)
+            if sheet is None:
+                continue
+            if sheet_split != "all" and sheet.get("split") != sheet_split:
+                continue
+            samples.append(sft_sample_with_sheet(track, rec, fmt, sheet, sheet_format))
+            counts[track] += 1
     return samples, counts
 
 
@@ -248,17 +331,44 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, default=None, help="출력 JSONL 경로 (기본: dist/sft_<format>.jsonl)")
     ap.add_argument("--data-dir", type=Path, default=DATA_DIR)
     ap.add_argument("--show", type=int, default=0, metavar="N", help="변환된 샘플 처음 N건을 표준출력으로 미리보기")
+    ap.add_argument(
+        "--with-sheet",
+        action="store_true",
+        help="v0.7.0: system 프롬프트 자리에 캐릭터 시트(data/sheets/)를 고정 주입",
+    )
+    ap.add_argument(
+        "--sheet-format",
+        choices=list(SHEET_FORMAT_CHOICES),
+        default="text",
+        help="--with-sheet 시 시트 렌더링 형식 (기본: text)",
+    )
+    ap.add_argument(
+        "--sheet-split",
+        choices=list(SHEET_SPLIT_CHOICES),
+        default="all",
+        help="--with-sheet 시 사용할 시트 스플릿 (기본: all)",
+    )
     args = ap.parse_args(argv)
 
     out = args.out or (ROOT / "dist" / f"sft_{args.format}.jsonl")
-    samples, counts = convert_tracks(args.tracks, args.format, args.data_dir)
+    samples, counts = convert_tracks(
+        args.tracks,
+        args.format,
+        args.data_dir,
+        with_sheet=args.with_sheet,
+        sheet_format=args.sheet_format,
+        sheet_split=args.sheet_split,
+    )
     if not samples:
         print(f"No records found under {args.data_dir} for tracks {args.tracks}", file=sys.stderr)
         return 1
     write_jsonl(samples, out)
 
     summary = ", ".join(f"{t}={counts[t]}" for t in args.tracks)
-    print(f"Wrote {len(samples):,} SFT samples ({args.format}; {summary}) -> {out}")
+    extras = ""
+    if args.with_sheet:
+        extras = f"; with_sheet={args.sheet_format}, sheet_split={args.sheet_split}"
+    print(f"Wrote {len(samples):,} SFT samples ({args.format}; {summary}{extras}) -> {out}")
     if args.show > 0:
         for i, sample in enumerate(samples[: args.show], start=1):
             print(f"\n=== sample {i} ===")

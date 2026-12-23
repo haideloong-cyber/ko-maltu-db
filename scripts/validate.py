@@ -53,12 +53,21 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, Iterable
 
+import sheet_lib as sheetlib
+
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA_DIR = ROOT / "schema"
 SCHEMA_PATH = SCHEMA_DIR / "maltu.schema.json"
 GENERATIVE_SCHEMA_PATH = SCHEMA_DIR / "generative.schema.json"
 MULTITURN_SCHEMA_PATH = SCHEMA_DIR / "multiturn.schema.json"
+CHARACTER_SHEET_SCHEMA_PATH = SCHEMA_DIR / "character_sheet.schema.json"
 DATA_DIR = ROOT / "data"
+SHEETS_SUBDIR = sheetlib.SHEETS_DIRNAME
+EXPECTED_SHEET_COUNTS = {"train": 80, "eval_unseen": 20}
+EXPECTED_SHEET_IDS = {
+    "train": {f"cs{i:03d}" for i in range(1, 81)},
+    "eval_unseen": {f"cs{i:03d}" for i in range(81, 101)},
+}
 
 TRACKS: tuple[str, ...] = ("rewrite", "generative", "multiturn")
 TRACK_SCHEMA_PATHS: dict[str, Path] = {
@@ -67,11 +76,13 @@ TRACK_SCHEMA_PATHS: dict[str, Path] = {
     "multiturn": MULTITURN_SCHEMA_PATH,
 }
 # data/ 하위 최상위 폴더 → 트랙. 여기 없는 폴더는 리라이트(트랙 A)로 간주한다.
+# `sheets/`는 3트랙 데이터가 아닌 v0.7.0 캐릭터 시트이므로 "sheet"로 라우팅한다.
 SPLIT_TO_TRACK: dict[str, str] = {
     "seed": "rewrite",
     "personas": "rewrite",
     "generative": "generative",
     "multiturn": "multiturn",
+    "sheets": "sheet",
 }
 
 # 고객→응대자(customer_support) 쌍이 한 group_id 안에 함께 들어 있는 예외 그룹.
@@ -120,6 +131,8 @@ SUPPORTED_KEYWORDS: frozenset[str] = frozenset(
         "minItems",
         "maxItems",
         "uniqueItems",
+        "minimum",
+        "maximum",
     }
 )
 
@@ -193,6 +206,12 @@ def validate_value(value: Any, spec: dict, label: str, errors: list[str]) -> Non
     if "enum" in spec and not any(_json_equal(value, e) for e in spec["enum"]):
         shown = value if isinstance(value, (str, int, float, bool)) else repr(value)
         errors.append(f"{label}: invalid value {shown!r}; allowed: {spec['enum']}")
+
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        if "minimum" in spec and value < spec["minimum"]:
+            errors.append(f"{label}: value {value} < minimum {spec['minimum']}")
+        if "maximum" in spec and value > spec["maximum"]:
+            errors.append(f"{label}: value {value} > maximum {spec['maximum']}")
 
     if isinstance(value, str):
         if "minLength" in spec and len(value) < spec["minLength"]:
@@ -508,6 +527,106 @@ def validate_cross_track(all_pairs: Iterable[tuple[str, str, Any]]) -> list[str]
     return errors
 
 
+def validate_sheet_record(rec: Any, schema: dict, where: str = "") -> list[str]:
+    """v0.7.0 캐릭터 시트 1종을 스키마와 시트 규칙(sample_line 포함)으로 검증한다."""
+    prefix = f"{where}: " if where else ""
+    errors: list[str] = []
+    if not isinstance(rec, dict):
+        return [f"{prefix}record must be a JSON object"]
+
+    _validate_object_fields(rec, schema, prefix, errors)
+
+    rules = rec.get("addressing_rules")
+    if isinstance(rules, dict):
+        if rules.get("self_term") == rules.get("target_term"):
+            errors.append(f"{prefix}'addressing_rules.self_term' must differ from 'target_term'")
+
+    for err in sheetlib.check_sheet_sample(rec):
+        errors.append(f"{prefix}{err}")
+    return errors
+
+
+def validate_sheet_records(
+    pairs: Iterable[tuple[str, Any]], expected_split: str | None = None
+) -> list[str]:
+    """캐릭터 시트 여러 종의 중복(sheet_id·name·sample_line·조합)과 split을 검증한다."""
+    errors: list[str] = []
+    seen_ids: dict[str, str] = {}
+    seen_names: dict[str, str] = {}
+    seen_samples: dict[str, str] = {}
+    seen_combos: dict[tuple, str] = {}
+
+    for where, rec in pairs:
+        if not isinstance(rec, dict):
+            continue
+        sid = rec.get("sheet_id")
+        if isinstance(sid, str):
+            if sid in seen_ids:
+                errors.append(f"{where}: duplicate sheet_id '{sid}' (first seen at {seen_ids[sid]})")
+            else:
+                seen_ids[sid] = where
+        if expected_split is not None and rec.get("split") != expected_split:
+            errors.append(
+                f"{where}: 'split' must be '{expected_split}' for this sheet file, got {rec.get('split')!r}"
+            )
+        name = rec.get("name")
+        if isinstance(name, str):
+            if name in seen_names:
+                errors.append(f"{where}: duplicate name '{name}' (first seen at {seen_names[name]})")
+            else:
+                seen_names[name] = where
+        sample = rec.get("sample_line")
+        if isinstance(sample, str):
+            if sample in seen_samples:
+                errors.append(
+                    f"{where}: duplicate sample_line {sample!r} (first seen at {seen_samples[sample]})"
+                )
+            else:
+                seen_samples[sample] = where
+        taboo = rec.get("taboo_words")
+        if isinstance(name, str) and isinstance(rec.get("worldview"), str) and isinstance(rec.get("relationship"), str) and isinstance(taboo, list):
+            combo = (name, rec["worldview"], rec["relationship"], tuple(str(x) for x in taboo))
+            if combo in seen_combos:
+                errors.append(
+                    f"{where}: duplicate (name, worldview, relationship, taboo_words) combo "
+                    f"(first seen at {seen_combos[combo]})"
+                )
+            else:
+                seen_combos[combo] = where
+    return errors
+
+
+def validate_sheet_dataset(
+    sheet_pairs_by_split: dict[str, list[tuple[str, Any]]]
+) -> list[str]:
+    """시트 100종 구성(train 정확히 80: cs001~cs080, eval_unseen 정확히 20: cs081~cs100)을 검증한다."""
+    errors: list[str] = []
+    total = sum(len(v) for v in sheet_pairs_by_split.values())
+    if total == 0:
+        return errors
+    for split, expected_count in EXPECTED_SHEET_COUNTS.items():
+        pairs = sheet_pairs_by_split.get(split, [])
+        if len(pairs) != expected_count:
+            errors.append(
+                f"data/{SHEETS_SUBDIR}: split '{split}' must contain exactly {expected_count} sheets, found {len(pairs)}"
+            )
+        ids = {rec.get("sheet_id") for _, rec in pairs if isinstance(rec, dict)}
+        expected_ids = EXPECTED_SHEET_IDS[split]
+        missing = sorted(expected_ids - ids)
+        extra = sorted(str(x) for x in ids - expected_ids)
+        if missing:
+            errors.append(f"data/{SHEETS_SUBDIR}: split '{split}' missing sheet_id(s): {missing[:10]}")
+        if extra:
+            errors.append(f"data/{SHEETS_SUBDIR}: split '{split}' unexpected sheet_id(s): {extra[:10]}")
+    unknown = sheet_pairs_by_split.get("unknown", [])
+    if unknown:
+        errors.append(
+            f"data/{SHEETS_SUBDIR}: {len(unknown)} sheet(s) in an unrecognized sheet file "
+            f"(expected {sheetlib.SHEET_FILE_TRAIN} / {sheetlib.SHEET_FILE_EVAL})"
+        )
+    return errors
+
+
 def check_schema_keywords(schema: dict) -> list[str]:
     """스키마에 validator가 모르는 keyword가 있으면 경고 문자열을 반환한다."""
     unknown: list[str] = []
@@ -528,12 +647,20 @@ def check_schema_keywords(schema: dict) -> list[str]:
 
 
 def validate_dataset(data_dir: Path = DATA_DIR) -> tuple[list[str], dict[str, list[tuple[str, dict]]], int]:
-    """data 디렉터리의 모든 JSONL을 트랙별로 라우팅해 검증한다.
+    """data 디렉터리의 모든 JSONL을 트랙별·시트별로 라우팅해 검증한다.
 
-    Returns: (errors, pairs_by_track, file_count)
+    - `data/seed/`, `data/personas/` → rewrite
+    - `data/generative/` → generative
+    - `data/multiturn/` → multiturn
+    - `data/sheets/` → v0.7.0 캐릭터 시트(3트랙 레코드 카운트와 분리)
+
+    Returns: (errors, pairs_by_track, dataset_file_count)
+      dataset_file_count는 3트랙 데이터 파일 수(시트 파일 제외)이며,
+      pairs_by_track["sheets"]에 시트 (where, rec) 목록이 담긴다.
     """
     errors: list[str] = []
     pairs_by_track: dict[str, list[tuple[str, dict]]] = {track: [] for track in TRACKS}
+    pairs_by_track["sheets"] = []
     all_pairs: list[tuple[str, str, Any]] = []
 
     schemas: dict[str, dict] = {}
@@ -542,17 +669,52 @@ def validate_dataset(data_dir: Path = DATA_DIR) -> tuple[list[str], dict[str, li
         schemas[track] = schema
         for unknown in check_schema_keywords(schema):
             print(f"WARNING: unsupported schema keyword (not validated): {unknown}", file=sys.stderr)
+    sheet_schema = load_schema(CHARACTER_SHEET_SCHEMA_PATH)
+    for unknown in check_schema_keywords(sheet_schema):
+        print(f"WARNING: unsupported schema keyword (not validated): {unknown}", file=sys.stderr)
 
     files = sorted(data_dir.rglob("*.jsonl"))
+    dataset_files = 0
+    sheet_pairs_by_split: dict[str, list[tuple[str, Any]]] = {
+        "train": [],
+        "eval_unseen": [],
+        "unknown": [],
+    }
     for path in files:
         track = track_for_path(path, data_dir)
+        where_file = f"{path}"
+        if track == "sheet":
+            fname = path.name
+            if fname == sheetlib.SHEET_FILE_TRAIN:
+                split_key = "train"
+            elif fname == sheetlib.SHEET_FILE_EVAL:
+                split_key = "eval_unseen"
+            else:
+                split_key = "unknown"
+            with path.open(encoding="utf-8") as f:
+                for line_no, raw in enumerate(f, start=1):
+                    line = raw.strip()
+                    if not line:
+                        continue
+                    where = f"{where_file}:{line_no}"
+                    try:
+                        rec = json.loads(line)
+                    except json.JSONDecodeError as e:
+                        errors.append(f"{where}: invalid JSON ({e})")
+                        continue
+                    errors.extend(validate_sheet_record(rec, sheet_schema, where))
+                    sheet_pairs_by_split[split_key].append((where, rec))
+                    pairs_by_track["sheets"].append((where, rec))
+            continue
+
+        dataset_files += 1
         schema = schemas[track]
         with path.open(encoding="utf-8") as f:
             for line_no, raw in enumerate(f, start=1):
                 line = raw.strip()
                 if not line:
                     continue
-                where = f"{path}:{line_no}"
+                where = f"{where_file}:{line_no}"
                 try:
                     rec = json.loads(line)
                 except json.JSONDecodeError as e:
@@ -575,7 +737,13 @@ def validate_dataset(data_dir: Path = DATA_DIR) -> tuple[list[str], dict[str, li
     errors.extend(validate_generative_records(gen))
     errors.extend(validate_multiturn_records(mt))
     errors.extend(validate_cross_track(all_pairs))
-    return errors, pairs_by_track, len(files)
+
+    for split_key in ("train", "eval_unseen"):
+        errors.extend(validate_sheet_records(sheet_pairs_by_split[split_key], expected_split=split_key))
+    if sheet_pairs_by_split["unknown"]:
+        errors.extend(validate_sheet_records(sheet_pairs_by_split["unknown"], expected_split=None))
+    errors.extend(validate_sheet_dataset(sheet_pairs_by_split))
+    return errors, pairs_by_track, dataset_files
 
 
 def _print_stats(
@@ -615,6 +783,18 @@ def _print_stats(
     print(f"  generative tension: {dict(tens_gen)}")
     print(f"  multiturn turn tension: {dict(tens_turn)}  style_shift: {style_shift_true}/{len(multiturn)} ({shift_pct:.1f}%)")
 
+    sheet_pairs = pairs_by_track.get("sheets", [])
+    sheet_records = [rec for _, rec in sheet_pairs if isinstance(rec, dict)]
+    sheet_train = sum(1 for r in sheet_records if r.get("split") == "train")
+    sheet_eval = sum(1 for r in sheet_records if r.get("split") == "eval_unseen")
+    sheet_styles = {r.get("style") for r in sheet_records if isinstance(r.get("style"), str)}
+    sheet_files = sorted({where.rsplit(":", 1)[0] for where, _ in sheet_pairs})
+    if sheet_records:
+        print(
+            f"  sheets {len(sheet_records)} (train {sheet_train} / eval_unseen {sheet_eval}) "
+            f"across {len(sheet_files)} file(s) — styles {len(sheet_styles)}"
+        )
+
     lines = [
         "## ko-maltu-db validation",
         "",
@@ -640,6 +820,12 @@ def _print_stats(
     ]
     for tension in ("low", "mid", "high", "explosive"):
         lines.append(f"| `{tension}` | {tens_gen.get(tension, 0):,} | {tens_turn.get(tension, 0):,} |")
+    if sheet_records:
+        lines += [
+            "",
+            f"- **Character sheets**: {len(sheet_records)} (train {sheet_train} / eval_unseen {sheet_eval}) · {len(sheet_files)} file(s) · {len(sheet_styles)} styles",
+            "- **Sheet split**: " + " · ".join(f"`{s}` {len([r for r in sheet_records if r.get('split') == s])}" for s in ("train", "eval_unseen")),
+        ]
     return "\n".join(lines) + "\n"
 
 
