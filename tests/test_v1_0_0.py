@@ -667,10 +667,10 @@ class GamePromptsV1Tests(unittest.TestCase):
             self.assertEqual(rc_bad, 2)
             self.assertEqual(rc_bad2, 2)
 
-    def test_dist_sample_if_present_is_small_and_clean(self):
-        sample = ROOT / "dist" / "game_prompts_sample.json"
-        if not sample.exists():
-            self.skipTest("dist/game_prompts_sample.json not generated in this environment")
+    def test_examples_sample_is_small_and_clean(self):
+        # v1.0.1: 샘플 프리셋은 .gitignore 대상인 dist/가 아니라 examples/에 추적된다.
+        sample = ROOT / "examples" / "game_prompts_sample.json"
+        self.assertTrue(sample.exists(), "examples/game_prompts_sample.json must be tracked")
         self.assertLess(sample.stat().st_size, 200_000)
         data = json.loads(sample.read_text(encoding="utf-8"))
         self.assertEqual(data["schema"], "ko-maltu-db-game-prompts")

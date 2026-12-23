@@ -1,0 +1,37 @@
+cff-version: 1.2.0
+message: "If you use ko-maltu-db in your work, please cite it using the metadata below."
+type: dataset
+title: "ko-maltu-db: Korean Everyday Speech Style Parallel Dataset"
+abstract: >-
+  ko-maltu-db is a Korean everyday-speech style dataset with three tracks:
+  a 5,000-record parallel rewrite track (299 situations, 36 speaking styles),
+  a 4,600-record generative track, and a 1,040-conversation (3,312-turn)
+  multiturn track, plus 100 structured virtual character sheets, SFT/DPO
+  exports, and a 60-item blind evaluation rubric set. All records are
+  honestly tagged with provenance (human / synthetic_edited / synthetic_raw).
+authors:
+  - family-names: Kim
+    given-names: Jaehyeon
+    alias: haideloong-cyber
+    website: "https://github.com/haideloong-cyber"
+license: CC-BY-4.0
+version: 1.0.1
+date-released: 2026-12-23
+url: "https://github.com/haideloong-cyber/ko-maltu-db"
+repository-code: "https://github.com/haideloong-cyber/ko-maltu-db"
+identifiers:
+  - type: url
+    value: "https://huggingface.co/datasets/haideloong-cyber/ko-maltu-db"
+    description: "Hugging Face Datasets"
+keywords:
+  - korean
+  - dataset
+  - style-transfer
+  - parallel-corpus
+  - speech-style
+  - politeness
+  - dialect
+  - llm
+  - multiturn
+  - sft
+  - dpo

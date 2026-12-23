@@ -86,10 +86,20 @@
 - **`validate.py` 교차 규칙 3종 (v1.0.0)**: ① 같은 문장에서 높임 호칭(`…님`: 선생님·고객님·대표님·사장님·원장님 등)을 부르며 반말 어미로 끝내면 오류입니다. 단 `casual_friend`·`casual_blunt`·`casual_playful`·`chat_short`·`teen_casual`·`senior_warm`·`senior_blunt`·`elder_grandma`·`elder_grandpa`·`boss_oldschool`·`dialect_*` 5종, 즉 페르소나·세대·방언상 의도된 15종은 예외입니다(예: 노년층 고객 “사장님, … 주겠니”, 경상도 사투리 “선생님, … 고맙다”). 친족 호칭 3인칭 언급·따옴표 인용·비호격 용법·단독 감탄사는 호칭 충돌로 보지 않습니다. ② 캐릭터 시트의 `allowed_endings`·`forbidden_endings` 중복·접미사 충돌, `allowed_endings`/`self_term`/`target_term`과 `taboo_words`/`forbidden_terms` 충돌을 막습니다. ③ 시트의 `max_sentence_chars`를 넘는 `sample_line`·시트 제약 텍스트는 오류로 차단합니다.
 - **조사·치환자 정밀 검사 (`eval_placeholders.py`, v1.0.0)**: 받침 유무에 따른 한글 명사 뒤 조사 오용(`학생를`→`학생을`, `회사으로`→`회사로`, `물으로`→`물로`), 미치환 잔재(`은(는)`·`이(가)`·`을(를)`·`과(와)`·`(으)로`·`{{...}}`·예상치 못한 `{...}`), 대괄호 UI 태그(`[b]`·`[color=red]`) 불일치를 검사합니다. 데이터 추가 후 `python3 scripts/eval_placeholders.py --scan-all`로 전수 스캔하세요.
 - **GPU 없는 외부 예측 채점 (`scripts/eval_predictions.py`, v1.0.0)**: 외부 LLM API 응답·붙여 넣은 JSONL을 `eval/unseen_60_rubric.jsonl`에 맞춰 `eval_sheet.py`+`eval_placeholders.py`로 채점합니다. 형식은 `eval/PREDICTIONS_FORMAT.md` 참고. 스모크 픽스처 `tests/fixtures/eval_predictions_smoke.jsonl`은 합성 검증용이며 실제 모델 점수가 아닙니다.
-- **게임 엔진용 프롬프트 프리셋 (`scripts/export_game_prompts.py`, v1.0.0)**: 캐릭터 시트 + 같은 `style`의 대사 3~5개를 하나의 `system_prompt` JSON/Markdown으로 내보냅니다(`dist/game_prompts_sample.json`).
+- **게임 엔진용 프롬프트 프리셋 (`scripts/export_game_prompts.py`, v1.0.0/v1.0.1)**: 캐릭터 시트 + 같은 `style`의 대사 3~5개를 하나의 `system_prompt` JSON/Markdown으로 내보냅니다. 추적 샘플은 `examples/game_prompts_sample.json`입니다(v1.0.1부터 `dist/`에서 이동, `--out` 기본값은 하위 호환 유지).
 - **누수 감사 기본 임계치 0.92 (v1.0.0)**: `python3 scripts/audit_leakage.py --threshold 0.92 --json eval/leakage_report_v1.json --md eval/LEAKAGE_REPORT.md`. 임계치 이상 34쌍은 `parallel_style_variation` 9 · `punctuation_only_repetition` 3 · `near_duplicate_template_repetition` 22로 분류됩니다.
 - **릴리즈 diff (`scripts/release_diff.py`, v1.0.0)**: `--prev-ref v0.9.0`·`--prev-stats`·`--prev-sha256`과 현재 `data/SHA256SUMS`·통계를 비교해 `eval/release_diff_v1.0.0.md` 같은 Markdown 요약을 만듭니다.
 - 데이터를 수정할 때마다 `python3 scripts/validate.py`, `python3 -m unittest discover -s tests -v`, `python3 scripts/eval_placeholders.py --scan-all`, `sha256sum -c data/SHA256SUMS`를 돌리세요.
+
+## v1.0.1 인용·HF configs·인간 검수 골든 시트
+
+- **인용 (`CITATION.cff`)**: 저장소 루트 `CITATION.cff`(CFF 1.2.0) — 저자 `Kim Jaehyeon`(`haideloong-cyber`), `CC-BY-4.0`, version `1.0.1`, GitHub·Hugging Face URL.
+- **Hugging Face `configs`**: `dataset_card/README.md` YAML frontmatter의 `configs` 13종이 HF 저장소 루트의 실제 JSONL 파일과 1:1 대응합니다. `default`는 `ko_maltu_db.jsonl` train(5,000)입니다.
+- **인간 검수 골든 시트 (`eval/human_golden_candidates_styles_108.csv`·`.md`, 36말투 × 3건 = 108건)**: 후보를 사람이 검수해 CSV의 `approved` 열에 `TRUE`/`1`/`yes`/`승인`을 표시하고, 필요하면 `edited_text`에 수정 대사를 적습니다. **승인 표시 없는 행은 절대 `human`으로 바뀌지 않습니다.**
+- **반영 스크립트 (`scripts/apply_human_golden.py`)**: `--dry-run`으로 계획 확인 후 적용. 승인된 행만 `provenance: "human"`·`reviewed_by_native: true`(+선택 `text` 교체)로 바꾸고 `data/SHA256SUMS`를 갱신합니다. 승인 0건은 종료 코드 2로 거부, 오류가 있으면 무수정 종료 코드 1, 멱등입니다. 자세한 절차는 `eval/HUMAN_GOLDEN_GUIDE.md`.
+- **60건 평가 레퍼런스**: `eval/unseen_60_reference.csv`·`.md`는 `eval/unseen_60_rubric.jsonl`의 읽기/편집용 레퍼런스이며 평가셋 원본을 대체하지 않습니다.
+- **후보 재생성**: `python3 scripts/build_human_golden_candidates.py` (최신 여부는 `--check`).
+- 데이터 수정 후에는 기존과 같이 `python3 scripts/validate.py`, `python3 -m unittest discover -s tests -v`, `python3 scripts/eval_placeholders.py --scan-all`, `sha256sum -c data/SHA256SUMS`를 돌리세요.
 
 ## 절대 넣으면 안 되는 것
 

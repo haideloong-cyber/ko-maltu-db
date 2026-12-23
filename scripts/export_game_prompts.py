@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ko-maltu-db v1.0.0 게임 엔진용 프롬프트 프리셋 exporter (표준 라이브러리만 사용).
+"""ko-maltu-db v1.0.1 게임 엔진용 프롬프트 프리셋 exporter (표준 라이브러리만 사용).
 
 캐릭터 시트 1종 + 같은 style의 실제 대사 예시 3~5개를 하나의 드롭인 system prompt로 묶습니다.
 파인튜닝 없이 Unity·Unreal·Godot·LLM API에 그대로 붙여 넣어 캐릭터 말투를 재현할 수 있습니다.
@@ -9,7 +9,7 @@
 {
   "schema": "ko-maltu-db-game-prompts",
   "schema_version": "1.0.0",
-  "data_version": "v1.0.0",
+  "data_version": "v1.0.1",
   "example_count": 4,
   "prompt_count": N,
   "prompts": [
@@ -27,8 +27,9 @@
 사용:
     python3 scripts/export_game_prompts.py --split all --out dist/game_prompts.json
     python3 scripts/export_game_prompts.py --split eval_unseen --examples 4 --out dist/game_prompts_eval_unseen.json
-    python3 scripts/export_game_prompts.py --sheet-ids cs001,cs006,cs081,cs093 \\
-        --examples 4 --out dist/game_prompts_sample.json
+    # v1.0.1부터 추적되는 샘플 프리셋은 examples/game_prompts_sample.json 입니다.
+    python3 scripts/export_game_prompts.py --sheet-ids cs001,cs006,cs016,cs025,cs031,cs052,cs069,cs081,cs084,cs090,cs093,cs100 \\
+        --examples 4 --out examples/game_prompts_sample.json
     python3 scripts/export_game_prompts.py --sheet-ids cs001 --md-out game_prompt_cs001.md
 """
 
@@ -48,9 +49,13 @@ import sheet_lib as sheetlib
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 DEFAULT_OUT = ROOT / "dist" / "game_prompts.json"
+# v1.0.1: 저장소에 추적되는 샘플 프리셋(12시트 × 4예시). dist/는 .gitignore 대상이므로
+# 샘플은 examples/ 아래에 두고, --out 의 기본값은 기존 하위 호환을 위해 dist/를 유지한다.
+SAMPLE_OUT = ROOT / "examples" / "game_prompts_sample.json"
+SAMPLE_SHEET_IDS = "cs001,cs006,cs016,cs025,cs031,cs052,cs069,cs081,cs084,cs090,cs093,cs100"
 SCHEMA_NAME = "ko-maltu-db-game-prompts"
 SCHEMA_VERSION = "1.0.0"
-DATA_VERSION = "v1.0.0"
+DATA_VERSION = "v1.0.1"
 MIN_EXAMPLES = 3
 MAX_EXAMPLES = 5
 DEFAULT_EXAMPLES = 4
@@ -254,9 +259,14 @@ def render_markdown(presets: dict[str, Any]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="ko-maltu-db v1.0.0 게임 엔진용 프롬프트 프리셋 exporter")
+    ap = argparse.ArgumentParser(description="ko-maltu-db v1.0.1 게임 엔진용 프롬프트 프리셋 exporter")
     ap.add_argument("--data-dir", type=Path, default=DATA_DIR)
-    ap.add_argument("--out", type=Path, default=DEFAULT_OUT, help="JSON 출력 경로 (기본: dist/game_prompts.json)")
+    ap.add_argument(
+        "--out",
+        type=Path,
+        default=DEFAULT_OUT,
+        help="JSON 출력 경로 (기본: dist/game_prompts.json · 추적 샘플: examples/game_prompts_sample.json)",
+    )
     ap.add_argument("--md-out", type=Path, default=None, help="Markdown 미리보기 저장 경로(선택)")
     ap.add_argument("--split", choices=list(sheetlib.SHEET_SPLITS) + ["all"], default="all")
     ap.add_argument("--limit", type=int, default=0, help="앞에서 N개 시트만 (0=전체)")

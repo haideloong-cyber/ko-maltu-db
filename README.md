@@ -1,7 +1,7 @@
 # ko-maltu-db (한국어 사람 말투 병렬 데이터셋)
 
 ![Validate Dataset](https://github.com/haideloong-cyber/ko-maltu-db/actions/workflows/validate.yml/badge.svg)
-![version](https://img.shields.io/badge/version-v1.0.0-blue)
+![version](https://img.shields.io/badge/version-v1.0.1-blue)
 ![license](https://img.shields.io/badge/data-CC--BY--4.0-green)
 
 LLM·챗봇·창작 도구가 **번역투 없는 진짜 한국어 일상 말투**를 참고하고 변환할 수 있도록 만든 오픈소스 데이터셋입니다.
@@ -9,7 +9,8 @@ v0.6.0에서 3트랙 10,000건으로 확장했고, v0.8.0에서 희소 구간을
 v0.7.0에서는 3트랙 데이터 위에 **가상 캐릭터 시트 100종(80 train / 20 eval_unseen)**을 추가하고, 시트를 `system` 프롬프트에 주입하는 SFT 확장(`--with-sheet`), `avoid_examples` 승격 + 시트 기반 합성 위반 오답 DPO 변환기(`scripts/export_dpo.py`), 4대 지표 자동 채점기(`scripts/eval_sheet.py`)를 도입했습니다.
 v0.8.0에서는 실전 LoRA SFT + DPO 학습 전 리스크를 정리했습니다: **희소 구간 소폭 보강**(+200 생성형 · +40 멀티턴, 신규 샤드 2개), **DPO 리밸런싱**(시트 위반 반례 비중 **30.00%**, 27,463페어)과 **2단계 분리 출력**(`--stage 1|2|balanced|all`), **Train vs Eval Unseen 누수 감사**(`scripts/audit_leakage.py`), **2계층 블라인드 평가셋 60건**(`eval/unseen_60_rubric.jsonl` + `eval/RUBRIC.md`)입니다.
 v0.9.0에서는 게임 등 실전 투입에 필요한 3종 샤드를 추가했습니다: **초단문·리액션·말줄임** 160건(`data/generative/short_reactions_v9.jsonl`), **치환자·UI 태그·조사 쌍 보존** 120건(`data/generative/placeholder_josa_v9.jsonl`)과 자동 검증기(`scripts/eval_placeholders.py`), **AI 말투 회귀 방지용 모름/거절** 120건(`data/generative/in_character_refusal_v9.jsonl`), 그리고 4B~8B 오픈 모델 **재현용 베이스라인 스크립트**(`eval/run_baseline.py`)·**미실행(TBD) 결과표 템플릿**(`eval/BENCHMARK.md`)입니다. 기존 데이터 33개 파일·시트 2개·워크플로는 수정하지 않았습니다.
-v1.0.0은 **8대 개선** 릴리즈입니다: ① 누수 감사 임계치 **0.99 → 0.92 하향**과 34쌍 분류 리포트(`eval/LEAKAGE_REPORT.md`·`eval/leakage_report_v1.json`), ② `validate.py` 교차 규칙(반말 어미+높임 호칭 / 금기어·허용·금지 어미 / `max_sentence_chars`), ③ 모든 스키마·레코드·시트에 **`provenance`**(`human`/`synthetic_edited`/`synthetic_raw`) 필드 추가와 정직한 태깅, ④ Track A 희소 구간(`email`·`customer_support`) 커버리지 정책 명문화, ⑤ `eval_placeholders.py` 한글 조사 오용·미치환 잔재·대괄호 UI 태그 정밀 검사, ⑥ GPU 없이 외부 LLM 응답을 채점하는 `scripts/eval_predictions.py` + `eval/PREDICTIONS_FORMAT.md`, ⑦ 게임 엔진용 프롬프트 프리셋 `scripts/export_game_prompts.py` + `dist/game_prompts_sample.json`, ⑧ 릴리즈 diff 자동화 `scripts/release_diff.py` + `eval/release_diff_v1.0.0.md`입니다. 데이터 건수(10,640건)·36개 파일·시트 100종은 그대로이며, 모든 레코드에 `provenance`를 추가해 38개 데이터 파일의 체크섬이 갱신되었습니다.
+v1.0.0은 **8대 개선** 릴리즈입니다: ① 누수 감사 임계치 **0.99 → 0.92 하향**과 34쌍 분류 리포트(`eval/LEAKAGE_REPORT.md`·`eval/leakage_report_v1.json`), ② `validate.py` 교차 규칙(반말 어미+높임 호칭 / 금기어·허용·금지 어미 / `max_sentence_chars`), ③ 모든 스키마·레코드·시트에 **`provenance`**(`human`/`synthetic_edited`/`synthetic_raw`) 필드 추가와 정직한 태깅, ④ Track A 희소 구간(`email`·`customer_support`) 커버리지 정책 명문화, ⑤ `eval_placeholders.py` 한글 조사 오용·미치환 잔재·대괄호 UI 태그 정밀 검사, ⑥ GPU 없이 외부 LLM 응답을 채점하는 `scripts/eval_predictions.py` + `eval/PREDICTIONS_FORMAT.md`, ⑦ 게임 엔진용 프롬프트 프리셋 `scripts/export_game_prompts.py` + `examples/game_prompts_sample.json`, ⑧ 릴리즈 diff 자동화 `scripts/release_diff.py` + `eval/release_diff_v1.0.0.md`입니다. 데이터 건수(10,640건)·36개 파일·시트 100종은 그대로이며, 모든 레코드에 `provenance`를 추가해 38개 데이터 파일의 체크섬이 갱신되었습니다.
+v1.0.1은 **인용·배포·인간 검수 기반 정리** 릴리즈입니다: ① 저장소 루트 **`CITATION.cff`**(CFF 1.2.0, 저자 Kim Jaehyeon / haideloong-cyber, CC-BY-4.0, GitHub·Hugging Face URL), ② 게임 프롬프트 샘플 추적 경로 정리 — `.gitignore` 대상인 `dist/`에서 **`examples/game_prompts_sample.json`**으로 이동(CLI `--out` 기본값은 하위 호환 유지), ③ Hugging Face 데이터셋 카드 YAML frontmatter에 실제 업로드된 13개 JSONL과 1:1 대응하는 **`configs`/`splits`** 명시(`load_dataset("haideloong-cyber/ko-maltu-db")`는 `default`로 모호함 없이 로드), ④ **인간 검수용 골든 후보 108건 시트**(`eval/human_golden_candidates_styles_108.csv`·`.md`, 36말투 × 3건) + 60건 평가 프롬프트 레퍼런스(`eval/unseen_60_reference.csv`·`.md`) + **`scripts/apply_human_golden.py`**(`--dry-run`·승인 가드, 사람이 `approved` 표시한 행만 `provenance: "human"`·`reviewed_by_native: true` 반영, `data/SHA256SUMS` 자동 갱신) + 2단계 절차 `eval/HUMAN_GOLDEN_GUIDE.md`입니다. 데이터 10,640건·36개 파일·시트 100종과 `data/SHA256SUMS`는 변경하지 않았으며, **어떤 레코드도 자동으로 `human`으로 바꾸지 않았습니다**.
 
 기존 `SmileStyle`(2022)이 소규모 토이 데이터셋·비상업(CC-BY-NC) 라이선스였던 한계를 넘어, **상황·화자 관계·감정·실제 어미 규칙**까지 구조화하고 누구나 상업적으로도 쓸 수 있도록(데이터·문서 CC-BY-4.0, 코드 MIT) 설계했습니다.
 
@@ -39,7 +40,9 @@ v1.0.0은 **8대 개선** 릴리즈입니다: ① 누수 감사 임계치 **0.99
 - **교차 검증 규칙 3종 (v1.0.0)**: `scripts/validate.py`에 ① 반말 어미+높임 호칭 충돌(의도된 페르소나·방언 스타일 15종 예외 문서화), ② 캐릭터 시트의 금기어·허용/금지 어미 불일치, ③ `max_sentence_chars` 초과 차단을 추가했습니다. 전수 검증 결과 0 errors입니다
 - **한국어 조사·치환자 정밀 검사 (v1.0.0)**: `scripts/eval_placeholders.py`가 받침 유무에 따른 한글 명사 뒤 조사 오용(`학생를`·`친구을`·`회사으로` 등), 미치환 잔재(`은(는)`·`이(가)`·`{{...}}`·예상치 못한 `{...}`), 대괄호 UI 태그(`[b]`·`[color=red]`) 불일치를 검출합니다. `--scan-all`로 10,740건·텍스트 13,012개 전수 스캔 0건입니다
 - **GPU 없는 외부 LLM 예측 채점 (v1.0.0)**: `scripts/eval_predictions.py` — 외부 LLM API 응답이나 붙여 넣은 JSONL을 `eval/unseen_60_rubric.jsonl`에 맞춰 `eval_sheet.py` + `eval_placeholders.py`로 즉시 채점합니다. 형식은 `eval/PREDICTIONS_FORMAT.md`, 스모크 픽스처는 `tests/fixtures/eval_predictions_smoke.jsonl`이며 모델 점수 표는 여전히 TBD입니다
-- **게임 엔진용 프롬프트 프리셋 (v1.0.0)**: `scripts/export_game_prompts.py` — 캐릭터 시트 1종 + 같은 style의 대사 3~5개를 하나의 드롭인 system prompt로 묶어 JSON/Markdown으로 내보냅니다(Unity·Unreal·Godot·LLM API용, 파인튜닝 불필요). 샘플은 `dist/game_prompts_sample.json`(12종, 4예시씩, 약 52KB)
+- **게임 엔진용 프롬프트 프리셋 (v1.0.0)**: `scripts/export_game_prompts.py` — 캐릭터 시트 1종 + 같은 style의 대사 3~5개를 하나의 드롭인 system prompt로 묶어 JSON/Markdown으로 내보냅니다(Unity·Unreal·Godot·LLM API용, 파인튜닝 불필요). 샘플은 `examples/game_prompts_sample.json`(12종, 4예시씩, 약 52KB)
+- **인간 검수 골든 시트·승인 반영 (v1.0.1)**: `eval/human_golden_candidates_styles_108.csv`·`.md`(36말투 × 3건 = 108건)와 `scripts/apply_human_golden.py` — 사람이 CSV의 `approved` 열에 직접 승인 표시를 한 행만 `provenance: "human"`·`reviewed_by_native: true`로 반영합니다(미승인 행 무시, 승인 0건·오류 시 무수정, `--dry-run` 지원). 절차는 `eval/HUMAN_GOLDEN_GUIDE.md`, 60건 평가 프롬프트 레퍼런스는 `eval/unseen_60_reference.csv`·`.md`입니다
+- **인용 메타데이터 (v1.0.1)**: 저장소 루트 `CITATION.cff`(CFF 1.2.0) — 저자 `Kim Jaehyeon`(`haideloong-cyber`), `CC-BY-4.0`, GitHub·Hugging Face URL, version `1.0.1`
 - **릴리즈 diff 자동화 (v1.0.0)**: `scripts/release_diff.py` — `--prev-ref`(예: `v0.9.0`)·`--prev-stats`·`--prev-sha256`과 현재 `data/SHA256SUMS`·통계를 비교해 레코드·트랙·style/tension/emotion/provenance 분포 증감과 추가/삭제/변경 파일을 Markdown으로 출력합니다. `v0.9.0 → v1.0.0` 결과는 `eval/release_diff_v1.0.0.md`이며 v1.0.0 릴리즈 노트에 첨부했습니다
 
 ## 데이터 현황 (v1.0.0)
@@ -227,6 +230,9 @@ v0.5.0에서 고객 응대 성격의 신규 상황 43개와 기존 그룹 보충
 
 ```text
 ko-maltu-db/
+├─ CITATION.cff                 # v1.0.1 CFF 1.2.0 인용 메타데이터 (저자·라이선스·HF URL·version 1.0.1)
+├─ examples/
+│  └─ game_prompts_sample.json  # v1.0.1 게임 프롬프트 샘플 프리셋 12종 × 4예시 (이전 dist/에서 이동)
 ├─ data/
 │  ├─ SHA256SUMS                 # 데이터 파일 38개(3트랙 36 + 시트 2) 체크섬 (sha256sum -c data/SHA256SUMS)
 │  ├─ sheets/
@@ -279,6 +285,8 @@ ko-maltu-db/
 │  ├─ eval_predictions.py        # v1.0.0 GPU 없는 외부 LLM 예측 채점 어댑터 (eval_sheet + eval_placeholders)
 │  ├─ export_game_prompts.py     # v1.0.0 게임 엔진용 프롬프트 프리셋 (시트 + 대사 3~5예시 → system prompt JSON/MD)
 │  ├─ release_diff.py            # v1.0.0 릴리즈 diff 자동화 (--prev-ref/--prev-stats/--prev-sha256 → Markdown)
+│  ├─ build_human_golden_candidates.py # v1.0.1 인간 검수용 골든 후보 108건 시트 + 60건 평가 레퍼런스 생성 (--check)
+│  ├─ apply_human_golden.py      # v1.0.1 승인된 행만 provenance: human · reviewed_by_native: true 반영 (--dry-run · 승인 가드)
 │  ├─ migrate_v1_0_0.py          # v1.0.0 provenance 필드 마이그레이션 (idempotent · --check)
 │  ├─ sheet_lib.py               # v0.7.0 캐릭터 시트 공용 라이브러리 (로드·렌더·배정·위반 분석)
 │  ├─ build_fewshot.py           # avoid_examples negative anchor 포함 Few-shot 프롬프트 빌더
@@ -292,6 +300,7 @@ ko-maltu-db/
 │  ├─ test_v08_quality.py        # v0.8.0 희소 보강·DPO 리밸런싱·2단계 분리·누수 감사·60건 루브릭·SHA·문서 검증
 │  ├─ test_v09_practical.py      # v0.9.0 초단문·치환자·모름거절 샤드·eval_placeholders·run_baseline·BENCHMARK·문서·SHA 검증
 │  ├─ test_v1_0_0.py             # v1.0.0 8대 개선 단위 테스트 (provenance·교차 규칙·조사 정밀 검사·eval_predictions·게임 프롬프트·release_diff·문서/SHA)
+│  ├─ test_v1_0_1.py             # v1.0.1 단위 테스트 (CITATION.cff·examples 샘플·HF YAML configs·apply_human_golden 가드·골든 시트 검증)
 │  └─ fixtures/eval_predictions_smoke.jsonl  # v1.0.0 eval_predictions 채점기 스모크 픽스처(합성 6건, 실제 모델 점수 아님)
 ├─ eval/
 │  ├─ unseen_60_rubric.jsonl     # v0.8.0 2계층 블라인드 평가셋 (eval_unseen 20시트 × 3상황 = 60건)
@@ -302,14 +311,21 @@ ko-maltu-db/
 │  ├─ LEAKAGE_REPORT.md          # v1.0.0 임계치 0.92 누수 감사 분류 리포트 (34쌍 전체 목록·분류)
 │  ├─ leakage_report_v1.json     # v1.0.0 누수 감사 원본 JSON (flagged_pairs·classification_summary)
 │  ├─ release_diff_v1.0.0.md     # v1.0.0 v0.9.0 → v1.0.0 릴리즈 diff (Release 노트 첨부)
-│  └─ release_diff_v1.0.0.json   # v1.0.0 릴리즈 diff 원본 JSON
+│  ├─ release_diff_v1.0.0.json   # v1.0.0 릴리즈 diff 원본 JSON
+│  ├─ human_golden_candidates_styles_108.csv # v1.0.1 인간 검수 편집용 시트 (36말투 × 3건 = 108건 · approved/edited_text)
+│  ├─ human_golden_candidates_styles_108.md  # v1.0.1 같은 108건 읽기용 미리보기
+│  ├─ unseen_60_reference.csv    # v1.0.1 unseen_60_rubric.jsonl 60건 평가 프롬프트 편집용 레퍼런스
+│  ├─ unseen_60_reference.md     # v1.0.1 같은 60건 읽기용 레퍼런스
+│  ├─ HUMAN_GOLDEN_GUIDE.md      # v1.0.1 인간 검수→provenance: human 반영 2단계 가이드
+│  └─ release_diff_v1.0.1.md    # v1.0.1 v1.0.0 → v1.0.1 릴리즈 diff (Release 노트 첨부)
 ├─ dataset_card/
-│  └─ README.md                  # Hugging Face Datasets YAML 메타데이터 카드
+│  └─ README.md                  # Hugging Face Datasets YAML 메타데이터 카드 (v1.0.1: configs 13종 명시)
 ├─ .github/
 │  ├─ workflows/validate.yml     # push(main)·PR 시 자동 검증 워크플로 (GitHub Actions)
 │  └─ ISSUE_TEMPLATE/new-style-sample.yml
 ├─ taxonomy.md                   # 말투·도메인 분류 체계 및 작성 기준
 ├─ CONTRIBUTING.md               # 기여 및 검수 가이드
+├─ .gitignore                    # dist/ 등 빌드 산출물 무시 (추적 샘플은 examples/)
 └─ LICENSE                       # 데이터·문서 CC-BY-4.0 / 코드 MIT
 ```
 
@@ -432,6 +448,14 @@ ko-maltu-db/
 - **통계·HF 패키징 갱신** — `scripts/stats.py`가 3트랙 요약·`tension` 분포·`style_shift` 비율을 출력하고, `scripts/export_hf.py`는 기존 리라이트 병합 `dist/ko_maltu_db.jsonl`을 유지하면서 `dist/native_ko_v1.jsonl`·`dist/conversations_v1.jsonl`을 함께 복사합니다.
 - `data/SHA256SUMS`가 9개 데이터 파일을 모두 포함합니다.
 
+### v1.0.1 변경 사항 — 인용·배포·인간 검수 기반 정리
+
+- **`CITATION.cff` (CFF 1.2.0)** — 저장소 루트에 기계 판독용 인용 메타데이터를 추가했습니다. 저자 `Kim Jaehyeon`(`haideloong-cyber`), 라이선스 `CC-BY-4.0`, repository `https://github.com/haideloong-cyber/ko-maltu-db`, Hugging Face URL `https://huggingface.co/datasets/haideloong-cyber/ko-maltu-db`(`identifiers`), version `1.0.1`, release date `2026-12-23`입니다.
+- **게임 프롬프트 샘플 경로 정리** — `.gitignore` 대상인 `dist/game_prompts_sample.json`을 추적 경로 **`examples/game_prompts_sample.json`**으로 옮기고 문서·스크립트·테스트 참조를 모두 맞췄습니다. `scripts/export_game_prompts.py`의 `--out` 기본값(`dist/game_prompts.json`)과 CLI 플래그는 하위 호환을 위해 그대로 두었고, 샘플 `data_version`만 `v1.0.1`로 갱신했습니다.
+- **Hugging Face `configs` 13종** — `dataset_card/README.md`(→ `dist/README.md`) YAML frontmatter에 실제 Hugging Face 저장소 루트에 올라가 있는 13개 JSONL과 1:1로 맞는 `configs`/`splits`를 명시했습니다: `default`(`ko_maltu_db.jsonl`, train 5,000) · `generative`(`native_ko_v1.jsonl`, 4,600) · `multiturn`(`conversations_v1.jsonl`, 1,040) · `character_sheets_train`(`virtual_sheets_train.jsonl`, 80) · `character_sheets_eval_unseen`(`virtual_sheets_eval_unseen.jsonl`, 20) · `sft_openai` · `sft_sharegpt` · `sft_sheet_train_openai`(8,797) · `sft_sheet_eval_unseen_openai`(1,843) · `dpo_stage1_translationese`(16,576) · `dpo_stage2_sheet_compliance`(7,104) · `dpo_eval_unseen_balanced`(4,926) · `unseen_60_rubric`(60). 첫 `default` config가 단일 `ko_maltu_db.jsonl` train이라 `load_dataset("haideloong-cyber/ko-maltu-db")`가 모호함 없이 로드됩니다.
+- **인간 검수 골든 후보 108건 + 반영 스크립트** — `eval/human_golden_candidates_styles_108.csv`·`.md`(36개 `style` × 3건: rewrite 1 + generative 2, 채널·도메인·페르소나·지역·상황 다양성 확보, 전 말투 최소 2채널), `eval/unseen_60_reference.csv`·`.md`(평가 60문항 레퍼런스), `scripts/build_human_golden_candidates.py`(결정적 재생성·`--check`), `scripts/apply_human_golden.py`(`--dry-run`, `approved`가 명시적으로 참인 행만 처리, 승인 0건 exit 2 무수정, 오류 시 exit 1 무수정, `edited_text`로 대사 수정, `reviewed_by_native: true`, `data/SHA256SUMS` 자동 갱신, 멱등), `eval/HUMAN_GOLDEN_GUIDE.md`(2단계 절차)를 추가했습니다. **데이터 레코드는 하나도 자동으로 `human`으로 바꾸지 않았습니다** — v1.0.1 시점 `human` 0건 유지.
+- **검증·테스트** — `tests/test_v1_0_1.py`가 `CITATION.cff`, `examples/game_prompts_sample.json` 재생성 일치, HF YAML `configs` 13종과 live 파일 목록 일치, 골든 시트 108건(말투별 3건·원본 id 존재·전부 `synthetic_edited`·`approved` 빈칸), `apply_human_golden.py`의 dry-run/승인 가드/반영을 검증합니다. `data/`·`data/SHA256SUMS`(38개 파일)는 변경하지 않았습니다.
+
 ### v1.0.0 변경 사항 — 8대 개선 (데이터·검증 우선 4 + 실무 활용·자동화 4)
 
 - **① 누수 감사 임계치 0.99 → 0.92 하향 + 분류 리포트** — `scripts/audit_leakage.py` 기본 `--threshold`를 **0.92**로 낮추고(0.90~0.95 CLI 지정 가능), 임계치 이상인 모든 eval 문서의 최고 유사도 쌍을 `flagged_pairs`로 수집해 3범주로 분류합니다. `python3 scripts/audit_leakage.py --threshold 0.92 --json eval/leakage_report_v1.json --md eval/LEAKAGE_REPORT.md` 실행 결과(기본 실행은 경고와 함께 종료 코드 2):
@@ -443,7 +467,7 @@ ko-maltu-db/
 - **④ Track A 희소 구간 결정** — `email`·`customer_support`는 Track A(`seed/` 46건·80건, `personas/` 0건), Track B(`email` 225건·`customer_support` 163건), Track C(`email` 32대화·`customer_support` 245턴/195대화)에 분포합니다. **Track A는 5,000건·299상황·36말투 균형을 유지하고 인위적 패딩을 하지 않으며**, 희소 채널·말투는 Track B·C에서 의도적으로 보강한다는 정책을 위 “Track A 희소 구간 커버리지 정책” 절에 실측 수치와 함께 명시했습니다.
 - **⑤ 한국어 조사·치환자 정밀 검사** — `scripts/eval_placeholders.py`에 ⑴ 받침 유무에 따른 한글 명사(또는 샘플 명사로 치환한 형태) 뒤 조사 오용 검출(`학생를`·`친구을`·`회사으로`·`물으로`·`선생님가`·`학생는` 등 6/6 검출, 정상 8/8 오탐 0), ⑵ 미치환 잔재(`은(는)`·`이(가)`·`을(를)`·`과(와)`·`(으)로`·`{{...}}`·예상치 못한 `{token}`) 검출, ⑶ 대괄호 UI 태그(`[b]`·`[color=red]` 등)와 꺾쇠 태그의 열림/닫힘·불일치 검출을 추가했습니다. `--scan-all`로 `data/` 38개 파일·10,740건(텍스트 필드 13,012개: 3트랙 `text`/`turns[].text` + 시트 `sample_line`)을 전수 스캔한 결과 **오류 0건**입니다.
 - **⑥ GPU 없는 평가 어댑터** — `scripts/eval_predictions.py`가 외부 LLM API 응답이나 손으로 붙여 넣은 JSONL/JSON을 `eval/unseen_60_rubric.jsonl`(60문항)에 맞춰 `eval_sheet.py` Tier 1 규칙 채점 + `eval_placeholders.py` 치환자·UI 태그·조사 정합성 검사를 GPU·로컬 모델 없이 즉시 수행합니다. 허용 형식(`id`/`eval_id`/`rubric_id` + `response`/`text`/`pred`/`output`/`content`, `sheet_id`+`task_index`, 메타데이터)은 `eval/PREDICTIONS_FORMAT.md`에 정리했고, `tests/fixtures/eval_predictions_smoke.jsonl` 6건(정상 3 · 금기어+금지 어미 1 · 허용 어미 불일치 1 · 닫힌 태그 오류 1)으로 통과/실패 채점을 검증합니다(기대: 매칭 6/6 · Tier1 위반률 33.3% · 정합성 83.3% · 결합 통과율 50.0%). `eval/BENCHMARK.md`의 모델별 점수 표는 여전히 **TBD(미실행)**이며 가짜 점수는 넣지 않았습니다.
-- **⑦ 게임 엔진용 프롬프트 프리셋** — `scripts/export_game_prompts.py`가 캐릭터 시트 1종 + 같은 `style`의 실제 대사 3~5개(기본 4개, rewrite 우선·서로 다른 상황)를 하나의 드롭인 `system_prompt` JSON/Markdown으로 묶습니다. Unity·Unreal·Godot·LLM API에 파인튜닝 없이 바로 붙여넣을 수 있습니다. 샘플 `dist/game_prompts_sample.json`은 train/eval_unseen 12시트 × 4예시 = 12개 프리셋, 약 52KB입니다.
+- **⑦ 게임 엔진용 프롬프트 프리셋** — `scripts/export_game_prompts.py`가 캐릭터 시트 1종 + 같은 `style`의 실제 대사 3~5개(기본 4개, rewrite 우선·서로 다른 상황)를 하나의 드롭인 `system_prompt` JSON/Markdown으로 묶습니다. Unity·Unreal·Godot·LLM API에 파인튜닝 없이 바로 붙여넣을 수 있습니다. 샘플 `examples/game_prompts_sample.json`(v1.0.1부터 추적 경로; 이전 `dist/game_prompts_sample.json`)은 train/eval_unseen 12시트 × 4예시 = 12개 프리셋, 약 52KB입니다.
 - **⑧ 릴리즈 diff 자동화** — `scripts/release_diff.py`가 `--prev-ref`(예: `v0.9.0`)·`--prev-stats`·`--prev-sha256`/`--prev-data-dir`와 현재 `data/SHA256SUMS`·통계를 비교해 전체·트랙별 증감, style/tension/emotion/provenance 분포 변화, 추가/삭제/변경 파일을 Markdown/JSON으로 출력합니다. `v0.9.0 → v1.0.0` 실행 결과는 `eval/release_diff_v1.0.0.md`·`eval/release_diff_v1.0.0.json`입니다: 전체 10,640건(증감 0), provenance `(미기재)` 10,640 → `synthetic_edited` 10,640, 38개 파일 전부 변경(provenance 필드 추가). 이 리포트를 v1.0.0 GitHub Release 노트에 첨부했습니다.
 - **검증·테스트** — `tests/test_v1_0_0.py` 36건 추가(전체 **215건 PASS**), `validate.py` 에러 0건, `eval_placeholders.py --scan-all` 0건, `data/SHA256SUMS` 38개 파일 재생성·검증 완료.
 
@@ -696,13 +720,13 @@ python3 scripts/eval_predictions.py --predictions tests/fixtures/eval_prediction
 ```bash
 python3 scripts/export_game_prompts.py --split all --out dist/game_prompts.json
 python3 scripts/export_game_prompts.py --split eval_unseen --examples 4 --out dist/game_prompts_eval_unseen.json
-python3 scripts/export_game_prompts.py --sheet-ids cs001,cs006,cs016,cs025,cs031,cs052,cs069,cs081,cs084,cs090,cs093,cs100 \\
-  --examples 4 --out dist/game_prompts_sample.json
+python3 scripts/export_game_prompts.py --sheet-ids cs001,cs006,cs016,cs025,cs031,cs052,cs069,cs081,cs084,cs090,cs093,cs100 \
+  --examples 4 --out examples/game_prompts_sample.json
 ```
 
 - 캐릭터 시트 렌더링 + 같은 `style`의 실제 대사 예시 3~5개(기본 4개; rewrite 트랙 우선, 서로 다른 상황 `group_id`에서 결정적 선택) + 출력 규칙(호칭·허용/금지 종결어미·금기어·최대 길이)을 하나의 `system_prompt`로 묶습니다.
 - 출력 JSON: `schema: "ko-maltu-db-game-prompts"`, `prompts[]`에 `sheet_id`·`split`·`style`·`rules`·`few_shot_examples`·`system_prompt`. `--md-out`으로 Markdown 미리보기도 가능합니다. Unity/Unreal/Godot의 system prompt 또는 LLM API에 파인튜닝 없이 바로 사용합니다.
-- 샘플 `dist/game_prompts_sample.json`: 12시트(train/eval_unseen 혼합) × 4예시, 약 52KB(`prompt_count: 12`).
+- 추적 샘플 `examples/game_prompts_sample.json`: 12시트(train/eval_unseen 혼합) × 4예시, 약 52KB(`prompt_count: 12`, `data_version: v1.0.1`). `dist/`는 `.gitignore` 대상이므로 샘플은 `examples/`에 둡니다. `--out` 기본값은 하위 호환을 위해 `dist/game_prompts.json`을 유지합니다.
 
 ### 릴리즈 diff 자동화 (`scripts/release_diff.py`, v1.0.0)
 
@@ -740,8 +764,27 @@ python3 scripts/export_hf.py --provenance synthetic_edited   # v1.0.0: provenanc
 
 ```python
 from datasets import load_dataset
-ds = load_dataset("haideloong-cyber/ko-maltu-db")  # 업로드 후
+ds = load_dataset("haideloong-cyber/ko-maltu-db")                         # default config → ko_maltu_db.jsonl (train)
+gen = load_dataset("haideloong-cyber/ko-maltu-db", "generative")        # native_ko_v1.jsonl (train)
+sft = load_dataset("haideloong-cyber/ko-maltu-db", "sft_openai")        # sft_openai.jsonl (train)
+rub = load_dataset("haideloong-cyber/ko-maltu-db", "unseen_60_rubric")   # unseen_60_rubric.jsonl (eval)
 ```
+
+- **v1.0.1 HF `configs` 13종**: `default` · `generative` · `multiturn` · `character_sheets_train` · `character_sheets_eval_unseen` · `sft_openai` · `sft_sharegpt` · `sft_sheet_train_openai` · `sft_sheet_eval_unseen_openai` · `dpo_stage1_translationese` · `dpo_stage2_sheet_compliance` · `dpo_eval_unseen_balanced` · `unseen_60_rubric`. 전체 표와 행 수는 `dataset_card/README.md`(→ `dist/README.md`)에 있습니다.
+
+### 인간 검수 골든 시트 & `provenance: human` 반영 (v1.0.1)
+
+```bash
+# 1) 사람이 eval/human_golden_candidates_styles_108.csv 의 approved / edited_text 를 채운 뒤
+python3 scripts/apply_human_golden.py --input eval/human_golden_candidates_styles_108.csv --dry-run
+python3 scripts/apply_human_golden.py --input eval/human_golden_candidates_styles_108.csv
+python3 scripts/validate.py && python3 -m unittest discover -s tests
+```
+
+- `eval/human_golden_candidates_styles_108.csv`·`.md`: 36개 말투 × 3건 = **108건** 검수 후보(rewrite 1 + generative 2, 채널·도메인·페르소나·지역·상황 다양성 확보). CSV의 `approved` 열은 비어 있으며, 사람이 직접 `TRUE`/`1`/`yes`/`승인`을 표시한 행만 반영됩니다.
+- `scripts/apply_human_golden.py`: 승인된 레코드만 `provenance: "human"`·`reviewed_by_native: true`로 바꾸고(선택 `edited_text`로 `text` 교체) `data/SHA256SUMS`를 갱신합니다. 승인 0건이면 종료 코드 2로 거부, 오류가 있으면 무수정 종료 코드 1, `--dry-run`은 계획만 출력합니다. 멱등이며 미승인 행은 건드리지 않습니다.
+- `eval/unseen_60_reference.csv`·`.md`: `eval/unseen_60_rubric.jsonl` 60문항 평가 프롬프트 레퍼런스.
+- 전체 절차·주의 사항은 **`eval/HUMAN_GOLDEN_GUIDE.md`**를 참고하세요. 후보 재생성은 `python3 scripts/build_human_golden_candidates.py`(`--check`로 최신 확인)입니다.
 
 ### 데이터 체크섬
 
@@ -784,7 +827,8 @@ python3 scripts/migrate_v0_2_0.py           # 적용(여러 번 실행해도 동
 - [x] **v0.7.0 캐릭터 시트·DPO·자동 채점기** — 가상 캐릭터 시트 100종(80 train / 20 eval_unseen), `--with-sheet` SFT(8,259 + 1,741), `export_dpo.py` 19,144 페어, `eval_sheet.py` 4대 지표 채점기 (**테스트 135건 · SHA256SUMS 33개 파일**)
 - [x] **v0.8.0 실전 학습 전 리스크 정리** — 희소 구간 보강(+200 생성형 `g4001`~`g4200` · +40 멀티턴 `m1001`~`m1040`), DPO 리밸런싱 **27,463페어(시트 위반 30.00%)** + 2단계 분리(`--stage`), `audit_leakage.py` 누수 감사, `eval/unseen_60_rubric.jsonl` 60건 + `RUBRIC.md` (**전체 10,240건 · 33개 데이터 파일 · 테스트 153건 · SHA256SUMS 35개 파일**)
 - [x] **v0.9.0 실전 투입력 고도화** — 초단문·리액션 160건(`g4201`~`g4360`) · 치환자·조사 보존 120건(`g4361`~`g4480`) + `eval_placeholders.py` · 모름/거절 120건(`g4481`~`g4600`) · `run_baseline.py` + `BENCHMARK.md`(미실행 TBD) (**전체 10,640건 · 36개 데이터 파일 · 테스트 179건 · SHA256SUMS 38개 파일**)
-- [x] **v1.0.0 8대 개선** — 누수 임계치 0.92 + 34쌍 분류 리포트 · `validate.py` 교차 규칙 3종 · `provenance` 필드(10,740건 전부 `synthetic_edited`) + `--provenance` 필터 · Track A 희소 구간 정책 · `eval_placeholders.py` 조사·잔재·태그 정밀 검사(전수 0건) · GPU 없는 `eval_predictions.py` + `PREDICTIONS_FORMAT.md` · 게임 프롬프트 `export_game_prompts.py` + `dist/game_prompts_sample.json` · `release_diff.py` + `eval/release_diff_v1.0.0.md` (**전체 10,640건 · 36개 데이터 파일 · 시트 100종 · SHA256SUMS 38개 파일**) 
+- [x] **v1.0.0 8대 개선** — 누수 임계치 0.92 + 34쌍 분류 리포트 · `validate.py` 교차 규칙 3종 · `provenance` 필드(10,740건 전부 `synthetic_edited`) + `--provenance` 필터 · Track A 희소 구간 정책 · `eval_placeholders.py` 조사·잔재·태그 정밀 검사(전수 0건) · GPU 없는 `eval_predictions.py` + `PREDICTIONS_FORMAT.md` · 게임 프롬프트 `export_game_prompts.py` + `examples/game_prompts_sample.json` · `release_diff.py` + `eval/release_diff_v1.0.0.md` (**전체 10,640건 · 36개 데이터 파일 · 시트 100종 · SHA256SUMS 38개 파일**) 
+- [x] **v1.0.1 인용·배포·인간 검수 기반 정리** — `CITATION.cff`(CFF 1.2.0) · 게임 프롬프트 샘플 추적 경로 `examples/game_prompts_sample.json` · HF 카드 `configs` 13종(ko_maltu_db 5,000 · native_ko_v1 4,600 · conversations_v1 1,040 · 시트 80/20 · SFT 4종 · DPO 3종 · unseen_60) · 인간 검수 골든 후보 108건(`eval/human_golden_candidates_styles_108.csv`·`.md`) + 60건 평가 레퍼런스 + `scripts/apply_human_golden.py`(승인 가드·`--dry-run`) + `eval/HUMAN_GOLDEN_GUIDE.md` (**데이터 10,640건·36개 파일·시트 100종·SHA256SUMS 38개 파일 유지, `human` 0건 유지**)
 - [ ] 일상 상황 확장 (현재 리라이트 299개 상황 · 5,000건, 전체 10,640건)
 - [ ] 관계별(친한 친구 / 연인 / 직장 상사 / 고객 / 가족) 화용 변화 세트 추가
 - [x] 지역 방언(경상·전라·충청·강원·제주) 선택 확장
@@ -797,3 +841,5 @@ python3 scripts/migrate_v0_2_0.py           # 적용(여러 번 실행해도 동
 - 데이터(`data/`, 병합본 JSONL/Parquet): [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) (출처 표기 시 상업적 이용 가능)
 - 문서(`README.md`, `CONTRIBUTING.md`, `taxonomy.md`, `dataset_card/` 등 `*.md`): CC-BY-4.0
 - 코드 및 스키마(`scripts/`, `schema/`, `tests/`): MIT License
+
+인용 메타데이터는 저장소 루트 [`CITATION.cff`](CITATION.cff)(CFF 1.2.0)에 있습니다. `dataset_card/README.md`의 BibTeX 예시와 Hugging Face URL을 함께 참고하세요.

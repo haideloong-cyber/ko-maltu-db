@@ -39,14 +39,46 @@ configs:
     data_files:
       - split: eval_unseen
         path: virtual_sheets_eval_unseen.jsonl
+  - config_name: sft_openai
+    data_files:
+      - split: train
+        path: sft_openai.jsonl
+  - config_name: sft_sharegpt
+    data_files:
+      - split: train
+        path: sft_sharegpt.jsonl
+  - config_name: sft_sheet_train_openai
+    data_files:
+      - split: train
+        path: sft_sheet_train_openai.jsonl
+  - config_name: sft_sheet_eval_unseen_openai
+    data_files:
+      - split: eval_unseen
+        path: sft_sheet_eval_unseen_openai.jsonl
+  - config_name: dpo_stage1_translationese
+    data_files:
+      - split: train
+        path: dpo_stage1_translationese.jsonl
+  - config_name: dpo_stage2_sheet_compliance
+    data_files:
+      - split: train
+        path: dpo_stage2_sheet_compliance.jsonl
+  - config_name: dpo_eval_unseen_balanced
+    data_files:
+      - split: eval_unseen
+        path: dpo_eval_unseen_balanced.jsonl
+  - config_name: unseen_60_rubric
+    data_files:
+      - split: eval
+        path: unseen_60_rubric.jsonl
 ---
 
 # ko-maltu-db
 
-**한국어 사람 말투 데이터셋 (v1.0.0, 3트랙 · 10,640건 + 캐릭터 시트 100종)** — 리라이트 병렬 데이터 5,000건(299개 상황)에 더해, `base_text` 없이 상황·의도에서 바로 자연스러운 한국어 대사를 생성하는 생성형 4,600건과, 감정·긴장 변화에 따라 말투가 흔들리는 멀티턴 대화 1,040개(3,312턴)를 담았습니다. v0.7.0에서는 **가상 캐릭터 시트 100종(80 train / 20 eval_unseen)**과 시트 주입 SFT(`--with-sheet`)·DPO 변환기(`export_dpo.py`)·자동 채점기(`eval_sheet.py`)를 추가했습니다. v0.8.0에서는 희소 구간 보강(+200 생성형 · +40 멀티턴), **DPO 리밸런싱(시트 위반 30.00%)과 2단계 분리(`--stage`)**, **누수 감사(`scripts/audit_leakage.py`)**, **2계층 블라인드 평가셋 60건(`eval/unseen_60_rubric.jsonl` + `eval/RUBRIC.md`)**을 추가했습니다. v0.9.0에서는 **초단문·리액션 160건(`short_reactions_v9`)**, **치환자·조사 보존 120건(`placeholder_josa_v9`) + `eval_placeholders.py`**, **모름/거절 120건(`in_character_refusal_v9`)**, **4B~8B 재현용 `eval/run_baseline.py` + 미실행(TBD) `eval/BENCHMARK.md`**를 추가했습니다. v1.0.0에서는 모든 스키마·레코드·시트에 **`provenance`**(`human`/`synthetic_edited`/`synthetic_raw`) 필드를 추가하고 전 데이터를 정직하게 `synthetic_edited`로 태깅했습니다. 누수 감사 기본 임계치 0.92 하향(`eval/LEAKAGE_REPORT.md`), `validate.py` 교차 규칙 3종, Track A 희소 구간(`email`·`customer_support`) 정책 명문화, `eval_placeholders.py` 조사·잔재·대괄호 태그 정밀 검사(`--scan-all` 0건), GPU 없는 `scripts/eval_predictions.py` + `eval/PREDICTIONS_FORMAT.md`, 게임 프롬프트 프리셋 `scripts/export_game_prompts.py`, 릴리즈 diff `scripts/release_diff.py`를 추가했습니다(데이터 10,640건·36개 파일·시트 100종 유지).
+**한국어 사람 말투 데이터셋 (v1.0.1, 3트랙 · 10,640건 + 캐릭터 시트 100종)** — 리라이트 병렬 데이터 5,000건(299개 상황)에 더해, `base_text` 없이 상황·의도에서 바로 자연스러운 한국어 대사를 생성하는 생성형 4,600건과, 감정·긴장 변화에 따라 말투가 흔들리는 멀티턴 대화 1,040개(3,312턴)를 담았습니다. v0.7.0에서는 **가상 캐릭터 시트 100종(80 train / 20 eval_unseen)**과 시트 주입 SFT(`--with-sheet`)·DPO 변환기(`export_dpo.py`)·자동 채점기(`eval_sheet.py`)를 추가했습니다. v0.8.0에서는 희소 구간 보강(+200 생성형 · +40 멀티턴), **DPO 리밸런싱(시트 위반 30.00%)과 2단계 분리(`--stage`)**, **누수 감사(`scripts/audit_leakage.py`)**, **2계층 블라인드 평가셋 60건(`eval/unseen_60_rubric.jsonl` + `eval/RUBRIC.md`)**을 추가했습니다. v0.9.0에서는 **초단문·리액션 160건(`short_reactions_v9`)**, **치환자·조사 보존 120건(`placeholder_josa_v9`) + `eval_placeholders.py`**, **모름/거절 120건(`in_character_refusal_v9`)**, **4B~8B 재현용 `eval/run_baseline.py` + 미실행(TBD) `eval/BENCHMARK.md`**를 추가했습니다. v1.0.0에서는 모든 스키마·레코드·시트에 **`provenance`**(`human`/`synthetic_edited`/`synthetic_raw`) 필드를 추가하고 전 데이터를 정직하게 `synthetic_edited`로 태깅했습니다. 누수 감사 기본 임계치 0.92 하향(`eval/LEAKAGE_REPORT.md`), `validate.py` 교차 규칙 3종, Track A 희소 구간(`email`·`customer_support`) 정책 명문화, `eval_placeholders.py` 조사·잔재·대괄호 태그 정밀 검사(`--scan-all` 0건), GPU 없는 `scripts/eval_predictions.py` + `eval/PREDICTIONS_FORMAT.md`, 게임 프롬프트 프리셋 `scripts/export_game_prompts.py`, 릴리즈 diff `scripts/release_diff.py`를 추가했습니다(데이터 10,640건·36개 파일·시트 100종 유지). v1.0.1에서는 **`CITATION.cff`(CFF 1.2.0)**, 게임 프롬프트 샘플의 추적 경로 `examples/game_prompts_sample.json`, Hugging Face 카드의 13개 `configs`(리라이트·생성형·멀티턴·시트·SFT·DPO·평가셋) 명시, **인간 검수용 골든 후보 108건 시트 + `scripts/apply_human_golden.py`**를 추가했습니다. `provenance: human`은 사람이 직접 검수·승인한 레코드에만 반영되며, v1.0.1 시점에는 자동으로 바꾼 레코드가 없습니다.
 LLM·챗봇·창작 도구가 번역투 없는 자연스러운 한국어 말투를 학습하거나 Few-shot으로 참고할 수 있도록 만들었습니다.
 
-> GitHub 저장소: [haideloong-cyber/ko-maltu-db](https://github.com/haideloong-cyber/ko-maltu-db) · 버전 `v1.0.0`
+> GitHub 저장소: [haideloong-cyber/ko-maltu-db](https://github.com/haideloong-cyber/ko-maltu-db) · 버전 `v1.0.1` · 인용 `CITATION.cff`
 
 ## 데이터 요약
 
@@ -62,6 +94,40 @@ LLM·챗봇·창작 도구가 번역투 없는 자연스러운 한국어 말투�
 - 멀티턴 `style_shift`: 1,024/1,040 (98.5%) · `tension` 4단계(`low`/`mid`/`high`/`explosive`)
 - 모든 레코드는 JSONL 원문이며, 리라이트 병합본 `ko_maltu_db.jsonl`은 5,000건입니다. `native_ko_v1.jsonl`은 트랙 B 샤드(`native_ko_v1` + `batch1`~`9` + `rare_v8` + `short_reactions_v9` + `placeholder_josa_v9` + `in_character_refusal_v9`, 4,600건)를, `conversations_v1.jsonl`은 트랙 C 샤드(`conversations_v1` + `batch1`~`5` + `rare_v8`, 1,040대화)를 병합한 것입니다.
 - `configs`의 `default`는 리라이트 병합본, `generative`·`multiturn`은 각 트랙 병합본, `character_sheets_train`·`character_sheets_eval_unseen`은 v0.7.0 캐릭터 시트입니다.
+
+### Hugging Face `configs` 13종 (v1.0.1)
+
+Hugging Face 저장소 루트에 실제로 올라가 있는 JSONL 파일과 1:1로 맞춘 `configs`입니다. `load_dataset("haideloong-cyber/ko-maltu-db")`는 첫 번째 `default` config(`ko_maltu_db.jsonl`, `train`)로 모호함 없이 로드됩니다.
+
+| config_name | 파일 | split | 행 수(대략) | 내용 |
+| --- | --- | --- | ---: | --- |
+| `default` | `ko_maltu_db.jsonl` | `train` | 5,000 | 트랙 A 리라이트 병합본 |
+| `generative` | `native_ko_v1.jsonl` | `train` | 4,600 | 트랙 B 생성형 병합본 |
+| `multiturn` | `conversations_v1.jsonl` | `train` | 1,040 | 트랙 C 멀티턴 대화 병합본 |
+| `character_sheets_train` | `virtual_sheets_train.jsonl` | `train` | 80 | 캐릭터 시트 train |
+| `character_sheets_eval_unseen` | `virtual_sheets_eval_unseen.jsonl` | `eval_unseen` | 20 | 캐릭터 시트 eval_unseen |
+| `sft_openai` | `sft_openai.jsonl` | `train` | 10,640 | SFT(OpenAI messages) |
+| `sft_sharegpt` | `sft_sharegpt.jsonl` | `train` | 10,640 | SFT(ShareGPT) |
+| `sft_sheet_train_openai` | `sft_sheet_train_openai.jsonl` | `train` | 8,797 | 시트 주입 SFT train |
+| `sft_sheet_eval_unseen_openai` | `sft_sheet_eval_unseen_openai.jsonl` | `eval_unseen` | 1,843 | 시트 주입 SFT eval_unseen |
+| `dpo_stage1_translationese` | `dpo_stage1_translationese.jsonl` | `train` | 16,576 | DPO 1단계(번역투 반례) |
+| `dpo_stage2_sheet_compliance` | `dpo_stage2_sheet_compliance.jsonl` | `train` | 7,104 | DPO 2단계(시트 위반 반례) |
+| `dpo_eval_unseen_balanced` | `dpo_eval_unseen_balanced.jsonl` | `eval_unseen` | 4,926 | DPO eval_unseen 균형 |
+| `unseen_60_rubric` | `unseen_60_rubric.jsonl` | `eval` | 60 | 2계층 블라인드 평가 60문항 |
+
+```python
+from datasets import load_dataset
+
+ds = load_dataset("haideloong-cyber/ko-maltu-db")                                # default · ko_maltu_db.jsonl (train)
+gen = load_dataset("haideloong-cyber/ko-maltu-db", "generative")               # native_ko_v1.jsonl (train)
+sft = load_dataset("haideloong-cyber/ko-maltu-db", "sft_openai")               # sft_openai.jsonl (train)
+rub = load_dataset("haideloong-cyber/ko-maltu-db", "unseen_60_rubric")          # unseen_60_rubric.jsonl (eval)
+```
+
+### 인간 검수 골든 시트 (v1.0.1)
+
+- `eval/human_golden_candidates_styles_108.csv` · `.md` — 36개 말투 × 3건 = **108건** 검수 후보. `approved` 열에 사람이 직접 승인 표시를 한 행만 `scripts/apply_human_golden.py`가 `provenance: "human"`·`reviewed_by_native: true`로 반영합니다.
+- 자세한 2단계 절차는 저장소의 `eval/HUMAN_GOLDEN_GUIDE.md`를 참고하세요. 이 데이터셋 카드 시점의 모든 레코드는 여전히 `synthetic_edited`입니다.
 
 ### 캐릭터 시트 100종 (v0.7.0 · 80 train / 20 eval_unseen)
 
@@ -291,11 +357,13 @@ python3 scripts/eval_sheet.py --predictions preds.jsonl --sheet-split eval_unsee
 
 ```bibtex
 @dataset{ko_maltu_db_2026,
-  author  = {haideloong-cyber and ko-maltu-db contributors},
+  author  = {Kim, Jaehyeon (haideloong-cyber) and ko-maltu-db contributors},
   title   = {ko-maltu-db: Korean Everyday Speech Style Parallel Dataset},
   year    = {2026},
-  version = {v1.0.0},
+  version = {v1.0.1},
   license = {CC-BY-4.0},
   url     = {https://github.com/haideloong-cyber/ko-maltu-db}
 }
 ```
+
+기계 판독용 인용 메타데이터는 저장소 루트 `CITATION.cff`(CFF 1.2.0, Hugging Face URL 포함)에 있습니다.
