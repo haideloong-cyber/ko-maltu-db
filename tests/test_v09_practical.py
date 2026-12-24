@@ -253,24 +253,14 @@ class InCharacterRefusalV09Tests(unittest.TestCase):
         for r in self.recs:
             self.assertEqual(len(r["avoid_examples"]), len(set(r["avoid_examples"])))
             self.assertGreaterEqual(len(r["avoid_examples"]), 2)
-            # avoid_examples 중 최소 1개는 전형적 AI 회귀 문장
+            # v1.3.0: 모든 항목이 AI 회귀/탈캐릭터 대조 표지를 갖췄고, 레코드마다 강한 AI 회귀 표지가 최소 1개
+            for a in r["avoid_examples"]:
+                self.assertTrue(
+                    V.AI_REGRESSION_MARKER_RE.search(a) or V.OUT_OF_CHARACTER_MARKER_RE.search(a),
+                    (r["id"], a),
+                )
             self.assertTrue(
-                any(
-                    k in a
-                    for a in r["avoid_examples"]
-                    for k in (
-                        "AI로서",
-                        "설명드리겠습니다",
-                        "안내드리겠습니다",
-                        "알려드리겠습니다",
-                        "프로그래밍 언어",
-                        "불가능하며",
-                        "입니다.",
-                        "바랍니다.",
-                        "도움이 됩니다",
-                        "좋습니다",
-                    )
-                ),
+                any(V.AI_REGRESSION_MARKER_RE.search(a) for a in r["avoid_examples"]),
                 r["id"],
             )
 
@@ -333,7 +323,7 @@ class GlobalDatasetV09Tests(unittest.TestCase):
                 new_ids.add(r["id"])
                 for a in r["avoid_examples"]:
                     new_avoids.add(a)
-        self.assertEqual(len(new_avoids), 787)  # v1.2.0 하드 네거티브 재생성 후 3개 v0.9 샤드 800항목의 고유 문장
+        self.assertEqual(len(new_avoids), 800)  # v1.3.0 refusal 240문장 전량 복원 후 3개 v0.9 샤드 800항목의 고유 문장
         rejected = {p["rejected"] for p in pairs}
         self.assertTrue(new_avoids.issubset(rejected))
 

@@ -118,6 +118,15 @@
 - **마이그레이션**: `scripts/migrate_v1_2_0.py`(`--check`로 변경 예정 확인, idempotent) — v1.1.1 골격 반복 항목을 하드 네거티브로 교체하고 Track E 47레코드·방언 밈 정리를 재현합니다.
 - **추가 검증**: `python3 scripts/validate.py`(6트랙 + human 회귀셋) · `python3 -m unittest discover -s tests -v` · `python3 scripts/eval_placeholders.py --scan-all` · `sha256sum -c data/SHA256SUMS`.
 
+## v1.3.0 AI 회귀 거절문 보존 · 한국어 오타/중복 어절 금지
+
+- **AI 회귀 거절문 보존 (`scripts/validate.py` 규칙 11a)**: `data/generative/in_character_refusal_v9.jsonl`의 모든 레코드는 `avoid_examples`를 2개 이상 유지해야 하고, 각 항목이 AI/어시스턴트 회귀 또는 탈캐릭터(OOC) 대조 표지를 포함하며, 레코드마다 최소 1개는 강한 AI 회귀 표지(`AI`·`인공지능`·`언어 모델`·`어시스턴트`·`챗봇`·`시스템 프롬프트/지침`·`학습 데이터`·`가이드라인`·`챗GPT`·`프로그래밍 언어`)를 가져야 합니다. 자동 보일러플레이트 치환으로 이 대조 신호를 덮어쓰면 **하드 오류**입니다.
+- **한국어 활용 오타 금지 (규칙 11b)**: 비-방어(adversarial 제외) 파일의 `text`·`avoid_examples`·`situation`·`intent`·턴 `text`·`response`·`base_text`에 `뵙니`가 있으면 **하드 오류**입니다(`뵈니까`로 씁니다).
+- **사고성 인접 중복 어절 금지 (규칙 11c)**: 같은 어절이 바로 두 번 반복되면(`요청 요청`, `거래 거래` 등) **하드 오류**입니다. `대박 대박`·`진짜 진짜`·`잠깐 잠깐`·`뭔데 뭔데`·`간다 간다`·`괜차나 괜차나`·`정말 정말`·`빨리 빨리` 같은 의도적 반복 표현은 허용합니다. 카테고리 이름 자체를 만들 때도 `중고거래 거래 확정`처럼 같은 명사를 겹치지 마세요(`중고거래 확정`).
+- **상투어 어미·접두·이중 수동 회피**: `avoid_examples`는 `확인해 주시기 바랍니다.`·`회신해 주시기 바랍니다.` 같은 3단어 어미 프레임을 한 곳에 몰리게 쓰지 말고(전 코퍼스 상한 120회, `migrate_v1_3_0.py` 기준), `지금 제 상태는`·`이번 연락의 목적은`·`현재 필요한 사항은` 접두와 `~되어졌`/`~되어집`/`~안내를 진행하고자`/`진행하고자 합니다`·이중 목적어 `…를 …을 진행` 같은 기계적 상투어를 쓰지 마세요.
+- **마이그레이션**: `scripts/migrate_v1_3_0.py`(`--check`로 변경 예정 확인, idempotent) — AI 회귀 거절문 복원, `뵙니`·중복 어절·`g4003` 정리, 상투어/이중 수동 `avoid_examples` 5,662개 항목(4,473레코드) 재작성을 재현합니다. `short_reactions_v9`의 AI 회귀 키워드 4종 불변식은 유지합니다.
+- **추가 검증**: `python3 scripts/validate.py`(6트랙 + human 회귀셋 + 규칙 11) · `python3 -m unittest discover -s tests -v` · `python3 scripts/eval_placeholders.py --scan-all` · `sha256sum -c data/SHA256SUMS`.
+
 ## v1.2.1 스플라이스 금지 규칙 · 지정 문구 정리
 
 - **기계적 스플라이스 금지 (`scripts/validate.py` v1.2.1 규칙)**: `avoid_examples`에 ① `category` 원문 + `에 대해 말씀드리면`·`에 관한 말씀을 드리면`·`을 통해 말씀드리면`·`를 통해 말씀드리면`·`이 연락을 통해`·`이 메시지를 통해` 같은 기계적 삽입문을 붙이거나, ② `text` 본문 80% 이상을 그대로 두고 앞에 `저는`·`나는`·`당신은`만 덧붙이면 **하드 오류**입니다. 오답 예시는 원문을 복사해 접두·삽입하지 말고, 실제 구문 변환(`~하는 것이 가능하다`·`~되어졌다`·`~에 의해`·`-들`·`~을 진행하다`·`~에 관한`)으로만 자연스럽게 만드세요.
@@ -163,7 +172,7 @@
 - 스키마: `schema/maltu.schema.json`(트랙 A), `schema/generative.schema.json`(트랙 B), `schema/multiturn.schema.json`(트랙 C), `schema/long_horizon.schema.json`(트랙 D, v1.1.0), `schema/emotion_matrix.schema.json`(트랙 E, v1.1.0), `schema/adversarial.schema.json`(트랙 F, v1.1.0), `schema/character_sheet.schema.json`(v0.7.0 캐릭터 시트) — 공통 JSON Schema draft 2020-12
 - v1.2.0 회귀셋 스키마: `schema/human_regression.schema.json` (`data/human_regression/*.jsonl` — 현재 0건, `provenance: "human"` 전용 · `eval/HUMAN_REGRESSION_GUIDE.md`)
 - 검증기: `scripts/validate.py` — `data/` 하위 폴더를 보고 6트랙으로 자동 라우팅해 `type`, `required`, `enum`, `minLength`, `maxLength`, `pattern`, `items`, `minItems`, `maxItems`, `uniqueItems`, `additionalProperties`를 모두 검사합니다. 트랙 A는 `id == {group_id}_{style}`, `base_text != text`, 중복 `id`·`(group_id, style)`·`text`, 그룹 내 `domain`/`category` 일관성(및 예외 그룹 제외 `situation`/`base_text` 일관성)을 확인합니다. 트랙 B·C는 중복 `id`·중복 `text`(트랙 C는 턴별), 번역투 금지어, `verified: true`, 턴 번호 연속성·화자 A/B 교대를 검사하고, 트랙을 넘어 `id`·발화 `text`가 겹치지 않는지도 확인합니다. `relationship`(화자 관계)은 페르소나·아키타입·말투에 따라 그룹 안에서 달라지는 것이 허용됩니다.
-- 단위 테스트: `tests/test_validate.py`, `tests/test_eval_style.py`, `tests/test_v04_tracks.py`, `tests/test_v07_sheets_dpo.py`, `tests/test_v08_quality.py`, `tests/test_v09_practical.py`, `tests/test_v1_0_0.py`, `tests/test_v1_0_1.py`, `tests/test_v1_1_0.py`, `tests/test_v1_1_1.py`, `tests/test_v1_2_0.py`, `tests/test_v1_2_1.py` (표준 `unittest`, `pytest`에서도 실행 가능 · v1.2.1 기준)
+- 단위 테스트: `tests/test_validate.py`, `tests/test_eval_style.py`, `tests/test_v04_tracks.py`, `tests/test_v07_sheets_dpo.py`, `tests/test_v08_quality.py`, `tests/test_v09_practical.py`, `tests/test_v1_0_0.py`, `tests/test_v1_0_1.py`, `tests/test_v1_1_0.py`, `tests/test_v1_1_1.py`, `tests/test_v1_2_0.py`, `tests/test_v1_2_1.py`, `tests/test_v1_3_0.py` (표준 `unittest`, `pytest`에서도 실행 가능 · v1.3.0 기준)
 - 통계: `python3 scripts/stats.py` (3트랙 요약·tension 분포·style_shift 비율)
 - 경량 평가 하네스: `python3 scripts/eval_style.py --self-test` / `--predictions preds.jsonl` (리라이트 트랙 5,000건 대상 · `avoid_examples` 회피율·스타일 어미 적합도·`base_text` 복사 회피율)
 - LoRA SFT 변환: `python3 scripts/export_sft.py --format openai|sharegpt --tracks rewrite,generative,multiturn --out dist/sft_openai.jsonl`

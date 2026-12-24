@@ -60,13 +60,25 @@ abstract: >-
   long_horizon self-call); and the exact text fixes for lh0003 turn 1,
   g0203_polite_warm, em0002_playful and g4201_polite_neutral were applied.
   All 10,866 records remain synthetic_edited (human stays 0).
+  v1.3.0 is a pure quality-upgrade release (record count, file count and
+  provenance unchanged: 10,866 records, 39 data files, all synthetic_edited,
+  human 0). The restored in_character_refusal_v9 shard (120 records) now has
+  240 tailored AI-regression / out-of-character refusal avoid_examples (was
+  down to 9/120 records with any AI marker due to an earlier boilerplate
+  overwrite); Korean errors were fixed (뵙니 -> 뵈니까, duplicate 요청 요청,
+  중고거래 거래 확정, g4003_dialect_jeolla speech level); overused
+  avoid_examples ending frames were capped (highest 874 -> 121) and 5,662
+  boilerplate items across 4,473 records were rewritten as situation-based
+  hard negatives, with zero ~되어졌 / ~되어집 / ~안내를 진행하고자 forms; and
+  validate.py gained rules protecting the refusal shard AI markers, blocking
+  the 뵙니 typo and accidental duplicate adjacent words.
 authors:
   - family-names: Kim
     given-names: Jaehyeon
     alias: haideloong-cyber
     website: "https://github.com/haideloong-cyber"
 license: CC-BY-4.0
-version: 1.2.1
+version: 1.3.0
 date-released: 2026-12-24
 url: "https://github.com/haideloong-cyber/ko-maltu-db"
 repository-code: "https://github.com/haideloong-cyber/ko-maltu-db"

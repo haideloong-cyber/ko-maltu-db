@@ -484,10 +484,14 @@ class HardNegativeMigrationTests(unittest.TestCase):
             )
             self.assertFalse(any("도움이 되셨길" in a for a in r["avoid_examples"]), r["id"])
         ref = _load_jsonl(DATA / "generative" / "in_character_refusal_v9.jsonl")
-        kws_ref = ("AI로서", "설명드리겠습니다", "안내드리겠습니다", "알려드리겠습니다", "프로그래밍 언어", "불가능하며", "입니다.", "바랍니다.", "도움이 됩니다", "좋습니다")
         for r in ref:
             self.assertGreaterEqual(len(r["avoid_examples"]), 2)
-            self.assertTrue(any(k in a for a in r["avoid_examples"] for k in kws_ref), r["id"])
+            for a in r["avoid_examples"]:
+                self.assertTrue(
+                    V.AI_REGRESSION_MARKER_RE.search(a) or V.OUT_OF_CHARACTER_MARKER_RE.search(a),
+                    (r["id"], a),
+                )
+            self.assertTrue(any(V.AI_REGRESSION_MARKER_RE.search(a) for a in r["avoid_examples"]), r["id"])
 
 
 # ---------------------------------------------------------------------------
@@ -617,23 +621,23 @@ class ReleaseV120Tests(unittest.TestCase):
 
     def test_version_bumped_to_1_2_0_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.2.1", citation)
+        self.assertIn("version: 1.3.0", citation)
         self.assertIn("v1.2.0 is a data-quality and regression-scaffolding release", citation)
-        self.assertIn('version = "1.2.1"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.3.0"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.2.1")
+        self.assertEqual(ko_maltu.__version__, "1.3.0")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.2.1")
+        self.assertEqual(GP.DATA_VERSION, "v1.3.0")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.2.1")
+        self.assertEqual(sample["data_version"], "v1.3.0")
 
     def test_docs_mention_v120(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         for needle in (
             "v1.2.0",
-            "version-v1.2.1-blue",
+            "version-v1.3.0-blue",
             "eval/release_diff_v1.2.0.md",
             "migrate_v1_2_0.py",
             "HUMAN_REGRESSION_GUIDE.md",

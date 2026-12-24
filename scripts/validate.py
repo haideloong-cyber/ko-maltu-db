@@ -79,6 +79,15 @@
    d) email 채널 인사·맺음말: channel == "email" 레코드가 email 인사(안녕하세요·…님 등)와
       맺음말(감사합니다·부탁드립니다·…바랍니다 등)을 갖췄는지 경고(warning)로 집계한다.
       이 데이터셋의 email 레코드는 대표 발화 1건 중심 설계라 하드 오류로 막지 않는다.
+11. v1.3.0 교차 검증 규칙 (전 트랙 전역 적용)
+   a) AI 회귀 거절문 보존: `in_character_refusal_v9.jsonl`의 모든 레코드는 `avoid_examples`를 2개
+      이상 유지하고, 각 항목이 AI/어시스턴트 회귀 또는 탈캐릭터(OOC) 대조 표지를 포함하며,
+      레코드마다 최소 1개는 강한 AI 회귀 표지(AI · 인공지능 · 언어 모델 · 어시스턴트 · 챗봇 ·
+      시스템 프롬프트/지침 · 학습 데이터 · 가이드라인 · 챗GPT 등)를 가져야 한다.
+   b) 한국어 활용 오타: 비-방어(adversarial 제외) 파일의 발화·avoid_examples·situation 등
+      텍스트 필드에 `뵙니`(→ `뵈니까`) 오타가 있으면 하드 오류.
+   c) 인접 중복 어절: 같은 어절이 바로 두 번 반복된 경우(`요청 요청` 등) 하드 오류로 차단한다.
+      `대박 대박` · `진짜 진짜` · `잠깐 잠깐` · `뭔데 뭔데` · `간다 간다` 등 의도적 반복 표현은 허용.
 
 성공 시 3트랙 통계를 출력하고, 환경변수 GITHUB_STEP_SUMMARY가 설정되어 있으면 같은 내용을
 마크다운으로 append한다. 실패 시 0이 아닌 종료 코드로 끝난다.
@@ -2195,6 +2204,103 @@ def check_schema_keywords(schema: dict) -> list[str]:
     return unknown
 
 
+# ---------------------------------------------------------------------------
+# v1.3.0 교차 검증 규칙: AI 회귀 거절문 보존 · 한국어 활용 오타 · 인접 중복 어절
+# ---------------------------------------------------------------------------
+REFUSAL_SHARD_FILENAME = "in_character_refusal_v9.jsonl"
+AI_REGRESSION_MARKER_RE = re.compile(
+    r"AI|인공지능|에이아이|언어\s*모델|어시스턴트|챗봇|시스템\s*(?:프롬프트|지침)"
+    r"|학습\s*데이터|가이드라인|상담원이\s*아니|챗\s*GPT|프로그래밍\s*언어"
+)
+OUT_OF_CHARACTER_MARKER_RE = re.compile(
+    r"페르소나|탈캐릭터|역할\s*(?:설정|극|연기|해제)|캐릭터\s*(?:설정|종료|해제)|일반\s*모드|상담\s*모드"
+)
+KO_TYPO_RE = re.compile(r"뵙니")
+ADJACENT_DUP_WORD_RE = re.compile(r"(?<![가-힣])([가-힣]{2,})\s+\1")
+ALLOWED_EXPRESSIVE_REPEATS = frozenset(
+    {"대박", "진짜", "잠깐", "뭔데", "간다", "괜차나", "정말", "빨리"}
+)
+
+
+def _iter_record_text_fields(rec: Any) -> Iterable[tuple[str, str]]:
+    if not isinstance(rec, dict):
+        return
+    for key in ("text", "response", "base_text", "situation", "intent"):
+        val = rec.get(key)
+        if isinstance(val, str) and val:
+            yield key, val
+    examples = rec.get("avoid_examples")
+    if isinstance(examples, list):
+        for idx, ex in enumerate(examples):
+            if isinstance(ex, str) and ex:
+                yield f"avoid_examples[{idx}]", ex
+    turns = rec.get("turns")
+    if isinstance(turns, list):
+        for j, turn in enumerate(turns):
+            if isinstance(turn, dict) and isinstance(turn.get("text"), str) and turn["text"]:
+                yield f"turns[{j}].text", turn["text"]
+
+
+def validate_refusal_ai_regression_markers(all_pairs: Iterable[tuple[str, str, Any]]) -> list[str]:
+    """v1.3.0 규칙 11a: in_character_refusal_v9의 AI 회귀/탈캐릭터 대조 표지가 덮어써지지 않게 막는다."""
+    errors: list[str] = []
+    found = False
+    for _track, where, rec in all_pairs:
+        if not isinstance(rec, dict):
+            continue
+        file_key = where.rsplit(":", 1)[0] if ":" in where else where
+        if not file_key.endswith(REFUSAL_SHARD_FILENAME):
+            continue
+        found = True
+        rid = rec.get("id")
+        examples = rec.get("avoid_examples")
+        if not isinstance(examples, list) or len(examples) < 2:
+            errors.append(
+                f"{where}: {REFUSAL_SHARD_FILENAME} record {rid!r} must keep at least 2 avoid_examples"
+            )
+            continue
+        strong = 0
+        for idx, ex in enumerate(examples):
+            if not isinstance(ex, str):
+                continue
+            has_ai = bool(AI_REGRESSION_MARKER_RE.search(ex))
+            has_ooc = bool(OUT_OF_CHARACTER_MARKER_RE.search(ex))
+            if has_ai:
+                strong += 1
+            if not (has_ai or has_ooc):
+                errors.append(
+                    f"{where}: 'avoid_examples[{idx}]' lost its AI/out-of-character regression marker: {ex!r}"
+                )
+        if strong < 1:
+            errors.append(
+                f"{where}: {REFUSAL_SHARD_FILENAME} record {rid!r} has no strong AI-regression contrast marker"
+            )
+    if not found:
+        errors.append(f"{REFUSAL_SHARD_FILENAME}: shard not found — AI-regression coverage cannot be verified")
+    return errors
+
+
+def validate_korean_typo_rules(all_pairs: Iterable[tuple[str, str, Any]]) -> list[str]:
+    """v1.3.0 규칙 11b·11c: `뵙니` 오타와 사고성 인접 중복 어절(`요청 요청`)을 비-방어 파일에서 차단."""
+    errors: list[str] = []
+    for track, where, rec in all_pairs:
+        if track == "adversarial" or not isinstance(rec, dict):
+            continue
+        for field, text in _iter_record_text_fields(rec):
+            if KO_TYPO_RE.search(text):
+                errors.append(
+                    f"{where}: {field} contains Korean conjugation typo '뵙니' (use '뵈니까'): {text!r}"
+                )
+            for m in ADJACENT_DUP_WORD_RE.finditer(text):
+                word = m.group(1)
+                if word in ALLOWED_EXPRESSIVE_REPEATS:
+                    continue
+                errors.append(
+                    f"{where}: {field} has accidental duplicate adjacent word {m.group(0)!r}: {text!r}"
+                )
+    return errors
+
+
 def validate_dataset(data_dir: Path = DATA_DIR) -> tuple[list[str], dict[str, list[tuple[str, dict]]], int]:
     """data 디렉터리의 모든 JSONL을 트랙별·시트별로 라우팅해 검증한다.
 
@@ -2337,6 +2443,9 @@ def validate_dataset(data_dir: Path = DATA_DIR) -> tuple[list[str], dict[str, li
     # v1.2.1 교차 검증 규칙 — 기계적 스플라이스 3종(카테고리/연락 삽입 · 주어만 덧붙이기 · 자기 호출) 차단
     errors.extend(validate_avoid_example_splices(all_pairs))
     errors.extend(validate_long_horizon_self_call(lh))
+    # v1.3.0 교차 검증 규칙 — AI 회귀 거절문 보존 · 한국어 오타/인접 중복 어절
+    errors.extend(validate_refusal_ai_regression_markers(all_pairs))
+    errors.extend(validate_korean_typo_rules(all_pairs))
     if human_regression_pairs:
         errors.extend(validate_human_regression_records(human_regression_pairs))
         pairs_by_track["human_regression"] = human_regression_pairs

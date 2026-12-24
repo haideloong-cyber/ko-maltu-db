@@ -127,7 +127,7 @@ class SpliceCleanupTests(unittest.TestCase):
                     exact[ex] += 1
                     cnt[V.normalize_avoid_skeleton(ex, rec)] += 1
         self.assertEqual(sum(exact.values()), 20476)
-        self.assertEqual(len(exact), 20410)
+        self.assertEqual(len(exact), 20187)
         self.assertLessEqual(max(exact.values()), 2)
         self.assertGreaterEqual(len(exact), 20000)
         self.assertLessEqual(max(max(c.values()) for c in per_file.values()), V.AVOID_SKELETON_MAX_PER_FILE)
@@ -140,16 +140,20 @@ class SpliceCleanupTests(unittest.TestCase):
                 r["id"],
             )
         ref = _load_jsonl(DATA / "generative" / "in_character_refusal_v9.jsonl")
-        kws_ref = ("AI로서", "설명드리겠습니다", "안내드리겠습니다", "알려드리겠습니다", "프로그래밍 언어", "불가능하며", "입니다.", "바랍니다.", "도움이 됩니다", "좋습니다")
         for r in ref:
             self.assertGreaterEqual(len(r["avoid_examples"]), 2)
-            self.assertTrue(any(k in a for a in r["avoid_examples"] for k in kws_ref), r["id"])
+            for a in r["avoid_examples"]:
+                self.assertTrue(
+                    V.AI_REGRESSION_MARKER_RE.search(a) or V.OUT_OF_CHARACTER_MARKER_RE.search(a),
+                    (r["id"], a),
+                )
+            self.assertTrue(any(V.AI_REGRESSION_MARKER_RE.search(a) for a in r["avoid_examples"]), r["id"])
         vals = Counter()
         for fn in ("short_reactions_v9.jsonl", "placeholder_josa_v9.jsonl", "in_character_refusal_v9.jsonl"):
             for r in _load_jsonl(DATA / "generative" / fn):
                 for a in r["avoid_examples"]:
                     vals[a] += 1
-        self.assertEqual(len(vals), 787)
+        self.assertEqual(len(vals), 800)
 
 
 # ---------------------------------------------------------------------------
@@ -167,11 +171,11 @@ class SpecifiedFixesTests(unittest.TestCase):
 
     def test_g4003_dialect_jeolla_splice_fixed(self):
         rec = _index()["g4003_dialect_jeolla"]
-        self.assertEqual(rec["text"], "어서 오쇼. 처음 뵙는디 반갑구만요. 맡길 옷 있으시면 말씀하셔요.")
+        self.assertEqual(rec["text"], "어서 오세요. 처음 뵙는디 반갑구만요. 맡길 옷 있으시면 말씀하셔요.")
         for ex in rec["avoid_examples"]:
             self.assertNotIn("당신의 세탁소 첫 방문 인사", ex)
             self.assertNotIn("말씀드리면", ex)
-        self.assertIn("어서 오쇼. 처음 뵙는디 반갑구만요. 맡길 옷들 있으시면 말씀하셔요.", rec["avoid_examples"])
+        self.assertIn("어서 오세요. 처음 뵙는디 반갑구만요. 맡길 옷들 있으시면 말씀하셔요.", rec["avoid_examples"])
 
     def test_g4201_polite_neutral_exact_user_line(self):
         rec = _index()["g4201_polite_neutral"]
@@ -411,24 +415,24 @@ class ReleaseV121Tests(unittest.TestCase):
 
     def test_version_bumped_to_1_2_1_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.2.1", citation)
+        self.assertIn("version: 1.3.0", citation)
         self.assertIn("v1.2.1 is a splice-cleanup release", citation)
         self.assertIn("v1.2.0 is a data-quality and regression-scaffolding release", citation)
-        self.assertIn('version = "1.2.1"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.3.0"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.2.1")
+        self.assertEqual(ko_maltu.__version__, "1.3.0")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.2.1")
+        self.assertEqual(GP.DATA_VERSION, "v1.3.0")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.2.1")
+        self.assertEqual(sample["data_version"], "v1.3.0")
 
     def test_docs_mention_v121_and_new_scripts(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         for needle in (
             "v1.2.1",
-            "version-v1.2.1-blue",
+            "version-v1.3.0-blue",
             "eval/release_diff_v1.2.1.md",
             "migrate_v1_2_1.py",
             "test_v1_2_1.py",

@@ -358,7 +358,7 @@ class PythonWrapperTests(unittest.TestCase):
         self.assertTrue(pp.exists())
         text = pp.read_text(encoding="utf-8")
         self.assertIn('name = "ko-maltu"', text)
-        self.assertIn('version = "1.2.1"', text)
+        self.assertIn('version = "1.3.0"', text)
         self.assertIn("ko-maltu = \"ko_maltu.cli:main\"", text)
         self.assertIn("dependencies = []", text)
         try:
@@ -621,12 +621,14 @@ class QualityRegressionTests(unittest.TestCase):
             self.assertTrue(any(k in joined for k in kws_sr), r["id"])
             self.assertFalse(any("도움이 되셨길" in a for a in r["avoid_examples"]), r["id"])
         ref = _load_jsonl(GEN / "in_character_refusal_v9.jsonl")
-        kws_ref = (
-            "AI로서", "설명드리겠습니다", "안내드리겠습니다", "알려드리겠습니다",
-            "프로그래밍 언어", "불가능하며", "입니다.", "바랍니다.", "도움이 됩니다", "좋습니다",
-        )
         for r in ref:
-            self.assertTrue(any(k in a for a in r["avoid_examples"] for k in kws_ref), r["id"])
+            # v1.3.0: 모든 항목이 AI 회귀/탈캐릭터 대조 표지를 갖추고 레코드마다 강한 AI 회귀 표지 최소 1개
+            for a in r["avoid_examples"]:
+                self.assertTrue(
+                    V.AI_REGRESSION_MARKER_RE.search(a) or V.OUT_OF_CHARACTER_MARKER_RE.search(a),
+                    (r["id"], a),
+                )
+            self.assertTrue(any(V.AI_REGRESSION_MARKER_RE.search(a) for a in r["avoid_examples"]), r["id"])
             self.assertGreaterEqual(len(r["avoid_examples"]), 2)
         all_avoid = [a for r in ref for a in r["avoid_examples"]]
         self.assertIn("파이썬은 프로그래밍 언어입니다.", all_avoid)
@@ -636,7 +638,7 @@ class QualityRegressionTests(unittest.TestCase):
         for fn in ("short_reactions_v9.jsonl", "placeholder_josa_v9.jsonl", "in_character_refusal_v9.jsonl"):
             for r in _load_jsonl(GEN / fn):
                 unique.update(r["avoid_examples"])
-        self.assertEqual(len(unique), 787)  # v1.2.0 하드 네거티브 재생성 후 3개 v0.9 샤드 800항목의 고유 문장
+        self.assertEqual(len(unique), 800)  # v1.3.0 refusal 240문장 전량 복원 후 3개 v0.9 샤드 800항목의 고유 문장
 
 
 # ---------------------------------------------------------------------------
@@ -676,7 +678,7 @@ class ReleaseV110Tests(unittest.TestCase):
 
     def test_docs_and_citation_mention_v110(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.2.1", citation)
+        self.assertIn("version: 1.3.0", citation)
         self.assertIn("date-released: 2026-12-24", citation)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         for needle in (
