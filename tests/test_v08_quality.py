@@ -144,18 +144,18 @@ class DpoRebalanceV08Tests(unittest.TestCase):
                 0.25 <= sp["sheet_violation_share_pct"] / 100.0 <= 0.35,
                 msg=f"{split}: {sp}",
             )
-        self.assertEqual(self.summary["total"], 28606)
+        self.assertEqual(self.summary["total"], 28605)
         self.assertEqual(self.summary["by_rejection_type"]["avoid_example"], 20024)
-        self.assertEqual(self.summary["by_split"], {"train": 23680, "eval_unseen": 4926})
+        self.assertEqual(self.summary["by_split"], {"train": 23694, "eval_unseen": 4911})
 
     def test_sheet_violation_types_augmented_beyond_100_each(self):
         by_type = self.summary["by_rejection_type"]
         # v0.7.0의 유형별 100쌍에서 대폭 증강
-        self.assertEqual(by_type["wrong_addressing"], 1487)
-        self.assertEqual(by_type["taboo_word"], 2466)
-        self.assertEqual(by_type["modern_slang"], 2466)
-        self.assertEqual(by_type["ending_mismatch"], 2163)
-        self.assertEqual(sum(by_type[t] for t in DPO.SHEET_VIOLATION_TYPES), 8582)
+        self.assertEqual(by_type["wrong_addressing"], 1486)
+        self.assertEqual(by_type["taboo_word"], 2457)
+        self.assertEqual(by_type["modern_slang"], 2457)
+        self.assertEqual(by_type["ending_mismatch"], 2181)
+        self.assertEqual(sum(by_type[t] for t in DPO.SHEET_VIOLATION_TYPES), 8581)
 
     def test_all_pairs_contract_and_synthetic_detection_100pct(self):
         for p in self.pairs:
@@ -166,7 +166,7 @@ class DpoRebalanceV08Tests(unittest.TestCase):
             self.assertIn(p["sheet_id"], self.index)
             self.assertIn(f"[캐릭터 시트 {p['sheet_id']}]", p["prompt"])
         sheet_pairs = [p for p in self.pairs if p["rejection_type"] in DPO.SHEET_VIOLATION_TYPES]
-        self.assertEqual(len(sheet_pairs), 8582)
+        self.assertEqual(len(sheet_pairs), 8581)
         det = Counter()
         for p in sheet_pairs:
             sheet = self.index[p["sheet_id"]]
@@ -208,10 +208,10 @@ class DpoRebalanceV08Tests(unittest.TestCase):
             s2 = load("dpo_stage2_sheet_compliance.jsonl")
             tr = load("dpo_train_balanced.jsonl")
             ev = load("dpo_eval_unseen_balanced.jsonl")
-            self.assertEqual(len(s1), 16576)
-            self.assertEqual(len(s2), 7104)
-            self.assertEqual(len(tr), 23680)
-            self.assertEqual(len(ev), 4926)
+            self.assertEqual(len(s1), 16586)
+            self.assertEqual(len(s2), 7108)
+            self.assertEqual(len(tr), 23694)
+            self.assertEqual(len(ev), 4911)
             self.assertTrue(all(p["rejection_type"] == "avoid_example" for p in s1))
             self.assertTrue(all(p["split"] == "train" for p in s1))
             self.assertTrue(all(p["rejection_type"] in DPO.SHEET_VIOLATION_TYPES for p in s2))
@@ -222,8 +222,8 @@ class DpoRebalanceV08Tests(unittest.TestCase):
             for subset in (tr, ev):
                 share = sum(1 for p in subset if p["rejection_type"] in DPO.SHEET_VIOLATION_TYPES) / len(subset)
                 self.assertTrue(0.25 <= share <= 0.35, msg=f"share={share}")
-            self.assertEqual(sum(1 for p in ev if p["rejection_type"] == "avoid_example"), 3448)
-            self.assertEqual(sum(1 for p in ev if p["rejection_type"] in DPO.SHEET_VIOLATION_TYPES), 1478)
+            self.assertEqual(sum(1 for p in ev if p["rejection_type"] == "avoid_example"), 3438)
+            self.assertEqual(sum(1 for p in ev if p["rejection_type"] in DPO.SHEET_VIOLATION_TYPES), 1473)
 
     def test_stage_1_and_2_single_output_flags(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -251,10 +251,10 @@ class AuditLeakageV08Tests(unittest.TestCase):
         self.assertEqual(r["threshold"], 0.92)
         self.assertTrue(r["threshold_exceeded"])
         self.assertEqual(r["sheets"]["flagged_count"], 0)
-        self.assertEqual(r["sft"]["flagged_count"], 35)
-        self.assertEqual(r["sft"]["classification_summary"]["parallel_style_variation"]["count"], 9)
+        self.assertEqual(r["sft"]["flagged_count"], 32)
+        self.assertEqual(r["sft"]["classification_summary"]["parallel_style_variation"]["count"], 7)
         self.assertEqual(r["sft"]["classification_summary"]["punctuation_only_repetition"]["count"], 3)
-        self.assertEqual(r["sft"]["classification_summary"]["near_duplicate_template_repetition"]["count"], 23)
+        self.assertEqual(r["sft"]["classification_summary"]["near_duplicate_template_repetition"]["count"], 22)
         for name in ("sheets", "sft"):
             rep = r[name]
             self.assertEqual(rep["exact_overlap"]["count"], 0)
@@ -278,9 +278,9 @@ class AuditLeakageV08Tests(unittest.TestCase):
         self.assertEqual(r["sheets"]["ngram_overlap"]["word_3"]["containment_pct"], 42.13)
         self.assertEqual(r["sheets"]["ngram_overlap"]["word_4"]["containment_pct"], 33.53)
         self.assertAlmostEqual(r["sheets"]["max_similarity"], 0.8512, places=3)
-        # SFT 재구성 = sample_line 80 + 배정 chosen 8797 / 20 + 1843 (v0.9.0 +400건 반영)
-        self.assertEqual(r["sft"]["train_count"], 8877)
-        self.assertEqual(r["sft"]["eval_count"], 1863)
+        # SFT 재구성 = sample_line 80 + 배정 chosen 8802 / 20 + 1838 (v1.3.1 relabel 반영)
+        self.assertEqual(r["sft"]["train_count"], 8882)
+        self.assertEqual(r["sft"]["eval_count"], 1858)
         self.assertAlmostEqual(r["sft"]["max_similarity"], 0.9863, places=3)
         self.assertIn("reconstructed_from_data", r["sft"]["source"])
 
@@ -291,7 +291,7 @@ class AuditLeakageV08Tests(unittest.TestCase):
         # 0.90~0.95 범위 CLI 임계치도 동작한다
         rep90 = AL.build_report(DATA, threshold=0.90)
         self.assertEqual(rep90["threshold"], 0.90)
-        self.assertGreaterEqual(rep90["sft"]["flagged_count"], 35)
+        self.assertGreaterEqual(rep90["sft"]["flagged_count"], 32)
 
     def test_audit_corpus_exact_and_ngram(self):
         rep = AL.audit_corpus(

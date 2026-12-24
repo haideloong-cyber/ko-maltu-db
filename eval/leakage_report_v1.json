@@ -3,7 +3,7 @@
   "top_k": 5,
   "threshold_exceeded": true,
   "warnings": [
-    "sft: max_similarity 0.9863 > threshold 0.92 (35 flagged pair(s))"
+    "sft: max_similarity 0.9863 > threshold 0.92 (32 flagged pair(s))"
   ],
   "sheets": {
     "train_count": 80,
@@ -112,36 +112,36 @@
     "max_similarity": 0.8512
   },
   "sft": {
-    "train_count": 8877,
-    "eval_count": 1863,
+    "train_count": 8882,
+    "eval_count": 1858,
     "exact_overlap": {
       "count": 0,
       "pairs": []
     },
     "ngram_overlap": {
       "char_3": {
-        "eval_ngrams": 53510,
-        "matched": 49211,
-        "containment_pct": 91.97,
-        "mean_eval_doc_containment_pct": 91.55
+        "eval_ngrams": 53469,
+        "matched": 49192,
+        "containment_pct": 92.0,
+        "mean_eval_doc_containment_pct": 91.59
       },
       "char_4": {
-        "eval_ngrams": 52006,
-        "matched": 41405,
-        "containment_pct": 79.62,
-        "mean_eval_doc_containment_pct": 78.9
+        "eval_ngrams": 51967,
+        "matched": 41396,
+        "containment_pct": 79.66,
+        "mean_eval_doc_containment_pct": 78.91
       },
       "word_3": {
-        "eval_ngrams": 11125,
-        "matched": 2230,
+        "eval_ngrams": 11109,
+        "matched": 2226,
         "containment_pct": 20.04,
-        "mean_eval_doc_containment_pct": 18.18
+        "mean_eval_doc_containment_pct": 18.15
       },
       "word_4": {
-        "eval_ngrams": 9321,
-        "matched": 973,
-        "containment_pct": 10.44,
-        "mean_eval_doc_containment_pct": 8.79
+        "eval_ngrams": 9310,
+        "matched": 971,
+        "containment_pct": 10.43,
+        "mean_eval_doc_containment_pct": 8.74
       }
     },
     "top_pairs": [
@@ -196,7 +196,7 @@
         "train_preview": "택배 대신 받아줘서 진짜 고마워! 다음에 맛있는 거 사 줄게."
       }
     ],
-    "flagged_count": 35,
+    "flagged_count": 32,
     "flagged_pairs": [
       {
         "similarity": 0.9863,
@@ -381,18 +381,18 @@
         "train_text": "송구하지만 다음 주에 갚겠다는 조건으로 십만 원만 빌려주실 수 있겠습니까?"
       },
       {
-        "similarity": 0.9455,
-        "sequence_matcher": 0.9455,
-        "word3_jaccard": 0.25,
-        "char3_jaccard": 0.7586,
-        "eval_id": "g0895_senior_warm@cs089",
-        "train_id": "g0891_dialect_gyeongsang@cs026",
-        "eval_preview": "멀리 이사 간다니 아쉽구나. 몸조심하고 잘 지내라.",
-        "train_preview": "멀리 이사 간다니 아쉽다. 몸조심하고 잘 지내라.",
+        "similarity": 0.9444,
+        "sequence_matcher": 0.9444,
+        "word3_jaccard": 0.3333,
+        "char3_jaccard": 0.7778,
+        "eval_id": "g2059_casual_blunt@cs086",
+        "train_id": "g2403_dialect_jeolla@cs080",
+        "eval_preview": "늦어서 미안해요. 길이 막혔어요.",
+        "train_preview": "늦어서 미안해요. 길이 막혔어여.",
         "category": "near_duplicate_template_repetition",
         "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
-        "eval_text": "멀리 이사 간다니 아쉽구나. 몸조심하고 잘 지내라.",
-        "train_text": "멀리 이사 간다니 아쉽다. 몸조심하고 잘 지내라."
+        "eval_text": "늦어서 미안해요. 길이 막혔어요.",
+        "train_text": "늦어서 미안해요. 길이 막혔어여."
       },
       {
         "similarity": 0.9412,
@@ -407,20 +407,6 @@
         "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
         "eval_text": "초안은 읽었습니다. 몇 군데만 고치면 완벽에 가까워집니다.",
         "train_text": "초안은 끝까지 읽었습니다. 몇 군데만 고치면 완벽에 가까워집니다."
-      },
-      {
-        "similarity": 0.9412,
-        "sequence_matcher": 0.9412,
-        "word3_jaccard": 0.3333,
-        "char3_jaccard": 0.7647,
-        "eval_id": "p0033_dialect_gyeongsang@cs097",
-        "train_id": "g2403_dialect_jeolla@cs080",
-        "eval_preview": "늦어서 미안하다. 길이 막혔다.",
-        "train_preview": "늦어서 미안하다. 길이 막혔어.",
-        "category": "near_duplicate_template_repetition",
-        "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
-        "eval_text": "늦어서 미안하다. 길이 막혔다.",
-        "train_text": "늦어서 미안하다. 길이 막혔어."
       },
       {
         "similarity": 0.94,
@@ -477,20 +463,6 @@
         "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
         "eval_text": "갑작스러운 일이 생겨 오늘 약속을 취소해야 할 것 같습니다. 죄송합니다.",
         "train_text": "갑작스러운 사정이 생겨 오늘 약속을 취소해야 할 것 같습니다. 송구합니다."
-      },
-      {
-        "similarity": 0.9375,
-        "sequence_matcher": 0.9375,
-        "word3_jaccard": 0.0,
-        "char3_jaccard": 0.4737,
-        "eval_id": "p0034_dialect_gyeongsang@cs097",
-        "train_id": "p0034_dialect_jeju@cs066",
-        "eval_preview": "미안하다. 내가 떨어뜨렸다.",
-        "train_preview": "미안하우다. 내가 떨어뜨렸수다.",
-        "category": "parallel_style_variation",
-        "category_ko": "동일 상황 병렬 말투 변이 (의도된 설계)",
-        "eval_text": "미안하다. 내가 떨어뜨렸다.",
-        "train_text": "미안하우다. 내가 떨어뜨렸수다."
       },
       {
         "similarity": 0.9362,
@@ -635,20 +607,6 @@
       {
         "similarity": 0.9231,
         "sequence_matcher": 0.9231,
-        "word3_jaccard": 0.0,
-        "char3_jaccard": 0.5455,
-        "eval_id": "p0075_dialect_gyeongsang@cs097",
-        "train_id": "p0075_dialect_jeju@cs030",
-        "eval_preview": "미안하다. 일하느라 답장이 늦었다.",
-        "train_preview": "미안수다. 일하느라 답장이 늦었수다.",
-        "category": "parallel_style_variation",
-        "category_ko": "동일 상황 병렬 말투 변이 (의도된 설계)",
-        "eval_text": "미안하다. 일하느라 답장이 늦었다.",
-        "train_text": "미안수다. 일하느라 답장이 늦었수다."
-      },
-      {
-        "similarity": 0.9231,
-        "sequence_matcher": 0.9231,
         "word3_jaccard": 0.3333,
         "char3_jaccard": 0.5909,
         "eval_id": "g1837_polite_neutral@cs081",
@@ -691,7 +649,7 @@
     ],
     "classification_summary": {
       "parallel_style_variation": {
-        "count": 9,
+        "count": 7,
         "label_ko": "동일 상황 병렬 말투 변이 (의도된 설계)",
         "note": "같은 group_id의 병렬 레코드가 서로 다른 style(시트 스플릿)로 배정되어 train/eval에 나뉜 경우. 같은 상황을 말투만 바꾼 의도된 쌍이다."
       },
@@ -701,7 +659,7 @@
         "note": "서로 다른 group·트랙이지만 문장부호만 다르고 어절은 같은 문장. 같은 상황 템플릿에서 나온 반복이다."
       },
       "near_duplicate_template_repetition": {
-        "count": 23,
+        "count": 22,
         "label_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
         "note": "서로 다른 group·트랙에서 같은 상황 템플릿을 조사·어휘만 살짝 바꿔 쓴 준중복 문장. 완전 중복은 아니다."
       }

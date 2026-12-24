@@ -306,12 +306,12 @@ class GlobalDatasetV09Tests(unittest.TestCase):
     def test_sft_partition_10640_and_sheet_split_8797_1843(self):
         tr, ct = SFT.convert_tracks(list(SFT.ALL_TRACKS), "openai", DATA, with_sheet=True, sheet_split="train")
         ev, ce = SFT.convert_tracks(list(SFT.ALL_TRACKS), "openai", DATA, with_sheet=True, sheet_split="eval_unseen")
-        self.assertEqual(len(tr), 8797)
-        self.assertEqual(len(ev), 1843)
+        self.assertEqual(len(tr), 8802)
+        self.assertEqual(len(ev), 1838)
         self.assertEqual(len(tr) + len(ev), 10640)
         self.assertEqual(sum(ct.values()) + sum(ce.values()), 10640)
-        self.assertEqual(ct, {"rewrite": 4125, "generative": 3860, "multiturn": 812})
-        self.assertEqual(ce, {"rewrite": 875, "generative": 740, "multiturn": 228})
+        self.assertEqual(ct, {"rewrite": 4125, "generative": 3860, "multiturn": 817})
+        self.assertEqual(ce, {"rewrite": 875, "generative": 740, "multiturn": 223})
 
     def test_dpo_includes_v09_avoid_examples(self):
         pairs = DPO.build_avoid_example_pairs(DATA)

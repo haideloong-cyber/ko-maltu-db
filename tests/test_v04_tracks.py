@@ -542,7 +542,7 @@ class StatsTests(unittest.TestCase):
         self.assertEqual(sum(s["gen_by_tension"].values()), 4600)
         self.assertIn("explosive", s["gen_by_tension"])
         self.assertEqual(sum(s["mt_by_tension"].values()), 3312)
-        self.assertEqual(round(s["mt_style_shift_ratio"], 1), 98.5)
+        self.assertEqual(round(s["mt_style_shift_ratio"], 1), 96.0)
         md = ST.render_markdown(s)
         self.assertIn("생성형", md)
         self.assertIn("멀티턴", md)

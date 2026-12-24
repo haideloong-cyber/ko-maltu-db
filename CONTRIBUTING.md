@@ -75,7 +75,7 @@
 ## v0.8.0 희소 보강 · 누수 감사 · 블라인드 평가셋
 
 - **기존 데이터 파일은 수정하지 않습니다.** 희소 구간 보강은 신규 샤드 파일(`data/generative/native_ko_rare_v8.jsonl`, `data/multiturn/conversations_rare_v8.jsonl`)로만 추가합니다.
-- **DPO 변환 (`scripts/export_dpo.py`, v0.8.0~v0.9.0)**: `--stage 1|2|balanced|all`(기본 `balanced`). `--stage all`은 `dist/dpo_stage1_translationese.jsonl`(train 16,576 · 번역투 전용) · `dist/dpo_stage2_sheet_compliance.jsonl`(train 7,104 · 시트 위반 4종 전용) · `dist/dpo_train_balanced.jsonl`(23,680) · `dist/dpo_eval_unseen_balanced.jsonl`(4,926)을 출력합니다(총 28,606페어). 시트 위반 반례 비중은 30.00%(허용 25~35%)로 리밸런싱됩니다.
+- **DPO 변환 (`scripts/export_dpo.py`, v0.8.0~v0.9.0)**: `--stage 1|2|balanced|all`(기본 `balanced`). `--stage all`은 `dist/dpo_stage1_translationese.jsonl`(train 16,586 · 번역투 전용) · `dist/dpo_stage2_sheet_compliance.jsonl`(train 7,108 · 시트 위반 4종 전용) · `dist/dpo_train_balanced.jsonl`(23,694) · `dist/dpo_eval_unseen_balanced.jsonl`(4,911)을 출력합니다(총 28,605페어). 시트 위반 반례 비중은 30.00%(허용 25~35%)로 리밸런싱됩니다.
 - **누수 감사 (`scripts/audit_leakage.py`, v0.8.0)**: `python3 scripts/audit_leakage.py --json audit_report.json` — 시트 80/20과 SFT train/eval_unseen 간 완전 일치 중복·문자/어절 3·4-gram 겹침률·최고 유사도 Top-5를 표준 라이브러리만으로 검사합니다. `--threshold`(기본 0.99) 초과 시 경고 + exit code 2.
 - **2계층 블라인드 평가셋 (`eval/unseen_60_rubric.jsonl` + `eval/RUBRIC.md`, v0.8.0)**: `eval_unseen` 20시트 × 3상황 = 60건. 1차 `scripts/eval_sheet.py --predictions preds.jsonl --sheet-split eval_unseen` 규칙 채점 + 2차 LLM-as-a-Judge/인간 블라인드 채점(성격 반영도·구어 자연스러움·관계/호흡 일관성·세계관 몰입도 1~5점, `disqualifiers` 즉시 0점).
 - **Track A 파일 수 안내**: `data/seed/` 9개 + `data/personas/` 6개 = **15개 파일**(5,000건)입니다.
@@ -87,7 +87,7 @@
 - **조사·치환자 정밀 검사 (`eval_placeholders.py`, v1.0.0)**: 받침 유무에 따른 한글 명사 뒤 조사 오용(`학생를`→`학생을`, `회사으로`→`회사로`, `물으로`→`물로`), 미치환 잔재(`은(는)`·`이(가)`·`을(를)`·`과(와)`·`(으)로`·`{{...}}`·예상치 못한 `{...}`), 대괄호 UI 태그(`[b]`·`[color=red]`) 불일치를 검사합니다. 데이터 추가 후 `python3 scripts/eval_placeholders.py --scan-all`로 전수 스캔하세요.
 - **GPU 없는 외부 예측 채점 (`scripts/eval_predictions.py`, v1.0.0)**: 외부 LLM API 응답·붙여 넣은 JSONL을 `eval/unseen_60_rubric.jsonl`에 맞춰 `eval_sheet.py`+`eval_placeholders.py`로 채점합니다. 형식은 `eval/PREDICTIONS_FORMAT.md` 참고. 스모크 픽스처 `tests/fixtures/eval_predictions_smoke.jsonl`은 합성 검증용이며 실제 모델 점수가 아닙니다.
 - **게임 엔진용 프롬프트 프리셋 (`scripts/export_game_prompts.py`, v1.0.0/v1.0.1)**: 캐릭터 시트 + 같은 `style`의 대사 3~5개를 하나의 `system_prompt` JSON/Markdown으로 내보냅니다. 추적 샘플은 `examples/game_prompts_sample.json`입니다(v1.0.1부터 `dist/`에서 이동, `--out` 기본값은 하위 호환 유지).
-- **누수 감사 기본 임계치 0.92 (v1.0.0)**: `python3 scripts/audit_leakage.py --threshold 0.92 --json eval/leakage_report_v1.json --md eval/LEAKAGE_REPORT.md`. 임계치 이상 34쌍은 `parallel_style_variation` 9 · `punctuation_only_repetition` 3 · `near_duplicate_template_repetition` 22로 분류됩니다.
+- **누수 감사 기본 임계치 0.92 (v1.0.0)**: `python3 scripts/audit_leakage.py --threshold 0.92 --json eval/leakage_report_v1.json --md eval/LEAKAGE_REPORT.md`. 임계치 이상 32쌍은 `parallel_style_variation` 7 · `punctuation_only_repetition` 3 · `near_duplicate_template_repetition` 22로 분류됩니다.
 - **릴리즈 diff (`scripts/release_diff.py`, v1.0.0)**: `--prev-ref v0.9.0`·`--prev-stats`·`--prev-sha256`과 현재 `data/SHA256SUMS`·통계를 비교해 `eval/release_diff_v1.0.0.md` 같은 Markdown 요약을 만듭니다.
 - 데이터를 수정할 때마다 `python3 scripts/validate.py`, `python3 -m unittest discover -s tests -v`, `python3 scripts/eval_placeholders.py --scan-all`, `sha256sum -c data/SHA256SUMS`를 돌리세요.
 
@@ -117,6 +117,14 @@
 - **실제 대사 실패 회귀셋 (P2)**: 게임·소설을 쓰다가 사람이 직접 고친 **"AI가 어색하게 쓴 문장 → 고친 문장"** 쌍은 `data/human_regression/<이름>.jsonl`에 `schema/human_regression.schema.json` 형식으로 넣습니다(`provenance: "human"` 고정, `ai_text != human_text`, `id`는 `hr0001`~). **가짜 `human` 금지** — 실제로 사람이 고친 쌍만. 자세한 절차는 `eval/HUMAN_REGRESSION_GUIDE.md`, 형식 템플릿은 `examples/human_regression_template.jsonl`(데이터 아님). `validate.py`가 `data/human_regression/*.jsonl`을 자동 발견해 검증합니다.
 - **마이그레이션**: `scripts/migrate_v1_2_0.py`(`--check`로 변경 예정 확인, idempotent) — v1.1.1 골격 반복 항목을 하드 네거티브로 교체하고 Track E 47레코드·방언 밈 정리를 재현합니다.
 - **추가 검증**: `python3 scripts/validate.py`(6트랙 + human 회귀셋) · `python3 -m unittest discover -s tests -v` · `python3 scripts/eval_placeholders.py --scan-all` · `sha256sum -c data/SHA256SUMS`.
+
+## v1.3.1 반말·존댓말·사투리 자연스러움 규칙
+
+- **반말 말투 턴의 존댓말 종결 금지 (`scripts/validate.py` 규칙 12a)**: 멀티턴·긴 호흡 `turns`에서 `casual_friend`·`casual_playful`·`casual_blunt` 턴은 반말이어야 합니다. `입니다`·`습니다`·`세요`·`요`·`네요`·`할게요`·`드릴게요`·`감사합니다`·`죄송합니다`·`주세요`·`주십시오` 등 존댓말로 끝나면 **하드 오류**입니다(`ㅋㅋ`·`ㅎㅎ`·`~`·문장부호는 떼고 판정). 동료·이웃·회원·고객·업체처럼 정중한 말이 자연스러운 상대라면 문장을 그대로 두고 턴 `style`을 `polite_warm`·`polite_neutral`·`formal_soft`로 바로잡으세요. relabel 뒤 대화 전체가 한 스타일이 되면 `style_shift:false`로 맞춥니다.
+- **사물 존칭 금지 (규칙 12b)**: `확인되셨`·`결제되셨`·`주문되셨`·`예약되셨`·`품절되셨`·`마감되셨`·`접수되셨`처럼 사물에 `되+시`를 붙이면 **하드 오류**입니다. `확인되셨나요?` → `확인하셨나요?`로 씁니다. 번역투 `당신의`/`그녀의`/`그들의`는 비사극 말투에서 쓰지 마세요.
+- **방언 인사 충돌 금지 (규칙 12c)**: `dialect_*` 발화에서 `안녕하세요` 뒤에 반말(`잘 부탁한다`·`금방 옮기겠다` 등)이 이어지면 **하드 오류**입니다. 팀장님·부장님·사장님·선생님·선배님·고객·업체에게는 지역 사투리 결을 살린 정중한 말투(`~했어여?`·`~주쇼`·`~하십니꺼?`·`~주이소`·`~하시우`)를 쓰고, 사투리 표지가 하나도 없는 표준어 문장도 피하세요. 과장된 밈 종결(`~당께요`·`~드래요`·제주 어미 교차)은 금지입니다(규칙 9d·10c).
+- **마이그레이션**: `scripts/migrate_v1_3_1.py`(`--check`로 변경 예정 확인, idempotent) — 멀티턴 반말/존댓말 정리, dialect 271발화 재작성, 사물 존칭·번역투 수정을 재현합니다.
+- **추가 검증**: `python3 scripts/validate.py`(6트랙 + human 회귀셋 + 규칙 12) · `python3 -m unittest discover -s tests -v` · `python3 scripts/eval_placeholders.py --scan-all` · `sha256sum -c data/SHA256SUMS`.
 
 ## v1.3.0 AI 회귀 거절문 보존 · 한국어 오타/중복 어절 금지
 
@@ -172,12 +180,12 @@
 - 스키마: `schema/maltu.schema.json`(트랙 A), `schema/generative.schema.json`(트랙 B), `schema/multiturn.schema.json`(트랙 C), `schema/long_horizon.schema.json`(트랙 D, v1.1.0), `schema/emotion_matrix.schema.json`(트랙 E, v1.1.0), `schema/adversarial.schema.json`(트랙 F, v1.1.0), `schema/character_sheet.schema.json`(v0.7.0 캐릭터 시트) — 공통 JSON Schema draft 2020-12
 - v1.2.0 회귀셋 스키마: `schema/human_regression.schema.json` (`data/human_regression/*.jsonl` — 현재 0건, `provenance: "human"` 전용 · `eval/HUMAN_REGRESSION_GUIDE.md`)
 - 검증기: `scripts/validate.py` — `data/` 하위 폴더를 보고 6트랙으로 자동 라우팅해 `type`, `required`, `enum`, `minLength`, `maxLength`, `pattern`, `items`, `minItems`, `maxItems`, `uniqueItems`, `additionalProperties`를 모두 검사합니다. 트랙 A는 `id == {group_id}_{style}`, `base_text != text`, 중복 `id`·`(group_id, style)`·`text`, 그룹 내 `domain`/`category` 일관성(및 예외 그룹 제외 `situation`/`base_text` 일관성)을 확인합니다. 트랙 B·C는 중복 `id`·중복 `text`(트랙 C는 턴별), 번역투 금지어, `verified: true`, 턴 번호 연속성·화자 A/B 교대를 검사하고, 트랙을 넘어 `id`·발화 `text`가 겹치지 않는지도 확인합니다. `relationship`(화자 관계)은 페르소나·아키타입·말투에 따라 그룹 안에서 달라지는 것이 허용됩니다.
-- 단위 테스트: `tests/test_validate.py`, `tests/test_eval_style.py`, `tests/test_v04_tracks.py`, `tests/test_v07_sheets_dpo.py`, `tests/test_v08_quality.py`, `tests/test_v09_practical.py`, `tests/test_v1_0_0.py`, `tests/test_v1_0_1.py`, `tests/test_v1_1_0.py`, `tests/test_v1_1_1.py`, `tests/test_v1_2_0.py`, `tests/test_v1_2_1.py`, `tests/test_v1_3_0.py` (표준 `unittest`, `pytest`에서도 실행 가능 · v1.3.0 기준)
+- 단위 테스트: `tests/test_validate.py`, `tests/test_eval_style.py`, `tests/test_v04_tracks.py`, `tests/test_v07_sheets_dpo.py`, `tests/test_v08_quality.py`, `tests/test_v09_practical.py`, `tests/test_v1_0_0.py`, `tests/test_v1_0_1.py`, `tests/test_v1_1_0.py`, `tests/test_v1_1_1.py`, `tests/test_v1_2_0.py`, `tests/test_v1_2_1.py`, `tests/test_v1_3_0.py`, `tests/test_v1_3_1.py` (표준 `unittest`, `pytest`에서도 실행 가능 · v1.3.1 기준)
 - 통계: `python3 scripts/stats.py` (3트랙 요약·tension 분포·style_shift 비율)
 - 경량 평가 하네스: `python3 scripts/eval_style.py --self-test` / `--predictions preds.jsonl` (리라이트 트랙 5,000건 대상 · `avoid_examples` 회피율·스타일 어미 적합도·`base_text` 복사 회피율)
 - LoRA SFT 변환: `python3 scripts/export_sft.py --format openai|sharegpt --tracks rewrite,generative,multiturn --out dist/sft_openai.jsonl`
 - 시트 주입 SFT (v0.7.0): `python3 scripts/export_sft.py --format openai --with-sheet --sheet-split train|eval_unseen|all --sheet-format text|json --out dist/sft_sheet_train_openai.jsonl`
-- DPO 변환 (v0.8.0~v0.9.0): `python3 scripts/export_dpo.py --stage 1|2|balanced|all --sheet-split train|eval_unseen|all` → `dist/dpo_stage1_translationese.jsonl`(16,576) · `dist/dpo_stage2_sheet_compliance.jsonl`(7,104) · `dist/dpo_train_balanced.jsonl`(23,680) · `dist/dpo_eval_unseen_balanced.jsonl`(4,926)
+- DPO 변환 (v0.8.0~v0.9.0): `python3 scripts/export_dpo.py --stage 1|2|balanced|all --sheet-split train|eval_unseen|all` → `dist/dpo_stage1_translationese.jsonl`(16,586) · `dist/dpo_stage2_sheet_compliance.jsonl`(7,108) · `dist/dpo_train_balanced.jsonl`(23,694) · `dist/dpo_eval_unseen_balanced.jsonl`(4,911)
 - 치환자·조사 검증 (v0.9.0~v1.0.0): `python3 scripts/eval_placeholders.py --self-test` / `--scan-all` / `--predictions preds.jsonl --json report.json`
 - v1.0.0 전체 검증 순서: `python3 scripts/validate.py` → `python3 -m unittest discover -s tests -v` → `python3 scripts/stats.py` → `python3 scripts/eval_placeholders.py --scan-all` → `python3 scripts/audit_leakage.py --threshold 0.92 --json eval/leakage_report_v1.json --md eval/LEAKAGE_REPORT.md` → `python3 scripts/release_diff.py --prev-ref v0.9.0 --to-version v1.0.0 --out eval/release_diff_v1.0.0.md`
 - 소형 모델 베이스라인 (v0.9.0, 미실행 TBD): `python3 eval/run_baseline.py --dry-run` / `eval/BENCHMARK.md`

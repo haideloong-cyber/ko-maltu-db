@@ -1,7 +1,7 @@
 {
   "schema": "ko-maltu-db-game-prompts",
   "schema_version": "1.0.0",
-  "data_version": "v1.3.0",
+  "data_version": "v1.3.1",
   "description": "캐릭터 시트 + 같은 style의 실제 대사 3~5개를 묶은 게임 엔진/LLM API 드롭인 system prompt 프리셋. 파인튜닝 없이 system prompt로 바로 사용할 수 있습니다.",
   "example_count": 4,
   "prompt_count": 12,

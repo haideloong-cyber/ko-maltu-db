@@ -88,6 +88,16 @@
       텍스트 필드에 `뵙니`(→ `뵈니까`) 오타가 있으면 하드 오류.
    c) 인접 중복 어절: 같은 어절이 바로 두 번 반복된 경우(`요청 요청` 등) 하드 오류로 차단한다.
       `대박 대박` · `진짜 진짜` · `잠깐 잠깐` · `뭔데 뭔데` · `간다 간다` 등 의도적 반복 표현은 허용.
+12. v1.3.1 교차 검증 규칙 (자연스러운 한국어 말투·호칭)
+   a) 반말 말투 턴의 존댓말 종결: 멀티턴·긴 호흡 `turns`에서 `casual_friend` · `casual_playful` ·
+      `casual_blunt` 턴이 `입니다` · `습니다` · `세요` · `요` · `네요` · `할게요` · `드릴게요` ·
+      `감사합니다` · `죄송합니다` · `주세요` · `주십시오` 등 존댓말로 끝나면 하드 오류.
+      (문장 끝의 `ㅋㅋ` · `ㅎㅎ` · `~` · 문장부호는 떼고 판정한다.)
+   b) 사물 존칭: 텍스트/턴 텍스트에 `확인되셨` · `결제되셨` · `주문되셨` · `예약되셨` ·
+      `품절되셨` · `마감되셨` · `접수되셨`(사물+되+시) 같은 사물 존칭이 있으면 하드 오류
+      (adversarial 제외).
+   c) 방언 인사 충돌: `dialect_*` 발화가 `안녕하세요,`로 시작하거나 포함하면서 문장 끝이
+      반말(`한다` · `겠다` · `해` · `가` · `돼` 등)이면 하드 오류.
 
 성공 시 3트랙 통계를 출력하고, 환경변수 GITHUB_STEP_SUMMARY가 설정되어 있으면 같은 내용을
 마크다운으로 append한다. 실패 시 0이 아닌 종료 코드로 끝난다.
@@ -2301,6 +2311,99 @@ def validate_korean_typo_rules(all_pairs: Iterable[tuple[str, str, Any]]) -> lis
     return errors
 
 
+# ---------------------------------------------------------------------------
+# v1.3.1 교차 검증 규칙: 자연스러운 한국어 말투·호칭
+# ---------------------------------------------------------------------------
+CASUAL_TRIO_STYLES: frozenset[str] = frozenset({"casual_friend", "casual_playful", "casual_blunt"})
+_POLITE_TURN_END_RE = re.compile(
+    r"(?:"
+    r"습니다|입니다|습니까|니다|세요|십시오|십시요|시오|시다|읍시다|요|죠|네요|군요|잖아요|거든요|"
+    r"예요|이에요|해요|돼요|게요|을게요|ㄹ게요|을까요|겠습니다|드립니다|바랍니다|부탁드립니다|하옵니다|"
+    r"하시오|하십시오|하시소|하시게|으시게|시게|소서|이옵소서|소이다|"
+    r"하오|이오|겠소|구려|구먼|구나|시소|시우|수다|수꽈|우다|우꽈|이소|하이소|가이소|주이소|"
+    r"하거라|하라|느니라|노라|도다|하세|일세|려무나|란다|단다|"
+    r"(?:보|주|두|먹|앉|가|오)게"
+    r")$"
+)
+OVERRIFIED_HONORIFIC_RE = re.compile(r"(?:확인|결제|주문|예약|품절|마감|접수)되셨")
+DIALECT_GREETING_INFORMAL_RE = re.compile(
+    r"(?:[가-힣]+(?:한다|겠다|해|가|돼|와|봐|자|어|아|지|게))\s*[.!?~…]*$"
+)
+
+
+def _strip_turn_tail(text: str) -> str:
+    """턴 끝의 문장부호·ㅋㅋ/ㅎㅎ·물결을 떼어 종결어미 판정용 문자열로 만든다."""
+    s = text.strip()
+    while True:
+        s2 = re.sub(r"[\s.?!…~]+$", "", s)
+        s2 = re.sub(r"[ㅋㅎㅠㅜㅇ]+$", "", s2).rstrip(" .?!…~")
+        if s2 == s:
+            break
+        s = s2
+    return s.rstrip(" .?!…~")
+
+
+def validate_natural_korean_rules(all_pairs: Iterable[tuple[str, str, Any]]) -> list[str]:
+    """v1.3.1 규칙 12a·12b·12c: 반말 턴 존댓말 종결 · 사물 존칭 · 방언 인사 충돌을 차단."""
+    errors: list[str] = []
+    for track, where, rec in all_pairs:
+        if not isinstance(rec, dict):
+            continue
+        # 12a) 멀티턴·긴 호흡 반말 말투 턴이 존댓말로 끝나는 경우
+        turns = rec.get("turns")
+        if isinstance(turns, list):
+            for idx, turn in enumerate(turns):
+                if not isinstance(turn, dict):
+                    continue
+                text = turn.get("text")
+                if not isinstance(text, str):
+                    continue
+                tstyle = turn.get("style")
+                if tstyle in CASUAL_TRIO_STYLES and _POLITE_TURN_END_RE.search(_strip_turn_tail(text)):
+                    errors.append(
+                        f"{where}: 'turns[{idx}].text' has style {tstyle!r} (반말) but ends in a polite ending: {text!r}"
+                    )
+        if track == "adversarial":
+            continue
+        # 12b) 사물 존칭
+        for field, text in _iter_record_text_fields(rec):
+            if field == "base_text":
+                continue
+            m = OVERRIFIED_HONORIFIC_RE.search(text)
+            if m:
+                errors.append(
+                    f"{where}: {field} uses object-honorific {m.group(0)!r} (e.g. '확인되셨나요?' → '확인하셨나요?'): {text!r}"
+                )
+        # 12c) dialect_* 발화의 '안녕하세요,' + 반말 충돌
+        dialect_texts: list[tuple[str, str, str | None]] = []
+        top_style = rec.get("style") if isinstance(rec.get("style"), str) else None
+        for field in ("text", "response"):
+            val = rec.get(field)
+            if isinstance(val, str) and top_style and top_style.startswith("dialect_"):
+                dialect_texts.append((top_style, field, val))
+        if isinstance(turns, list):
+            for idx, turn in enumerate(turns):
+                if not isinstance(turn, dict) or not isinstance(turn.get("text"), str):
+                    continue
+                ts = turn.get("style") if isinstance(turn.get("style"), str) else top_style
+                if ts and ts.startswith("dialect_"):
+                    dialect_texts.append((ts, f"turns[{idx}].text", turn["text"]))
+        for style, field, text in dialect_texts:
+            if "안녕하세요" not in text:
+                continue
+            for seg in _SENTENCE_SEGMENT_RE.finditer(text):
+                sentence = seg.group(0).strip()
+                if "안녕하세요" in sentence:
+                    continue
+                tail = _strip_turn_tail(sentence)
+                if tail and DIALECT_GREETING_INFORMAL_RE.search(tail):
+                    errors.append(
+                        f"{where}: {field} mixes '안녕하세요' greeting with 반말 ({style}): {text!r}"
+                    )
+                    break
+    return errors
+
+
 def validate_dataset(data_dir: Path = DATA_DIR) -> tuple[list[str], dict[str, list[tuple[str, dict]]], int]:
     """data 디렉터리의 모든 JSONL을 트랙별·시트별로 라우팅해 검증한다.
 
@@ -2446,6 +2549,8 @@ def validate_dataset(data_dir: Path = DATA_DIR) -> tuple[list[str], dict[str, li
     # v1.3.0 교차 검증 규칙 — AI 회귀 거절문 보존 · 한국어 오타/인접 중복 어절
     errors.extend(validate_refusal_ai_regression_markers(all_pairs))
     errors.extend(validate_korean_typo_rules(all_pairs))
+    # v1.3.1 교차 검증 규칙 — 반말 턴의 존댓말 종결 · 사물 존칭 · 방언 인사 충돌
+    errors.extend(validate_natural_korean_rules(all_pairs))
     if human_regression_pairs:
         errors.extend(validate_human_regression_records(human_regression_pairs))
         pairs_by_track["human_regression"] = human_regression_pairs
