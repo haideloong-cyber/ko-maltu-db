@@ -536,6 +536,8 @@ class StatsTests(unittest.TestCase):
         s = ST.compute_stats(records)
         self.assertEqual(s["track_counts"], {
             "rewrite": 5000, "generative": 4600, "multiturn": 1040, "multiturn_turns": 3312,
+            "long_horizon": 26, "long_horizon_turns": 240,
+            "emotion_matrix": 100, "adversarial": 100,
         })
         self.assertEqual(sum(s["gen_by_tension"].values()), 4600)
         self.assertIn("explosive", s["gen_by_tension"])

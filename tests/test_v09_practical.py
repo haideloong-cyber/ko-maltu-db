@@ -295,7 +295,7 @@ class GlobalDatasetV09Tests(unittest.TestCase):
     def test_validate_dataset_10640_across_36_files(self):
         errors, pairs, files = V.validate_dataset(DATA)
         self.assertEqual(errors, [], msg="\n".join(errors[:20]))
-        self.assertEqual(files, 36)
+        self.assertEqual(files, 39)
         self.assertEqual(len(pairs["rewrite"]), 5000)
         self.assertEqual(len(pairs["generative"]), 4600)
         self.assertEqual(len(pairs["multiturn"]), 1040)
@@ -334,7 +334,7 @@ class GlobalDatasetV09Tests(unittest.TestCase):
                 new_ids.add(r["id"])
                 for a in r["avoid_examples"]:
                     new_avoids.add(a)
-        self.assertEqual(len(new_avoids), 356)  # 400건 × 2개 중 고유 문장
+        self.assertEqual(len(new_avoids), 774)  # v1.1.0 avoid_examples 다양화 후 400건의 고유 문장
         rejected = {p["rejected"] for p in pairs}
         self.assertTrue(new_avoids.issubset(rejected))
 
@@ -408,7 +408,7 @@ class DocsChecksumsV09Tests(unittest.TestCase):
             for line in (DATA / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
             if line.strip()
         ]
-        self.assertEqual(len(lines), 38)
+        self.assertEqual(len(lines), 41)
         entries = dict(line.split("  ", 1)[::-1] for line in lines)
         for rel in (
             "data/generative/short_reactions_v9.jsonl",

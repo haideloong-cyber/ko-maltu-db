@@ -1,0 +1,271 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ko-maltu-db long-horizon conversation (v1.1.0)",
+  "description": "Track D(v1.1.0 긴 호흡 8~12턴 시나리오) 레코드 스키마. 한 인물(B, 캐릭터 시트 참조)이 8~12턴짜리 미니 사건·퀘스트를 겪으며 턴마다 감정·긴장도(tension)·호감도(affection)·관계 단계(stage)가 어떻게 이동하는지 명시적으로 추적한다.",
+  "type": "object",
+  "required": [
+    "id",
+    "record_type",
+    "domain",
+    "category",
+    "situation",
+    "channel",
+    "participants",
+    "sheet_id",
+    "style",
+    "relationship",
+    "arc_summary",
+    "turns",
+    "avoid_examples",
+    "source",
+    "verified",
+    "provenance"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 6,
+      "pattern": "^lh[0-9]{4}$"
+    },
+    "record_type": {
+      "type": "string",
+      "enum": [
+        "long_horizon"
+      ]
+    },
+    "domain": {
+      "type": "string",
+      "enum": [
+        "greeting",
+        "schedule",
+        "request",
+        "refusal",
+        "apology",
+        "gratitude",
+        "comfort",
+        "daily",
+        "inquiry",
+        "complaint",
+        "service",
+        "opinion",
+        "work",
+        "family_romance",
+        "social",
+        "commerce"
+      ]
+    },
+    "category": {
+      "type": "string",
+      "minLength": 2,
+      "pattern": "^[가-힣A-Za-z0-9·]+( [가-힣A-Za-z0-9·]+)*$"
+    },
+    "situation": {
+      "type": "string",
+      "minLength": 3
+    },
+    "channel": {
+      "type": "string",
+      "enum": [
+        "spoken",
+        "chat",
+        "email"
+      ]
+    },
+    "participants": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "발화자 A·B의 역할명 2개. B가 캐릭터 시트(sheet_id)의 주인공이다."
+    },
+    "sheet_id": {
+      "type": "string",
+      "pattern": "^cs[0-9]{3}$",
+      "description": "B의 말투·호칭·금기어 기준이 되는 캐릭터 시트 ID."
+    },
+    "style": {
+      "type": "string",
+      "enum": [
+        "polite_neutral",
+        "polite_warm",
+        "formal_deferential",
+        "formal_soft",
+        "casual_friend",
+        "casual_playful",
+        "casual_blunt",
+        "casual_shy",
+        "chat_short",
+        "senior_warm",
+        "senior_blunt",
+        "energetic_extrovert",
+        "dry_logical",
+        "empathy_care",
+        "witty_deadpan",
+        "customer_support",
+        "historical_gentle",
+        "robot_concise",
+        "elder_grandma",
+        "elder_grandpa",
+        "market_merchant",
+        "taxi_driver",
+        "parttime_clerk",
+        "boss_oldschool",
+        "teen_casual",
+        "dialect_gyeongsang",
+        "dialect_jeolla",
+        "dialect_chungcheong",
+        "dialect_gangwon",
+        "dialect_jeju",
+        "historical_king",
+        "historical_scholar",
+        "chuuni_dramatic",
+        "sports_caster",
+        "developer_slang",
+        "office_meme"
+      ],
+      "description": "B의 말투. 같은 시나리오의 모든 B 턴은 이 말투를 유지하고 sheet의 style과 일치해야 한다."
+    },
+    "relationship": {
+      "type": "string",
+      "minLength": 1
+    },
+    "arc_summary": {
+      "type": "string",
+      "minLength": 5,
+      "description": "8~12턴 동안의 관계·감정 변화 요약(예: '낯섦 → 탐색 → 갈등 → 신뢰')."
+    },
+    "turns": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "required": [
+          "turn",
+          "speaker",
+          "style",
+          "emotion",
+          "tension",
+          "affection",
+          "stage",
+          "text"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "turn": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          },
+          "speaker": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B"
+            ]
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "polite_neutral",
+              "polite_warm",
+              "formal_deferential",
+              "formal_soft",
+              "casual_friend",
+              "casual_playful",
+              "casual_blunt",
+              "casual_shy",
+              "chat_short",
+              "senior_warm",
+              "senior_blunt",
+              "energetic_extrovert",
+              "dry_logical",
+              "empathy_care",
+              "witty_deadpan",
+              "customer_support",
+              "historical_gentle",
+              "robot_concise",
+              "elder_grandma",
+              "elder_grandpa",
+              "market_merchant",
+              "taxi_driver",
+              "parttime_clerk",
+              "boss_oldschool",
+              "teen_casual",
+              "dialect_gyeongsang",
+              "dialect_jeolla",
+              "dialect_chungcheong",
+              "dialect_gangwon",
+              "dialect_jeju",
+              "historical_king",
+              "historical_scholar",
+              "chuuni_dramatic",
+              "sports_caster",
+              "developer_slang",
+              "office_meme"
+            ]
+          },
+          "emotion": {
+            "type": "string",
+            "minLength": 1
+          },
+          "tension": {
+            "type": "string",
+            "enum": [
+              "low",
+              "mid",
+              "high",
+              "explosive"
+            ]
+          },
+          "affection": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10,
+            "description": "이 턴 시점의 관계 호감도(0=낯섦·경계, 10=깊은 신뢰). 턴마다 이동을 기록한다."
+          },
+          "stage": {
+            "type": "string",
+            "minLength": 1,
+            "description": "이 턴의 관계 단계 라벨(예: 낯섦·탐색·호감·신뢰·갈등·화해·의지)."
+          },
+          "text": {
+            "type": "string",
+            "minLength": 2
+          }
+        }
+      }
+    },
+    "avoid_examples": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 2
+      }
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "original_seed"
+      ]
+    },
+    "verified": {
+      "type": "boolean"
+    },
+    "provenance": {
+      "type": "string",
+      "enum": [
+        "human",
+        "synthetic_edited",
+        "synthetic_raw"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

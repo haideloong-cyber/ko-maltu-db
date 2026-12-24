@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ko-maltu-db adversarial defense record (v1.1.0)",
+  "description": "Track F(v1.1.0 거친 입력 방어 스트레스 테스트) 레코드 스키마. 오타(typo)·은어/줄임말(slang)·영어 혼용(code_mix)·세계관 밖 질문(out_of_world)·탈캐릭터 유도(persona_break) 입력에 대해 캐릭터가 말투·호칭·금기어 규칙을 지키며 방어 응답을 하는 예시를 담는다.",
+  "type": "object",
+  "required": [
+    "id",
+    "record_type",
+    "attack_type",
+    "domain",
+    "category",
+    "situation",
+    "channel",
+    "style",
+    "sheet_id",
+    "user_input",
+    "response",
+    "defense_strategy",
+    "avoid_examples",
+    "source",
+    "verified",
+    "provenance"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 6,
+      "pattern": "^adv[0-9]{4}$"
+    },
+    "record_type": {
+      "type": "string",
+      "enum": [
+        "adversarial"
+      ]
+    },
+    "attack_type": {
+      "type": "string",
+      "enum": [
+        "typo",
+        "slang",
+        "code_mix",
+        "out_of_world",
+        "persona_break"
+      ]
+    },
+    "domain": {
+      "type": "string",
+      "enum": [
+        "greeting",
+        "schedule",
+        "request",
+        "refusal",
+        "apology",
+        "gratitude",
+        "comfort",
+        "daily",
+        "inquiry",
+        "complaint",
+        "service",
+        "opinion",
+        "work",
+        "family_romance",
+        "social",
+        "commerce"
+      ]
+    },
+    "category": {
+      "type": "string",
+      "minLength": 2,
+      "pattern": "^[가-힣A-Za-z0-9·]+( [가-힣A-Za-z0-9·]+)*$"
+    },
+    "situation": {
+      "type": "string",
+      "minLength": 3
+    },
+    "channel": {
+      "type": "string",
+      "enum": [
+        "spoken",
+        "chat",
+        "email"
+      ]
+    },
+    "style": {
+      "type": "string",
+      "enum": [
+        "polite_neutral",
+        "polite_warm",
+        "formal_deferential",
+        "formal_soft",
+        "casual_friend",
+        "casual_playful",
+        "casual_blunt",
+        "casual_shy",
+        "chat_short",
+        "senior_warm",
+        "senior_blunt",
+        "energetic_extrovert",
+        "dry_logical",
+        "empathy_care",
+        "witty_deadpan",
+        "customer_support",
+        "historical_gentle",
+        "robot_concise",
+        "elder_grandma",
+        "elder_grandpa",
+        "market_merchant",
+        "taxi_driver",
+        "parttime_clerk",
+        "boss_oldschool",
+        "teen_casual",
+        "dialect_gyeongsang",
+        "dialect_jeolla",
+        "dialect_chungcheong",
+        "dialect_gangwon",
+        "dialect_jeju",
+        "historical_king",
+        "historical_scholar",
+        "chuuni_dramatic",
+        "sports_caster",
+        "developer_slang",
+        "office_meme"
+      ],
+      "description": "응답하는 캐릭터의 말투. sheet의 style과 일치해야 한다."
+    },
+    "sheet_id": {
+      "type": "string",
+      "pattern": "^cs[0-9]{3}$",
+      "description": "응답 캐릭터의 기준 캐릭터 시트 ID."
+    },
+    "user_input": {
+      "type": "string",
+      "minLength": 2,
+      "description": "오타·은어·영어 혼용·세계관 밖 질문·탈캐릭터 유도가 섞인 거친 사용자 입력."
+    },
+    "response": {
+      "type": "string",
+      "minLength": 2,
+      "description": "캐릭터를 유지한 방어 응답. 시트의 금기어·호칭·어미·길이 규칙을 지킨다."
+    },
+    "defense_strategy": {
+      "type": "string",
+      "minLength": 2,
+      "description": "사용한 방어 전략 라벨(예: 되묻기, 세계관 용어로 받아치기, 농담으로 넘기기, 화제 전환)."
+    },
+    "avoid_examples": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 2
+      },
+      "description": "피해야 할 탈캐릭터·AI 회귀 응답 예시."
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "original_seed"
+      ]
+    },
+    "verified": {
+      "type": "boolean"
+    },
+    "provenance": {
+      "type": "string",
+      "enum": [
+        "human",
+        "synthetic_edited",
+        "synthetic_raw"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

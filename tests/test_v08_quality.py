@@ -54,9 +54,10 @@ class RareV8DataTests(unittest.TestCase):
         # g4001~g4200 연속 번호
         nums = [int(r["id"].split("_")[0][1:]) for r in self.gen]
         self.assertEqual(nums, list(range(4001, 4201)))
-        # 채널 email 최소 60건 · tension explosive 최소 60건
+        # 채널 email 최소 60건 · tension explosive 최소 56건
+        # (v1.1.0에서 응답자 사과 발화인데 항의 메타데이터가 붙어 있던 10건을 high로 바로잡아 66→56)
         self.assertGreaterEqual(sum(1 for r in self.gen if r["channel"] == "email"), 60)
-        self.assertGreaterEqual(sum(1 for r in self.gen if r["tension"] == "explosive"), 60)
+        self.assertGreaterEqual(sum(1 for r in self.gen if r["tension"] == "explosive"), 56)
         # customer_support + 지역 방언 5종 균형 보강
         style_counts = Counter(r["style"] for r in self.gen)
         expected_styles = {
@@ -109,7 +110,7 @@ class RareV8DataTests(unittest.TestCase):
     def test_validate_v08_totals_and_no_translationese(self):
         errors, pairs_by_track, files = V.validate_dataset(DATA)
         self.assertEqual(errors, [], msg="\n".join(errors[:20]))
-        self.assertEqual(files, 36)
+        self.assertEqual(files, 39)
         self.assertEqual(len(pairs_by_track["rewrite"]), 5000)
         self.assertEqual(len(pairs_by_track["generative"]), 4600)
         self.assertEqual(len(pairs_by_track["multiturn"]), 1040)
@@ -449,7 +450,7 @@ class DocsChecksumsV08Tests(unittest.TestCase):
             for line in (DATA / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
             if line.strip()
         ]
-        self.assertEqual(len(lines), 38)
+        self.assertEqual(len(lines), 41)
         entries = {}
         for line in lines:
             digest, rel = line.split("  ", 1)

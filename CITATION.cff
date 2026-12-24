@@ -3,20 +3,26 @@ message: "If you use ko-maltu-db in your work, please cite it using the metadata
 type: dataset
 title: "ko-maltu-db: Korean Everyday Speech Style Parallel Dataset"
 abstract: >-
-  ko-maltu-db is a Korean everyday-speech style dataset with three tracks:
-  a 5,000-record parallel rewrite track (299 situations, 36 speaking styles),
-  a 4,600-record generative track, and a 1,040-conversation (3,312-turn)
-  multiturn track, plus 100 structured virtual character sheets, SFT/DPO
-  exports, and a 60-item blind evaluation rubric set. All records are
-  honestly tagged with provenance (human / synthetic_edited / synthetic_raw).
+  ko-maltu-db is a Korean everyday-speech style dataset: a 5,000-record parallel
+  rewrite track (299 situations, 36 speaking styles), a 4,600-record generative
+  track, and a 1,040-conversation (3,312-turn) multiturn track, plus 100
+  structured virtual character sheets, SFT/DPO exports, and a 60-item blind
+  evaluation rubric set. v1.1.0 adds three tracks: 26 long-horizon scenarios
+  (8-12 turns each, 240 turns, tracking affection, stage and tension), a
+  20-group x 5-emotion variation matrix (100 records), and a 100-record
+  adversarial / noisy-input defense stress test (typo, slang, code-mix,
+  out-of-world, persona-break), along with a thin zero-dependency Python
+  wrapper (ko_maltu) and a GitHub Issue Form for external review fixes.
+  All records are honestly tagged with provenance (human / synthetic_edited /
+  synthetic_raw); all 10,866 records and 100 sheets are synthetic_edited.
 authors:
   - family-names: Kim
     given-names: Jaehyeon
     alias: haideloong-cyber
     website: "https://github.com/haideloong-cyber"
 license: CC-BY-4.0
-version: 1.0.1
-date-released: 2026-12-23
+version: 1.1.0
+date-released: 2026-12-24
 url: "https://github.com/haideloong-cyber/ko-maltu-db"
 repository-code: "https://github.com/haideloong-cyber/ko-maltu-db"
 identifiers:
@@ -33,5 +39,8 @@ keywords:
   - dialect
   - llm
   - multiturn
+  - long-horizon
+  - emotion
+  - adversarial
   - sft
   - dpo

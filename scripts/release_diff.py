@@ -124,7 +124,10 @@ def compare_snapshots(prev: dict[str, Any], cur: dict[str, Any]) -> dict[str, An
     """두 통계 스냅샷의 레코드·분포 증감을 계산한다."""
     prev_tracks = prev.get("track_counts", {})
     cur_tracks = cur.get("track_counts", {})
-    track_keys = ["rewrite", "generative", "multiturn", "multiturn_turns"]
+    track_keys = [
+        "rewrite", "generative", "multiturn", "multiturn_turns",
+        "long_horizon", "long_horizon_turns", "emotion_matrix", "adversarial",
+    ]
     tracks = {
         k: {
             "prev": int(prev_tracks.get(k, 0)),
@@ -212,6 +215,14 @@ def render_markdown(diff: dict[str, Any]) -> str:
     add(_row("Track B · generative (생성형)", t["generative"]))
     add(_row("Track C · multiturn (대화)", t["multiturn"]))
     add(_row("Track C · 멀티턴 턴", t["multiturn_turns"]))
+    for key, label in (
+        ("long_horizon", "Track D · long_horizon (긴 호흡 대화)"),
+        ("long_horizon_turns", "Track D · 긴 호흡 턴"),
+        ("emotion_matrix", "Track E · emotion_matrix (감정 변주)"),
+        ("adversarial", "Track F · adversarial (거친 입력 방어)"),
+    ):
+        if key in t:
+            add(_row(label, t[key]))
     e = diff["extras"]
     add(_row("상황(group_id) 수", e["groups"]))
     add(_row("말투(style) 수", e["styles"]))
@@ -352,7 +363,10 @@ def main(argv: list[str] | None = None) -> int:
             "total": {"prev": 0, "cur": cur_snap.get("total_records", 0), "delta": cur_snap.get("total_records", 0)},
             "tracks": {
                 k: {"prev": 0, "cur": int(cur_snap.get("track_counts", {}).get(k, 0)), "delta": int(cur_snap.get("track_counts", {}).get(k, 0))}
-                for k in ("rewrite", "generative", "multiturn", "multiturn_turns")
+                for k in (
+                    "rewrite", "generative", "multiturn", "multiturn_turns",
+                    "long_horizon", "long_horizon_turns", "emotion_matrix", "adversarial",
+                )
             },
             "extras": {
                 k: {"prev": 0, "cur": int(cur_snap.get(k2, 0)), "delta": int(cur_snap.get(k2, 0))}

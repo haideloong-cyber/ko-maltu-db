@@ -619,6 +619,10 @@ def scan_all_records(data_dir: Path | None = None) -> dict[str, Any]:
                 fields: list[tuple[str, Any]] = []
                 if isinstance(rec.get("text"), str):
                     fields.append(("text", rec["text"]))
+                if isinstance(rec.get("response"), str):
+                    # v1.1.0 거친 입력 방어(Track F)의 캐릭터 응답. `user_input`은
+                    # 의도적으로 오타·은어·영어가 섞인 입력이므로 스캔하지 않는다.
+                    fields.append(("response", rec["response"]))
                 if isinstance(rec.get("turns"), list):
                     for idx, turn in enumerate(rec["turns"]):
                         if isinstance(turn, dict) and isinstance(turn.get("text"), str):

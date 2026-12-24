@@ -306,7 +306,7 @@ class RepoDatasetTests(unittest.TestCase):
     def test_repo_dataset_is_valid(self):
         errors, pairs_by_track, files = V.validate_dataset(ROOT / "data")
         self.assertEqual(errors, [], msg="\n".join(errors[:20]))
-        self.assertEqual(files, 36)
+        self.assertEqual(files, 39)
         rewrite = pairs_by_track["rewrite"]
         generative = pairs_by_track["generative"]
         multiturn = pairs_by_track["multiturn"]

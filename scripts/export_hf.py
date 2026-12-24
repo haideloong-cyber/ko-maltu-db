@@ -142,6 +142,9 @@ def load_extra(
         return []
     records: list[dict[str, Any]] = []
     for path in sorted(track_dir.glob("*.jsonl")):
+        # v1.1.0: 긴 호흡 시나리오는 별도 트랙(D)으로, 기존 트랙 C 병합본에는 섞지 않는다.
+        if track == "multiturn" and path.name.startswith("long_horizon"):
+            continue
         records.extend(
             rec for rec in _load_jsonl(path, ordered=False) if _provenance_ok(rec, provenances)
         )

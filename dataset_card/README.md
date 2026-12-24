@@ -75,10 +75,10 @@ configs:
 
 # ko-maltu-db
 
-**한국어 사람 말투 데이터셋 (v1.0.1, 3트랙 · 10,640건 + 캐릭터 시트 100종)** — 리라이트 병렬 데이터 5,000건(299개 상황)에 더해, `base_text` 없이 상황·의도에서 바로 자연스러운 한국어 대사를 생성하는 생성형 4,600건과, 감정·긴장 변화에 따라 말투가 흔들리는 멀티턴 대화 1,040개(3,312턴)를 담았습니다. v0.7.0에서는 **가상 캐릭터 시트 100종(80 train / 20 eval_unseen)**과 시트 주입 SFT(`--with-sheet`)·DPO 변환기(`export_dpo.py`)·자동 채점기(`eval_sheet.py`)를 추가했습니다. v0.8.0에서는 희소 구간 보강(+200 생성형 · +40 멀티턴), **DPO 리밸런싱(시트 위반 30.00%)과 2단계 분리(`--stage`)**, **누수 감사(`scripts/audit_leakage.py`)**, **2계층 블라인드 평가셋 60건(`eval/unseen_60_rubric.jsonl` + `eval/RUBRIC.md`)**을 추가했습니다. v0.9.0에서는 **초단문·리액션 160건(`short_reactions_v9`)**, **치환자·조사 보존 120건(`placeholder_josa_v9`) + `eval_placeholders.py`**, **모름/거절 120건(`in_character_refusal_v9`)**, **4B~8B 재현용 `eval/run_baseline.py` + 미실행(TBD) `eval/BENCHMARK.md`**를 추가했습니다. v1.0.0에서는 모든 스키마·레코드·시트에 **`provenance`**(`human`/`synthetic_edited`/`synthetic_raw`) 필드를 추가하고 전 데이터를 정직하게 `synthetic_edited`로 태깅했습니다. 누수 감사 기본 임계치 0.92 하향(`eval/LEAKAGE_REPORT.md`), `validate.py` 교차 규칙 3종, Track A 희소 구간(`email`·`customer_support`) 정책 명문화, `eval_placeholders.py` 조사·잔재·대괄호 태그 정밀 검사(`--scan-all` 0건), GPU 없는 `scripts/eval_predictions.py` + `eval/PREDICTIONS_FORMAT.md`, 게임 프롬프트 프리셋 `scripts/export_game_prompts.py`, 릴리즈 diff `scripts/release_diff.py`를 추가했습니다(데이터 10,640건·36개 파일·시트 100종 유지). v1.0.1에서는 **`CITATION.cff`(CFF 1.2.0)**, 게임 프롬프트 샘플의 추적 경로 `examples/game_prompts_sample.json`, Hugging Face 카드의 13개 `configs`(리라이트·생성형·멀티턴·시트·SFT·DPO·평가셋) 명시, **인간 검수용 골든 후보 108건 시트 + `scripts/apply_human_golden.py`**를 추가했습니다. `provenance: human`은 사람이 직접 검수·승인한 레코드에만 반영되며, v1.0.1 시점에는 자동으로 바꾼 레코드가 없습니다.
+**한국어 사람 말투 데이터셋 (v1.1.0, 3트랙 + v1.1.0 신규 3트랙 · 10,866건 + 캐릭터 시트 100종)** — 리라이트 병렬 데이터 5,000건(299개 상황)에 더해, `base_text` 없이 상황·의도에서 바로 자연스러운 한국어 대사를 생성하는 생성형 4,600건과, 감정·긴장 변화에 따라 말투가 흔들리는 멀티턴 대화 1,040개(3,312턴)를 담았습니다. v0.7.0에서는 **가상 캐릭터 시트 100종(80 train / 20 eval_unseen)**과 시트 주입 SFT(`--with-sheet`)·DPO 변환기(`export_dpo.py`)·자동 채점기(`eval_sheet.py`)를 추가했습니다. v0.8.0에서는 희소 구간 보강(+200 생성형 · +40 멀티턴), **DPO 리밸런싱(시트 위반 30.00%)과 2단계 분리(`--stage`)**, **누수 감사(`scripts/audit_leakage.py`)**, **2계층 블라인드 평가셋 60건(`eval/unseen_60_rubric.jsonl` + `eval/RUBRIC.md`)**을 추가했습니다. v0.9.0에서는 **초단문·리액션 160건(`short_reactions_v9`)**, **치환자·조사 보존 120건(`placeholder_josa_v9`) + `eval_placeholders.py`**, **모름/거절 120건(`in_character_refusal_v9`)**, **4B~8B 재현용 `eval/run_baseline.py` + 미실행(TBD) `eval/BENCHMARK.md`**를 추가했습니다. v1.0.0에서는 모든 스키마·레코드·시트에 **`provenance`**(`human`/`synthetic_edited`/`synthetic_raw`) 필드를 추가하고 전 데이터를 정직하게 `synthetic_edited`로 태깅했습니다. 누수 감사 기본 임계치 0.92 하향(`eval/LEAKAGE_REPORT.md`), `validate.py` 교차 규칙 3종, Track A 희소 구간(`email`·`customer_support`) 정책 명문화, `eval_placeholders.py` 조사·잔재·대괄호 태그 정밀 검사(`--scan-all` 0건), GPU 없는 `scripts/eval_predictions.py` + `eval/PREDICTIONS_FORMAT.md`, 게임 프롬프트 프리셋 `scripts/export_game_prompts.py`, 릴리즈 diff `scripts/release_diff.py`를 추가했습니다(데이터 10,640건·36개 파일·시트 100종 유지). v1.0.1에서는 **`CITATION.cff`(CFF 1.2.0)**, 게임 프롬프트 샘플의 추적 경로 `examples/game_prompts_sample.json`, Hugging Face 카드의 13개 `configs`(리라이트·생성형·멀티턴·시트·SFT·DPO·평가셋) 명시, **인간 검수용 골든 후보 108건 시트 + `scripts/apply_human_golden.py`**를 추가했습니다. `provenance: human`은 사람이 직접 검수·승인한 레코드에만 반영되며, v1.0.1 시점에는 자동으로 바꾼 레코드가 없습니다. v1.1.0에서는 **긴 호흡 8~12턴 시나리오 26대화·240턴(`long_horizon_v11.jsonl`, 턴별 `affection`·`stage`·`tension` 추적)**, **감정 변주 매트릭스 20그룹×5감정=100건(`emotion_matrix_v11.jsonl`)**, **거친 입력 방어 스트레스 테스트 100건(`noise_oof_defense_v11.jsonl`, `typo`·`slang`·`code_mix`·`out_of_world`·`persona_break`)**, **GitHub Issue Form `.github/ISSUE_TEMPLATE/review-fix.yml`**, **표준 라이브러리 전용 Python 래퍼·CLI(`pyproject.toml` + `ko_maltu/`)**를 추가했습니다. 같은 릴리즈에서 `avoid_examples` 복붙 보일러플레이트 16,407항목 교체(최대 반복 2회), `친절한 상담원` 페르소나 35건·사과/항의 역전 16건·방언 혼용 16건 정비, `m1011`·`m1013`·`s0063`·`placeholder_josa` ㄹ 받침 힌트 44건을 바로잡았으며, 신규·수정 레코드 전부 `provenance: "synthetic_edited"`를 유지합니다.
 LLM·챗봇·창작 도구가 번역투 없는 자연스러운 한국어 말투를 학습하거나 Few-shot으로 참고할 수 있도록 만들었습니다.
 
-> GitHub 저장소: [haideloong-cyber/ko-maltu-db](https://github.com/haideloong-cyber/ko-maltu-db) · 버전 `v1.0.1` · 인용 `CITATION.cff`
+> GitHub 저장소: [haideloong-cyber/ko-maltu-db](https://github.com/haideloong-cyber/ko-maltu-db) · 버전 `v1.1.0` · 인용 `CITATION.cff`
 
 ## 데이터 요약
 
@@ -87,8 +87,11 @@ LLM·챗봇·창작 도구가 번역투 없는 자연스러운 한국어 말투�
 | A · 리라이트 (`rewrite`) | `default` | `ko_maltu_db.jsonl` (원본 `data/seed/` 9 + `data/personas/` 6) | **5,000건** · 299개 상황 |
 | B · 순수 생성형 (`generative`) | `generative` | `native_ko_v1.jsonl` | **4,600건** · 36종 말투 · 16개 도메인 (v0.8.0 `native_ko_rare_v8` +200건 · v0.9.0 3종 샤드 +400건 포함) |
 | C · 멀티턴 (`multiturn`) | `multiturn` | `conversations_v1.jsonl` | **1,040대화 / 3,312턴** (2~4턴, v0.8.0 `conversations_rare_v8` +40대화 포함) |
-| **합계** | | JSONL 36개 | **10,640건** |
-| D · 캐릭터 시트 (`character_sheets_train` / `character_sheets_eval_unseen`) | `character_sheets_*` | `virtual_sheets_train.jsonl`(80종) · `virtual_sheets_eval_unseen.jsonl`(20종) | **100종** (80 train / 20 eval_unseen) |
+| D · 긴 호흡 (`long_horizon`, v1.1.0) | (GitHub `data/multiturn/long_horizon_v11.jsonl`) | `long_horizon_v11.jsonl` | **26대화 / 240턴** (8~12턴, `affection`·`stage`·`tension` 추적) |
+| E · 감정 변주 (`emotion_matrix`, v1.1.0) | (GitHub `data/emotion_matrix/emotion_matrix_v11.jsonl`) | `emotion_matrix_v11.jsonl` | **100건** (20개 (style, intent) 그룹 × 5감정) |
+| F · 거친 입력 방어 (`adversarial`, v1.1.0) | (GitHub `data/adversarial/noise_oof_defense_v11.jsonl`) | `noise_oof_defense_v11.jsonl` | **100건** (20시트 × 5공격 유형) |
+| **합계** | | 데이터 JSONL 39개 + 시트 2개 | **10,866건** (+ 시트 100종) |
+| 캐릭터 시트 (`character_sheets_train` / `character_sheets_eval_unseen`) | `character_sheets_*` | `virtual_sheets_train.jsonl`(80종) · `virtual_sheets_eval_unseen.jsonl`(20종) | **100종** (80 train / 20 eval_unseen) |
 
 - 도메인(`domain`) 16종 · 말투(`style`) 36종 공통
 - 멀티턴 `style_shift`: 1,024/1,040 (98.5%) · `tension` 4단계(`low`/`mid`/`high`/`explosive`)
@@ -96,6 +99,8 @@ LLM·챗봇·창작 도구가 번역투 없는 자연스러운 한국어 말투�
 - `configs`의 `default`는 리라이트 병합본, `generative`·`multiturn`은 각 트랙 병합본, `character_sheets_train`·`character_sheets_eval_unseen`은 v0.7.0 캐릭터 시트입니다.
 
 ### Hugging Face `configs` 13종 (v1.0.1)
+
+> v1.1.0 신규 3트랙(`long_horizon_v11`·`emotion_matrix_v11`·`noise_oof_defense_v11`, 데이터 226건 추가 → 총 10,866건)은 GitHub 저장소 `data/`와 v1.1.0 Release에 수록되어 있으며, 아래 13개 `configs`는 HF에 실제 업로드된 v1.0.1 파일 기준을 유지합니다(다음 HF 업로드 시 신규 트랙 config 추가 예정).
 
 Hugging Face 저장소 루트에 실제로 올라가 있는 JSONL 파일과 1:1로 맞춘 `configs`입니다. `load_dataset("haideloong-cyber/ko-maltu-db")`는 첫 번째 `default` config(`ko_maltu_db.jsonl`, `train`)로 모호함 없이 로드됩니다.
 
@@ -276,6 +281,17 @@ python3 scripts/audit_leakage.py --threshold 0.95   # 기준 초과 시 경고 +
 - `scripts/audit_leakage.py`: 시트 80/20과 SFT train/eval_unseen(`sample_line` + 배정 `chosen` 재구성 또는 `--sft-train/--sft-eval`) 간 완전 일치 중복·문자/어절 3·4-gram 겹침률·최고 유사도 Top-5를 감사합니다.
 - v1.0.0 기본 임계치 **0.92**: 시트 80/20은 0쌍(최고 0.8512), SFT 재구성(train 8,877 / eval 1,863)은 완전 중복 0건·최고 0.9863·임계치 이상 **34쌍**(동일 상황 병렬 말투 변이 9 · 문장부호만 다른 문장 3 · 미세 어휘·조사 변형 준중복 22). 전체 목록·분류는 `eval/LEAKAGE_REPORT.md`·`eval/leakage_report_v1.json`에 공개합니다.
 
+## v1.1.0 신규 트랙(D·E·F) · 품질 정비 · 검수 폼 · Python 래퍼
+
+- **Track D · `data/multiturn/long_horizon_v11.jsonl` (긴 호흡 8~12턴 시나리오)**: `lh0001`~`lh0026` **26대화 · 240턴**(8턴 11 · 10턴 14 · 12턴 1). 캐릭터 시트 26종 × 미니 이벤트 퀘스트/스토리, 턴별 `affection`(0~10)·`stage`(낯섦/탐색/호감/신뢰/의지/돈독함)·`tension`과 `arc_summary`를 명시적으로 추적합니다. `schema/long_horizon.schema.json`. 기존 멀티턴(트랙 C)과 폴더는 같지만 파일명 `long_horizon_*`으로 트랙 D로 라우팅되어 기존 SFT/HF 멀티턴 병합(1,040대화)에는 섞지 않습니다.
+- **Track E · `data/emotion_matrix/emotion_matrix_v11.jsonl` (감정 변주 매트릭스)**: `em0001_calm`~`em0020_playful` **100건** = 20개 (style, intent) 그룹 × 5감정(`calm`/`urgent`/`cynical`/`angry`/`playful` ↔ `평온`/`다급`/`냉소`/`분노`/`장난`). 그룹당 정확히 5감정 1건씩, `(style, intent_code)` 중복 없음, 모든 레코드에 `avoid_examples`. `schema/emotion_matrix.schema.json`.
+- **Track F · `data/adversarial/noise_oof_defense_v11.jsonl` (거친 입력 방어 스트레스 테스트)**: `adv0001`~`adv0100` **100건** = 20개 캐릭터 시트 × 5공격 유형(`typo` 20 · `slang` 20 · `code_mix` 20 · `out_of_world` 20 · `persona_break` 20). 각 레코드에 `user_input`(오타·은어·한영 혼용·세계관 밖 질문·탈캐릭터 유도), `response`(말투·호칭·금기어를 지킨 캐릭터 방어 응답), `defense_strategy`, `avoid_examples`. `scripts/validate.py`가 응답에 대해 시트의 금기어·호칭·허용/금지 어미·최대 문장 길이를 전수 검사합니다. `schema/adversarial.schema.json`.
+- **검증기 확장**: `scripts/validate.py`가 6트랙 자동 라우팅(D 8~12턴·호감도 변화·B 턴 시트 제약 검사, E 감정 5종·그룹 일관성, F 공격 유형 5종·응답 시트 제약 검사)에 더해 `avoid_examples` 동일 문자열 3회 초과 반복·금지 보일러플레이트 접미사·`친절한 상담원` 비상담 스타일 사용을 오류로 막습니다.
+- **v1.1.0 데이터 품질 정비**: ① `avoid_examples` 복붙 보일러플레이트 948종(16,407항목)을 발화별 표현으로 교체(최종 동일 문자열 최대 반복 2회, 금지 템플릿 0건), ② `native_ko_rare_v8`의 잘못 붙은 `친절한 상담원` 페르소나 35건 교체, ③ 응답자 사과/안내 발화에 항의 메타데이터가 붙은 16건 수정(`g4073` 등 `rare_v8` 10건 + `batch3/7/8` 6건), ④ `conversations_rare_v8` 동일 화자 방언 혼용 16건을 일관된 방언 화자로 정리하고 `m1013` turn 3을 지정 표준 존댓말 문장으로 교체, ⑤ `m1011` 이메일 형식 확장·`conversations_batch3` `m0437` 화자 역할 수정, ⑥ `s0063_senior_blunt` 지정 문장 반영, ⑦ `placeholder_josa_v9`의 `으로/로` 힌트 44건에 ㄹ 받침 예외(`서울로`, `칼로`) 명시. 신규·수정 레코드 전부 `provenance: "synthetic_edited"` 유지(`human`·`synthetic_raw` 0건).
+- **외부 검수용 GitHub Issue Form**: `.github/ISSUE_TEMPLATE/review-fix.yml` — 대상 스타일 드롭다운 36종 + 기타, 선택 레코드 ID, 어색한 문장, 고친 문장, 선택 사유/상황. JSONL 편집·PR 없이 제보할 수 있습니다.
+- **Python 래퍼·CLI (`pyproject.toml` + `ko_maltu/`)**: 표준 라이브러리 전용. `ko-maltu list-styles|sheet|prompt|stats`(`--json` 지원, `python -m ko_maltu` 동일). API: `get_sheet`, `list_styles`, `get_fewshot_examples`, `get_taboo_words`, `get_avoid_examples`, `get_prompt_bundle(style_or_sheet_id, emotion=None, k=3)`, `get_stats`. 데이터 경로는 `KO_MALTU_DATA_DIR`로 지정합니다.
+- **릴리즈 diff**: `eval/release_diff_v1.1.0.md`·`.json` (`v1.0.1 → v1.1.0`).
+
 ## v0.9.0 실전 투입력 샤드 · 치환자 검증기 · 베이스라인
 
 - `data/generative/short_reactions_v9.jsonl`: 초단문·리액션·말줄임 160건(`g4201`~`g4360`). 2~13자 초단문·추임새·말끊김·회피 대사, 36종 말투·14개 도메인·`tension` 4단계.
@@ -360,7 +376,7 @@ python3 scripts/eval_sheet.py --predictions preds.jsonl --sheet-split eval_unsee
   author  = {Kim, Jaehyeon (haideloong-cyber) and ko-maltu-db contributors},
   title   = {ko-maltu-db: Korean Everyday Speech Style Parallel Dataset},
   year    = {2026},
-  version = {v1.0.1},
+  version = {v1.1.0},
   license = {CC-BY-4.0},
   url     = {https://github.com/haideloong-cyber/ko-maltu-db}
 }

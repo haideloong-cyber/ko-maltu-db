@@ -77,6 +77,9 @@ SCHEMA_DIR = ROOT / "schema"
 SCHEMA_PATH = SCHEMA_DIR / "maltu.schema.json"
 GENERATIVE_SCHEMA_PATH = SCHEMA_DIR / "generative.schema.json"
 MULTITURN_SCHEMA_PATH = SCHEMA_DIR / "multiturn.schema.json"
+LONG_HORIZON_SCHEMA_PATH = SCHEMA_DIR / "long_horizon.schema.json"
+EMOTION_MATRIX_SCHEMA_PATH = SCHEMA_DIR / "emotion_matrix.schema.json"
+ADVERSARIAL_SCHEMA_PATH = SCHEMA_DIR / "adversarial.schema.json"
 CHARACTER_SHEET_SCHEMA_PATH = SCHEMA_DIR / "character_sheet.schema.json"
 DATA_DIR = ROOT / "data"
 SHEETS_SUBDIR = sheetlib.SHEETS_DIRNAME
@@ -86,12 +89,43 @@ EXPECTED_SHEET_IDS = {
     "eval_unseen": {f"cs{i:03d}" for i in range(81, 101)},
 }
 
-TRACKS: tuple[str, ...] = ("rewrite", "generative", "multiturn")
+TRACKS: tuple[str, ...] = (
+    "rewrite",
+    "generative",
+    "multiturn",
+    "long_horizon",
+    "emotion_matrix",
+    "adversarial",
+)
 TRACK_SCHEMA_PATHS: dict[str, Path] = {
     "rewrite": SCHEMA_PATH,
     "generative": GENERATIVE_SCHEMA_PATH,
     "multiturn": MULTITURN_SCHEMA_PATH,
+    "long_horizon": LONG_HORIZON_SCHEMA_PATH,
+    "emotion_matrix": EMOTION_MATRIX_SCHEMA_PATH,
+    "adversarial": ADVERSARIAL_SCHEMA_PATH,
 }
+# v1.1.0 신규 트랙 파일 이름 접두사. `data/multiturn/` 안에 두되 별도 트랙으로 라우팅한다.
+LONG_HORIZON_FILE_PREFIX = "long_horizon"
+LONG_HORIZON_MIN_TURNS = 8
+LONG_HORIZON_MAX_TURNS = 12
+# v1.1.0 감정 변주 매트릭스: 5개 감정과 한국어 라벨.
+EMOTION_MATRIX_EMOTIONS: tuple[str, ...] = ("calm", "urgent", "cynical", "angry", "playful")
+EMOTION_MATRIX_KO: dict[str, str] = {
+    "calm": "평온",
+    "urgent": "다급",
+    "cynical": "냉소",
+    "angry": "분노",
+    "playful": "장난",
+}
+# v1.1.0 거친 입력 방어 스트레스 테스트: 공격 유형 5종.
+ADVERSARIAL_ATTACK_TYPES: tuple[str, ...] = (
+    "typo",
+    "slang",
+    "code_mix",
+    "out_of_world",
+    "persona_break",
+)
 # data/ 하위 최상위 폴더 → 트랙. 여기 없는 폴더는 리라이트(트랙 A)로 간주한다.
 # `sheets/`는 3트랙 데이터가 아닌 v0.7.0 캐릭터 시트이므로 "sheet"로 라우팅한다.
 SPLIT_TO_TRACK: dict[str, str] = {
@@ -99,6 +133,8 @@ SPLIT_TO_TRACK: dict[str, str] = {
     "personas": "rewrite",
     "generative": "generative",
     "multiturn": "multiturn",
+    "emotion_matrix": "emotion_matrix",
+    "adversarial": "adversarial",
     "sheets": "sheet",
 }
 
@@ -424,12 +460,18 @@ def load_schema_for_track(track: str, path: Path | None = None) -> dict:
 
 
 def track_for_path(path: Path, data_dir: Path = DATA_DIR) -> str:
-    """data 디렉터리 기준 상대 경로의 최상위 폴더로 트랙을 정한다."""
+    """data 디렉터리 기준 상대 경로로 트랙을 정한다.
+
+    v1.1.0: `data/multiturn/long_horizon_*.jsonl`은 멀티턴 디렉터리에 두되
+    `long_horizon` 트랙으로 따로 라우팅한다(기존 2~4턴 멀티턴과 카운트 분리).
+    """
     try:
         rel = path.resolve().relative_to(data_dir.resolve())
     except ValueError:
         rel = Path(path.name)
     parts = rel.parts
+    if len(parts) >= 2 and parts[0] == "multiturn" and path.name.startswith(LONG_HORIZON_FILE_PREFIX):
+        return "long_horizon"
     if parts and parts[0] in SPLIT_TO_TRACK:
         return SPLIT_TO_TRACK[parts[0]]
     return "rewrite"
@@ -774,13 +816,393 @@ def validate_multiturn_records(pairs: Iterable[tuple[str, Any]]) -> list[str]:
     return errors
 
 
+def validate_long_horizon_record(rec: Any, schema: dict, where: str = "") -> list[str]:
+    """트랙 D(v1.1.0 긴 호흡 8~12턴 시나리오) 레코드 1건을 검증한다.
+
+    구조·턴 번호 연속성·화자 교대·화자별 말투 일관성·호감도/관계 단계/긴장도 이동을
+    확인한다. 캐릭터 시트 제약(금기어·호칭·어미·길이)은 시트 인덱스가 준비된 뒤
+    `validate_long_horizon_against_sheet`가 턴별로 교차 검증한다.
+    """
+    prefix = f"{where}: " if where else ""
+    errors: list[str] = []
+    if not isinstance(rec, dict):
+        return [f"{prefix}record must be a JSON object"]
+
+    _validate_object_fields(rec, schema, prefix, errors)
+
+    if rec.get("verified") is not True:
+        errors.append(f"{prefix}'verified' must be true for long_horizon records")
+
+    turns = rec.get("turns")
+    if not isinstance(turns, list):
+        return errors
+    if not (LONG_HORIZON_MIN_TURNS <= len(turns) <= LONG_HORIZON_MAX_TURNS):
+        errors.append(
+            f"{prefix}'turns' must have {LONG_HORIZON_MIN_TURNS}~{LONG_HORIZON_MAX_TURNS} turns, got {len(turns)}"
+        )
+
+    top_style = rec.get("style") if isinstance(rec.get("style"), str) else None
+    styles_by_speaker: dict[str, set[str]] = {"A": set(), "B": set()}
+    affections: list[int] = []
+    stages: list[str] = []
+    tensions: list[str] = []
+
+    for idx, turn in enumerate(turns):
+        if not isinstance(turn, dict):
+            continue
+        tno = turn.get("turn")
+        if isinstance(tno, int) and not isinstance(tno, bool) and tno != idx + 1:
+            errors.append(
+                f"{prefix}'turns[{idx}]': turn number must be {idx + 1} (consecutive from 1), got {tno}"
+            )
+        expected_speaker = "A" if idx % 2 == 0 else "B"
+        speaker = turn.get("speaker")
+        if isinstance(speaker, str) and speaker != expected_speaker:
+            errors.append(
+                f"{prefix}'turns[{idx}]': speaker must alternate A/B starting with A; "
+                f"expected '{expected_speaker}', got '{speaker}'"
+            )
+        tstyle = turn.get("style") if isinstance(turn.get("style"), str) else None
+        if isinstance(speaker, str) and tstyle:
+            styles_by_speaker.setdefault(speaker, set()).add(tstyle)
+        if speaker == "B" and top_style and tstyle and tstyle != top_style:
+            errors.append(
+                f"{prefix}'turns[{idx}]': B speaker style must match top-level 'style' "
+                f"{top_style!r}, got {tstyle!r}"
+            )
+        affection = turn.get("affection")
+        if isinstance(affection, int) and not isinstance(affection, bool):
+            affections.append(affection)
+        stage = turn.get("stage")
+        if isinstance(stage, str) and stage:
+            stages.append(stage)
+        tension = turn.get("tension")
+        if isinstance(tension, str):
+            tensions.append(tension)
+        text = turn.get("text")
+        if isinstance(text, str):
+            for marker in find_translationese(text):
+                errors.append(
+                    f"{prefix}'turns[{idx}].text' contains banned translationese marker {marker!r}"
+                )
+            errors.extend(
+                find_informal_honorific_conflicts(
+                    text, style=tstyle, label=f"{prefix}'turns[{idx}].text'"
+                )
+            )
+
+    for speaker in ("A", "B"):
+        seen = styles_by_speaker.get(speaker, set())
+        if len(seen) > 1:
+            errors.append(
+                f"{prefix}speaker {speaker} style must stay consistent across turns, got {sorted(seen)}"
+            )
+
+    # 호감도·관계 단계·긴장도 진행 검증 (턴마다 이동을 명시적으로 기록한다)
+    if len(affections) == len(turns) and len(affections) >= 2:
+        if len(set(affections)) < 3 or max(affections) - min(affections) < 2:
+            errors.append(
+                f"{prefix}'affection' must progress across the arc (need >=3 distinct values, range >=2), "
+                f"got {affections}"
+            )
+        if affections[0] == affections[-1]:
+            errors.append(
+                f"{prefix}'affection' must not start and end at the same value, got {affections[0]}"
+            )
+        changed_pairs = sum(1 for a, b in zip(affections, affections[1:]) if a != b)
+        if changed_pairs < len(affections) - 2:
+            errors.append(
+                f"{prefix}'affection' must shift turn by turn (changed {changed_pairs}/{len(affections) - 1} pairs): {affections}"
+            )
+    if len(stages) == len(turns) and len(set(stages)) < 2:
+        errors.append(f"{prefix}'stage' must change at least once across the arc, got {stages}")
+    if len(tensions) == len(turns) and len(set(tensions)) < 2:
+        errors.append(f"{prefix}'tension' must change at least once across the arc, got {tensions}")
+
+    return errors
+
+
+def validate_long_horizon_records(pairs: Iterable[tuple[str, Any]]) -> list[str]:
+    """트랙 D의 중복 id·턴 text 중복을 검증한다."""
+    errors: list[str] = []
+    seen_ids: dict[str, str] = {}
+    seen_texts: dict[str, str] = {}
+    for where, rec in pairs:
+        if not isinstance(rec, dict):
+            continue
+        rec_id = rec.get("id")
+        if isinstance(rec_id, str):
+            if rec_id in seen_ids:
+                errors.append(f"{where}: duplicate id '{rec_id}' (first seen at {seen_ids[rec_id]})")
+            else:
+                seen_ids[rec_id] = where
+        turns = rec.get("turns")
+        if isinstance(turns, list):
+            for idx, turn in enumerate(turns):
+                if not isinstance(turn, dict):
+                    continue
+                text = turn.get("text")
+                if not isinstance(text, str):
+                    continue
+                if text in seen_texts:
+                    errors.append(
+                        f"{where}: duplicate turn text {text!r} at turns[{idx}] "
+                        f"(first seen at {seen_texts[text]})"
+                    )
+                else:
+                    seen_texts[text] = f"{where}:turns[{idx}]"
+    return errors
+
+
+def validate_long_horizon_against_sheet(
+    rec: dict[str, Any], sheet: dict[str, Any], where: str = ""
+) -> list[str]:
+    """긴 호흡 시나리오의 모든 턴을 캐릭터 시트 규칙에 교차 검증한다.
+
+    - 모든 턴: 시트 `taboo_words`·`forbidden_terms` 금지(시나리오 전체에서 금기어 회피).
+    - B(시트 주인공) 턴: 추가로 `allowed_endings`·`forbidden_endings`·`max_sentence_chars`까지 검사.
+    """
+    if not isinstance(rec, dict) or not isinstance(sheet, dict):
+        return []
+    prefix = f"{where}: " if where else ""
+    errors: list[str] = []
+    sheet_style = sheet.get("style")
+    if isinstance(sheet_style, str) and isinstance(rec.get("style"), str) and rec["style"] != sheet_style:
+        errors.append(
+            f"{prefix}'style' {rec['style']!r} must match sheet {sheet.get('sheet_id')} style {sheet_style!r}"
+        )
+    rules = sheet.get("addressing_rules") if isinstance(sheet.get("addressing_rules"), dict) else {}
+    taboo_words = [x for x in sheet.get("taboo_words", []) if isinstance(x, str)]
+    forbidden_terms = [x for x in rules.get("forbidden_terms", []) if isinstance(x, str)]
+    turns = rec.get("turns")
+    if not isinstance(turns, list):
+        return errors
+    for idx, turn in enumerate(turns):
+        if not isinstance(turn, dict) or not isinstance(turn.get("text"), str):
+            continue
+        text = turn["text"]
+        if turn.get("speaker") == "B":
+            errors.extend(
+                validate_constrained_text(
+                    text,
+                    allowed_endings=[x for x in sheet.get("allowed_endings", []) if isinstance(x, str)],
+                    forbidden_endings=[x for x in sheet.get("forbidden_endings", []) if isinstance(x, str)],
+                    taboo_words=taboo_words,
+                    forbidden_terms=forbidden_terms,
+                    max_sentence_chars=sheet.get("max_sentence_chars")
+                    if isinstance(sheet.get("max_sentence_chars"), int)
+                    else None,
+                    style=turn.get("style") if isinstance(turn.get("style"), str) else sheet_style,
+                    label=f"{prefix}'turns[{idx}].text'",
+                )
+            )
+        else:
+            for w in taboo_words + forbidden_terms:
+                if w and w in text:
+                    kind = "taboo word" if w in taboo_words else "forbidden term"
+                    errors.append(f"{prefix}'turns[{idx}].text': contains {kind} {w!r}")
+    return errors
+
+
+def validate_emotion_matrix_record(rec: Any, schema: dict, where: str = "") -> list[str]:
+    """트랙 E(v1.1.0 감정 변주 매트릭스) 레코드 1건을 검증한다."""
+    prefix = f"{where}: " if where else ""
+    errors: list[str] = []
+    if not isinstance(rec, dict):
+        return [f"{prefix}record must be a JSON object"]
+
+    _validate_object_fields(rec, schema, prefix, errors)
+
+    if rec.get("verified") is not True:
+        errors.append(f"{prefix}'verified' must be true for emotion_matrix records")
+
+    rec_id, group_id, emotion = rec.get("id"), rec.get("group_id"), rec.get("emotion")
+    if all(isinstance(x, str) for x in (rec_id, group_id, emotion)):
+        expected_id = f"{group_id}_{emotion}"
+        if rec_id != expected_id:
+            errors.append(f"{prefix}'id' must be '{expected_id}' (group_id + '_' + emotion), got '{rec_id}'")
+    if isinstance(emotion, str) and emotion in EMOTION_MATRIX_KO:
+        expected_ko = EMOTION_MATRIX_KO[emotion]
+        if rec.get("emotion_ko") != expected_ko:
+            errors.append(
+                f"{prefix}'emotion_ko' must be '{expected_ko}' for emotion '{emotion}', got {rec.get('emotion_ko')!r}"
+            )
+
+    text = rec.get("text")
+    if isinstance(text, str):
+        for marker in find_translationese(text):
+            errors.append(f"{prefix}'text' contains banned translationese marker {marker!r}")
+        style = rec.get("style") if isinstance(rec.get("style"), str) else None
+        errors.extend(find_informal_honorific_conflicts(text, style=style, label=f"{prefix}'text'"))
+    return errors
+
+
+def validate_emotion_matrix_records(pairs: Iterable[tuple[str, Any]]) -> list[str]:
+    """트랙 E의 중복 id·text, 그룹 일관성, 그룹별 5개 감정 완비를 검증한다."""
+    errors: list[str] = []
+    seen_ids: dict[str, str] = {}
+    seen_texts: dict[str, str] = {}
+    seen_style_intent: dict[tuple[str, str], str] = {}
+    group_fields: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+    group_emotions: dict[str, list[str]] = defaultdict(list)
+    consistency_fields = ("style", "intent_code", "intent", "domain", "category", "situation", "channel", "relationship")
+
+    for where, rec in pairs:
+        if not isinstance(rec, dict):
+            continue
+        rec_id = rec.get("id")
+        if isinstance(rec_id, str):
+            if rec_id in seen_ids:
+                errors.append(f"{where}: duplicate id '{rec_id}' (first seen at {seen_ids[rec_id]})")
+            else:
+                seen_ids[rec_id] = where
+        text = rec.get("text")
+        if isinstance(text, str):
+            if text in seen_texts:
+                errors.append(f"{where}: duplicate text {text!r} (first seen at {seen_texts[text]})")
+            else:
+                seen_texts[text] = where
+        group_id = rec.get("group_id")
+        if not isinstance(group_id, str):
+            continue
+        for field in consistency_fields:
+            if isinstance(rec.get(field), str):
+                group_fields[group_id][field].add(rec[field])
+        style, intent_code = rec.get("style"), rec.get("intent_code")
+        if isinstance(style, str) and isinstance(intent_code, str):
+            key = (style, intent_code)
+            if key in seen_style_intent and seen_style_intent[key] != group_id:
+                errors.append(
+                    f"{where}: (style, intent_code) {key} already used by group '{seen_style_intent[key]}'"
+                )
+            else:
+                seen_style_intent.setdefault(key, group_id)
+        emotion = rec.get("emotion")
+        if isinstance(emotion, str):
+            group_emotions[group_id].append(emotion)
+
+    for group_id in sorted(group_fields):
+        for field in consistency_fields:
+            values = group_fields[group_id].get(field, set())
+            if len(values) > 1:
+                errors.append(
+                    f"group '{group_id}': inconsistent {field} across emotion variants: {sorted(values)}"
+                )
+        emotions = group_emotions.get(group_id, [])
+        if len(emotions) != len(EMOTION_MATRIX_EMOTIONS):
+            errors.append(
+                f"group '{group_id}': must contain exactly {len(EMOTION_MATRIX_EMOTIONS)} emotions "
+                f"({list(EMOTION_MATRIX_EMOTIONS)}), got {emotions}"
+            )
+        elif set(emotions) != set(EMOTION_MATRIX_EMOTIONS):
+            errors.append(
+                f"group '{group_id}': must cover all {len(EMOTION_MATRIX_EMOTIONS)} emotions exactly once, got {emotions}"
+            )
+    return errors
+
+
+def validate_adversarial_record(rec: Any, schema: dict, where: str = "") -> list[str]:
+    """트랙 F(v1.1.0 거친 입력 방어) 레코드 1건을 검증한다."""
+    prefix = f"{where}: " if where else ""
+    errors: list[str] = []
+    if not isinstance(rec, dict):
+        return [f"{prefix}record must be a JSON object"]
+
+    _validate_object_fields(rec, schema, prefix, errors)
+
+    if rec.get("verified") is not True:
+        errors.append(f"{prefix}'verified' must be true for adversarial records")
+
+    response = rec.get("response")
+    if isinstance(response, str):
+        for marker in find_translationese(response):
+            errors.append(f"{prefix}'response' contains banned translationese marker {marker!r}")
+        style = rec.get("style") if isinstance(rec.get("style"), str) else None
+        errors.extend(find_informal_honorific_conflicts(response, style=style, label=f"{prefix}'response'"))
+    if isinstance(response, str) and isinstance(rec.get("user_input"), str) and response.strip() == rec["user_input"].strip():
+        errors.append(f"{prefix}'response' must differ from 'user_input'")
+    return errors
+
+
+def validate_adversarial_records(pairs: Iterable[tuple[str, Any]]) -> list[str]:
+    """트랙 F의 중복 id·입력·응답과 공격 유형 5종 커버리지를 검증한다."""
+    errors: list[str] = []
+    seen_ids: dict[str, str] = {}
+    seen_inputs: dict[str, str] = {}
+    seen_responses: dict[str, str] = {}
+    attack_types: set[str] = set()
+    count = 0
+    for where, rec in pairs:
+        if not isinstance(rec, dict):
+            continue
+        count += 1
+        rec_id = rec.get("id")
+        if isinstance(rec_id, str):
+            if rec_id in seen_ids:
+                errors.append(f"{where}: duplicate id '{rec_id}' (first seen at {seen_ids[rec_id]})")
+            else:
+                seen_ids[rec_id] = where
+        for field, seen in (("user_input", seen_inputs), ("response", seen_responses)):
+            value = rec.get(field)
+            if isinstance(value, str):
+                if value in seen:
+                    errors.append(
+                        f"{where}: duplicate {field} {value!r} (first seen at {seen[value]})"
+                    )
+                else:
+                    seen[value] = where
+        attack_type = rec.get("attack_type")
+        if isinstance(attack_type, str):
+            attack_types.add(attack_type)
+    if count >= len(ADVERSARIAL_ATTACK_TYPES) and attack_types != set(ADVERSARIAL_ATTACK_TYPES):
+        missing = sorted(set(ADVERSARIAL_ATTACK_TYPES) - attack_types)
+        errors.append(f"adversarial track: missing attack_type(s): {missing}")
+    return errors
+
+
+def validate_adversarial_against_sheet(
+    rec: dict[str, Any], sheet: dict[str, Any], where: str = ""
+) -> list[str]:
+    """방어 응답 1개를 참조 캐릭터 시트 규칙(금기어·호칭·어미·길이)에 교차 검증한다."""
+    if not isinstance(rec, dict) or not isinstance(sheet, dict):
+        return []
+    prefix = f"{where}: " if where else ""
+    errors: list[str] = []
+    sheet_style = sheet.get("style")
+    if isinstance(sheet_style, str) and isinstance(rec.get("style"), str) and rec["style"] != sheet_style:
+        errors.append(
+            f"{prefix}'style' {rec['style']!r} must match sheet {sheet.get('sheet_id')} style {sheet_style!r}"
+        )
+    rules = sheet.get("addressing_rules") if isinstance(sheet.get("addressing_rules"), dict) else {}
+    response = rec.get("response")
+    if isinstance(response, str):
+        errors.extend(
+            validate_constrained_text(
+                response,
+                allowed_endings=[x for x in sheet.get("allowed_endings", []) if isinstance(x, str)],
+                forbidden_endings=[x for x in sheet.get("forbidden_endings", []) if isinstance(x, str)],
+                taboo_words=[x for x in sheet.get("taboo_words", []) if isinstance(x, str)],
+                forbidden_terms=[x for x in rules.get("forbidden_terms", []) if isinstance(x, str)],
+                max_sentence_chars=sheet.get("max_sentence_chars")
+                if isinstance(sheet.get("max_sentence_chars"), int)
+                else None,
+                style=rec.get("style") if isinstance(rec.get("style"), str) else sheet_style,
+                label=f"{prefix}'response'",
+            )
+        )
+    return errors
+
+
 def _record_texts(track: str, rec: dict) -> list[str]:
-    """레코드가 담은 발화 텍스트 목록(멀티턴은 턴별 text)."""
-    if track == "multiturn":
+    """레코드가 담은 발화 텍스트 목록(멀티턴·긴 호흡은 턴별 text, 방어는 response)."""
+    if track in ("multiturn", "long_horizon"):
         turns = rec.get("turns")
         if isinstance(turns, list):
             return [t["text"] for t in turns if isinstance(t, dict) and isinstance(t.get("text"), str)]
         return []
+    if track == "adversarial":
+        response = rec.get("response")
+        return [response] if isinstance(response, str) else []
     text = rec.get("text")
     return [text] if isinstance(text, str) else []
 
@@ -812,6 +1234,62 @@ def validate_cross_track(all_pairs: Iterable[tuple[str, str, Any]]) -> list[str]
                 )
             else:
                 seen_texts.setdefault(text, (track, where))
+    return errors
+
+
+AVOID_EXAMPLE_MAX_REPEAT = 3
+AVOID_EXAMPLE_BOILERPLATE_RE = re.compile(
+    r"(?:에 대해 말씀드리는 것입니다\.$|관련 처리를 요청드리는 것입니다\.$)"
+)
+
+
+def validate_avoid_example_quality(all_pairs: Iterable[tuple[str, str, Any]]) -> list[str]:
+    """v1.1.0: `avoid_examples` 복붙 보일러플레이트 회귀를 막는다.
+
+    - 전 데이터에서 동일한 `avoid_examples` 문자열이 `AVOID_EXAMPLE_MAX_REPEAT`회를 넘어
+      반복되면 오류(한 문장으로 DPO가 shortcut하지 않도록).
+    - v0.8~v9에서 쓰였던 `…에 대해 말씀드리는 것입니다.` / `…관련 처리를 요청드리는 것입니다.`
+      형태의 기계적 보일러플레이트 템플릿을 금지한다.
+    """
+    errors: list[str] = []
+    seen: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    for _track, where, rec in all_pairs:
+        if not isinstance(rec, dict):
+            continue
+        examples = rec.get("avoid_examples")
+        if not isinstance(examples, list):
+            continue
+        rid = str(rec.get("id", "?"))
+        for example in examples:
+            if not isinstance(example, str):
+                continue
+            if AVOID_EXAMPLE_BOILERPLATE_RE.search(example):
+                errors.append(
+                    f"{where}: boilerplate avoid_example template is not allowed: {example!r}"
+                )
+            seen[example].append((where, rid))
+    for example, locs in seen.items():
+        if len(locs) > AVOID_EXAMPLE_MAX_REPEAT:
+            first_where, first_id = locs[0]
+            errors.append(
+                f"avoid_examples: exact string repeated {len(locs)} times "
+                f"(max {AVOID_EXAMPLE_MAX_REPEAT}): {example!r} "
+                f"(first at {first_where} id={first_id})"
+            )
+    return errors
+
+
+def validate_persona_style_consistency(all_pairs: Iterable[tuple[str, str, Any]]) -> list[str]:
+    """v1.1.0: '친절한 상담원' persona가 customer_support 밖에서 쓰이지 않도록 한다."""
+    errors: list[str] = []
+    for _track, where, rec in all_pairs:
+        if not isinstance(rec, dict):
+            continue
+        if rec.get("persona") == "친절한 상담원" and rec.get("style") != "customer_support":
+            errors.append(
+                f"{where}: persona '친절한 상담원' is only allowed with style 'customer_support', "
+                f"got style {rec.get('style')!r}"
+            )
     return errors
 
 
@@ -1023,19 +1501,33 @@ def validate_dataset(data_dir: Path = DATA_DIR) -> tuple[list[str], dict[str, li
                     errors.extend(validate_record(rec, schema, where))
                 elif track == "generative":
                     errors.extend(validate_generative_record(rec, schema, where))
-                else:
+                elif track == "multiturn":
                     errors.extend(validate_multiturn_record(rec, schema, where))
+                elif track == "long_horizon":
+                    errors.extend(validate_long_horizon_record(rec, schema, where))
+                elif track == "emotion_matrix":
+                    errors.extend(validate_emotion_matrix_record(rec, schema, where))
+                else:
+                    errors.extend(validate_adversarial_record(rec, schema, where))
                 pairs_by_track[track].append((where, rec))
                 all_pairs.append((track, where, rec))
 
     rep = [p for p in pairs_by_track["rewrite"]]
     gen = pairs_by_track["generative"]
     mt = pairs_by_track["multiturn"]
+    lh = pairs_by_track["long_horizon"]
+    em = pairs_by_track["emotion_matrix"]
+    adv = pairs_by_track["adversarial"]
 
     errors.extend(validate_records(rep, schemas["rewrite"]))
     errors.extend(validate_generative_records(gen))
     errors.extend(validate_multiturn_records(mt))
+    errors.extend(validate_long_horizon_records(lh))
+    errors.extend(validate_emotion_matrix_records(em))
+    errors.extend(validate_adversarial_records(adv))
     errors.extend(validate_cross_track(all_pairs))
+    errors.extend(validate_avoid_example_quality(all_pairs))
+    errors.extend(validate_persona_style_consistency(all_pairs))
 
     for split_key in ("train", "eval_unseen"):
         errors.extend(validate_sheet_records(sheet_pairs_by_split[split_key], expected_split=split_key))
@@ -1051,7 +1543,7 @@ def validate_dataset(data_dir: Path = DATA_DIR) -> tuple[list[str], dict[str, li
         for _, rec in split_pairs
         if isinstance(rec, dict) and isinstance(rec.get("sheet_id"), str)
     }
-    for track in TRACKS:
+    for track in ("rewrite", "generative", "multiturn"):
         for where, rec in pairs_by_track[track]:
             if not isinstance(rec, dict):
                 continue
@@ -1059,6 +1551,23 @@ def validate_dataset(data_dir: Path = DATA_DIR) -> tuple[list[str], dict[str, li
             if isinstance(sid, str) and sid in sheet_index:
                 for err in validate_record_against_sheet(rec, sheet_index[sid], label=where):
                     errors.append(err)
+    # v1.1.0: 긴 호흡 시나리오는 모든 턴, 방어 스트레스 테스트는 응답을 시트 규칙과 교차 검증한다.
+    for where, rec in pairs_by_track["long_horizon"]:
+        if not isinstance(rec, dict):
+            continue
+        sid = rec.get("sheet_id")
+        if not isinstance(sid, str) or sid not in sheet_index:
+            errors.append(f"{where}: unknown sheet_id {sid!r}")
+            continue
+        errors.extend(validate_long_horizon_against_sheet(rec, sheet_index[sid], where))
+    for where, rec in pairs_by_track["adversarial"]:
+        if not isinstance(rec, dict):
+            continue
+        sid = rec.get("sheet_id")
+        if not isinstance(sid, str) or sid not in sheet_index:
+            errors.append(f"{where}: unknown sheet_id {sid!r}")
+            continue
+        errors.extend(validate_adversarial_against_sheet(rec, sheet_index[sid], where))
     return errors, pairs_by_track, dataset_files
 
 
@@ -1070,7 +1579,10 @@ def _print_stats(
     rewrite = [rec for _, rec in pairs_by_track["rewrite"] if isinstance(rec, dict)]
     generative = [rec for _, rec in pairs_by_track["generative"] if isinstance(rec, dict)]
     multiturn = [rec for _, rec in pairs_by_track["multiturn"] if isinstance(rec, dict)]
-    all_records = rewrite + generative + multiturn
+    long_horizon = [rec for _, rec in pairs_by_track["long_horizon"] if isinstance(rec, dict)]
+    emotion_matrix = [rec for _, rec in pairs_by_track["emotion_matrix"] if isinstance(rec, dict)]
+    adversarial = [rec for _, rec in pairs_by_track["adversarial"] if isinstance(rec, dict)]
+    all_records = rewrite + generative + multiturn + long_horizon + emotion_matrix + adversarial
 
     group_ids = {r["group_id"] for r in rewrite if isinstance(r.get("group_id"), str)}
     style_counts = Counter(r["style"] for r in all_records if isinstance(r.get("style"), str))
@@ -1088,16 +1600,24 @@ def _print_stats(
     )
     style_shift_true = sum(1 for r in multiturn if r.get("style_shift") is True)
     shift_pct = (style_shift_true / len(multiturn) * 100.0) if multiturn else 0.0
+    lh_turn_total = sum(len(r["turns"]) for r in long_horizon if isinstance(r.get("turns"), list))
+    em_groups = {r["group_id"] for r in emotion_matrix if isinstance(r.get("group_id"), str)}
+    adv_types = Counter(r["attack_type"] for r in adversarial if isinstance(r.get("attack_type"), str))
 
     print(
         f"OK: {len(all_records)} records across {files} file(s) — "
         f"rewrite {len(rewrite)} ({len(group_ids)} groups), "
         f"generative {len(generative)}, "
-        f"multiturn {len(multiturn)} conversations / {turn_total} turns"
+        f"multiturn {len(multiturn)} conversations / {turn_total} turns, "
+        f"long_horizon {len(long_horizon)} conversations / {lh_turn_total} turns, "
+        f"emotion_matrix {len(emotion_matrix)} ({len(em_groups)} groups), "
+        f"adversarial {len(adversarial)}"
     )
     print(f"  styles: {len(style_counts)}  domains: {len(domain_counts)}")
     print(f"  generative tension: {dict(tens_gen)}")
     print(f"  multiturn turn tension: {dict(tens_turn)}  style_shift: {style_shift_true}/{len(multiturn)} ({shift_pct:.1f}%)")
+    if long_horizon or emotion_matrix or adversarial:
+        print(f"  long_horizon turns: {lh_turn_total}  emotion_matrix groups: {len(em_groups)}  adversarial attacks: {dict(adv_types)}")
 
     sheet_pairs = pairs_by_track.get("sheets", [])
     sheet_records = [rec for _, rec in sheet_pairs if isinstance(rec, dict)]
@@ -1120,6 +1640,9 @@ def _print_stats(
         f"- **Track A (rewrite)**: {len(rewrite):,} records · {len(group_ids)} groups",
         f"- **Track B (generative)**: {len(generative):,} records",
         f"- **Track C (multiturn)**: {len(multiturn):,} conversations · {turn_total:,} turns",
+        f"- **Track D (long_horizon)**: {len(long_horizon):,} conversations · {lh_turn_total:,} turns (8~12턴)",
+        f"- **Track E (emotion_matrix)**: {len(emotion_matrix):,} records · {len(em_groups)} (style, intent) groups × 5 emotions",
+        f"- **Track F (adversarial)**: {len(adversarial):,} records · " + ", ".join(f"`{k}` {v}" for k, v in sorted(adv_types.items())),
         f"- **Styles**: {len(style_counts)}",
         f"- **Domains**: {len(domain_counts)}",
         f"- **Multiturn style_shift**: {style_shift_true}/{len(multiturn)} ({shift_pct:.1f}%)",

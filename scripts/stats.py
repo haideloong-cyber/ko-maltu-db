@@ -31,8 +31,16 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 
-TRACKS = ("rewrite", "generative", "multiturn")
+TRACKS = (
+    "rewrite",
+    "generative",
+    "multiturn",
+    "long_horizon",
+    "emotion_matrix",
+    "adversarial",
+)
 TENSION_ORDER = ("low", "mid", "high", "explosive")
+LONG_HORIZON_FILE_PREFIX = "long_horizon"
 
 DOMAIN_LABELS_KO: dict[str, str] = {
     "greeting": "인사·안부",
@@ -71,6 +79,13 @@ def iter_records(data_dir: Path) -> list[dict[str, Any]]:
         if rel_parts and rel_parts[0] == "sheets":
             # v0.7.0 캐릭터 시트는 3트랙 데이터 통계 대상이 아니다.
             continue
+        split = rel_parts[0] if rel_parts else ""
+        if split == "multiturn" and path.name.startswith(LONG_HORIZON_FILE_PREFIX):
+            track = "long_horizon"
+        elif split in ("emotion_matrix", "adversarial"):
+            track = split
+        else:
+            track = split_track(split)
         with path.open(encoding="utf-8") as f:
             for line_no, raw in enumerate(f, start=1):
                 line = raw.strip()
@@ -81,8 +96,8 @@ def iter_records(data_dir: Path) -> list[dict[str, Any]]:
                 except json.JSONDecodeError as e:
                     raise SystemExit(f"{path}:{line_no}: invalid JSON ({e})")
                 rec["_file"] = str(path.relative_to(data_dir.parent))
-                rec["_split"] = path.relative_to(data_dir).parts[0]
-                rec["_track"] = split_track(rec["_split"])
+                rec["_split"] = split
+                rec["_track"] = track
                 records.append(rec)
     return records
 
@@ -91,12 +106,16 @@ def compute_stats(records: list[dict[str, Any]]) -> dict[str, Any]:
     rewrite = [r for r in records if r["_track"] == "rewrite"]
     generative = [r for r in records if r["_track"] == "generative"]
     multiturn = [r for r in records if r["_track"] == "multiturn"]
+    long_horizon = [r for r in records if r["_track"] == "long_horizon"]
+    emotion_matrix = [r for r in records if r["_track"] == "emotion_matrix"]
+    adversarial = [r for r in records if r["_track"] == "adversarial"]
 
     files = sorted({r["_file"] for r in records})
     groups = sorted({r["group_id"] for r in rewrite})
     styles = sorted(
         {r["style"] for r in rewrite if "style" in r}
         | {a["style"] for r in multiturn for a in r.get("turns", []) if "style" in a}
+        | {r["style"] for r in long_horizon + emotion_matrix + adversarial if "style" in r}
     )
 
     file_counts: Counter[str] = Counter(r["_file"] for r in records)
@@ -110,9 +129,15 @@ def compute_stats(records: list[dict[str, Any]]) -> dict[str, Any]:
             file_styles[r["_file"]].add(r["style"])
         elif r["_track"] == "generative":
             file_styles[r["_file"]].add(r["style"])
-        else:
+        elif r["_track"] == "multiturn":
             for a in r.get("turns", []):
                 file_styles[r["_file"]].add(a["style"])
+        else:
+            if isinstance(r.get("style"), str):
+                file_styles[r["_file"]].add(r["style"])
+            for a in r.get("turns", []):
+                if isinstance(a, dict) and isinstance(a.get("style"), str):
+                    file_styles[r["_file"]].add(a["style"])
 
     # 리라이트 트랙 분포
     by_domain: Counter[str] = Counter(r["domain"] for r in rewrite)
@@ -193,6 +218,30 @@ def compute_stats(records: list[dict[str, Any]]) -> dict[str, Any]:
         for r in multiturn
     )
 
+    # v1.1.0 긴 호흡 시나리오(트랙 D) 분포
+    lh_turns = [a for r in long_horizon for a in r.get("turns", []) if isinstance(a, dict)]
+    lh_turns_per_conv: Counter[int] = Counter(len(r.get("turns", [])) for r in long_horizon)
+    lh_by_tension: Counter[str] = Counter(a.get("tension", "(미기재)") for a in lh_turns)
+    lh_by_style: Counter[str] = Counter(a.get("style", "") for a in lh_turns)
+    lh_affection_arcs = [
+        [a.get("affection") for a in r.get("turns", []) if isinstance(a, dict)]
+        for r in long_horizon
+    ]
+    lh_start_end = Counter(
+        (arc[0], arc[-1]) for arc in lh_affection_arcs if arc and isinstance(arc[0], int) and isinstance(arc[-1], int)
+    )
+
+    # v1.1.0 감정 변주 매트릭스(트랙 E) 분포
+    em_by_emotion: Counter[str] = Counter(r.get("emotion", "(미기재)") for r in emotion_matrix)
+    em_by_style: Counter[str] = Counter(r.get("style", "") for r in emotion_matrix)
+    em_by_intent: Counter[str] = Counter(r.get("intent_code", "") for r in emotion_matrix)
+    em_groups = sorted({r["group_id"] for r in emotion_matrix if isinstance(r.get("group_id"), str)})
+
+    # v1.1.0 거친 입력 방어(트랙 F) 분포
+    adv_by_attack: Counter[str] = Counter(r.get("attack_type", "(미기재)") for r in adversarial)
+    adv_by_style: Counter[str] = Counter(r.get("style", "") for r in adversarial)
+    adv_by_strategy: Counter[str] = Counter(r.get("defense_strategy", "(미기재)") for r in adversarial)
+
     # v1.0.0 provenance 분포 (전체·트랙별)
     by_provenance: Counter[str] = Counter(r.get("provenance", "(미기재)") for r in records)
     provenance_by_track: dict[str, Counter[str]] = {
@@ -211,16 +260,27 @@ def compute_stats(records: list[dict[str, Any]]) -> dict[str, Any]:
         a.get("emotion", "(미기재)") for a in mt_turns if isinstance(a.get("emotion"), str)
     )
 
-    # 릴리즈 diff용 통합 분포 (스타일: 레코드+턴, 긴장도: 생성형+멀티턴 턴, 감정: 레코드+턴)
+    # 릴리즈 diff용 통합 분포 (스타일: 레코드+턴, 긴장도: 생성형+멀티턴+긴 호흡 턴, 감정: 레코드+턴)
     style_all: Counter[str] = Counter()
-    for r in rewrite + generative:
+    for r in rewrite + generative + emotion_matrix + adversarial:
         if isinstance(r.get("style"), str):
             style_all[r["style"]] += 1
-    for a in mt_turns:
+    for a in mt_turns + lh_turns:
         if isinstance(a.get("style"), str):
             style_all[a["style"]] += 1
-    tension_all: Counter[str] = Counter(gen_by_tension) + Counter(mt_by_tension)
-    emotion_all: Counter[str] = Counter(rewrite_by_emotion) + Counter(gen_by_emotion) + Counter(mt_by_emotion)
+    tension_all: Counter[str] = (
+        Counter(gen_by_tension) + Counter(mt_by_tension) + Counter(lh_by_tension)
+    )
+    lh_turn_emotions: Counter[str] = Counter(
+        a.get("emotion", "(미기재)") for a in lh_turns if isinstance(a.get("emotion"), str)
+    )
+    emotion_all: Counter[str] = (
+        Counter(rewrite_by_emotion)
+        + Counter(gen_by_emotion)
+        + Counter(mt_by_emotion)
+        + Counter(em_by_emotion)
+        + Counter(lh_turn_emotions)
+    )
     channel_all: Counter[str] = Counter(
         r.get("channel", "(미기재)") for r in records if isinstance(r.get("channel"), str)
     )
@@ -239,6 +299,10 @@ def compute_stats(records: list[dict[str, Any]]) -> dict[str, Any]:
             "generative": len(generative),
             "multiturn": len(multiturn),
             "multiturn_turns": len(mt_turns),
+            "long_horizon": len(long_horizon),
+            "long_horizon_turns": len(lh_turns),
+            "emotion_matrix": len(emotion_matrix),
+            "adversarial": len(adversarial),
         },
         "by_domain": by_domain,
         "by_category": by_category,
@@ -263,6 +327,17 @@ def compute_stats(records: list[dict[str, Any]]) -> dict[str, Any]:
         "mt_style_shift_true": mt_style_shift_true,
         "mt_style_shift_ratio": mt_style_shift_ratio,
         "mt_transitions": mt_transitions,
+        "lh_turns_per_conv": lh_turns_per_conv,
+        "lh_by_tension": lh_by_tension,
+        "lh_by_style": lh_by_style,
+        "lh_start_end": lh_start_end,
+        "em_by_emotion": em_by_emotion,
+        "em_by_style": em_by_style,
+        "em_by_intent": em_by_intent,
+        "em_groups": em_groups,
+        "adv_by_attack": adv_by_attack,
+        "adv_by_style": adv_by_style,
+        "adv_by_strategy": adv_by_strategy,
         "by_provenance": by_provenance,
         "provenance_by_track": provenance_by_track,
         "rewrite_by_emotion": rewrite_by_emotion,
@@ -286,6 +361,10 @@ def build_snapshot(stats: dict[str, Any], version: str = "v1.0.0") -> dict[str, 
             "generative": tc["generative"],
             "multiturn": tc["multiturn"],
             "multiturn_turns": tc["multiturn_turns"],
+            "long_horizon": tc.get("long_horizon", 0),
+            "long_horizon_turns": tc.get("long_horizon_turns", 0),
+            "emotion_matrix": tc.get("emotion_matrix", 0),
+            "adversarial": tc.get("adversarial", 0),
         },
         "total_groups": stats["total_groups"],
         "total_styles": stats["total_styles"],
@@ -327,7 +406,14 @@ def render_markdown(stats: dict[str, Any]) -> str:
     add(f"| A · `rewrite` | 리라이트(병렬) 레코드 | {tc['rewrite']:,}건 |")
     add(f"| B · `generative` | 순수 생성형 레코드 | {tc['generative']:,}건 |")
     add(f"| C · `multiturn` | 멀티턴 대화 | {tc['multiturn']:,}대화 / {mt_turns:,}턴 |")
-    add(f"| **합계** | JSONL 파일 {len(stats['files'])}개 | **{tc['rewrite'] + tc['generative'] + tc['multiturn']:,}건** |")
+    add(f"| D · `long_horizon` | 긴 호흡 8~12턴 시나리오 | {tc.get('long_horizon', 0):,}대화 / {tc.get('long_horizon_turns', 0):,}턴 |")
+    add(f"| E · `emotion_matrix` | 감정 변주 매트릭스 | {tc.get('emotion_matrix', 0):,}건 |")
+    add(f"| F · `adversarial` | 거친 입력 방어 | {tc.get('adversarial', 0):,}건 |")
+    total_all = (
+        tc['rewrite'] + tc['generative'] + tc['multiturn']
+        + tc.get('long_horizon', 0) + tc.get('emotion_matrix', 0) + tc.get('adversarial', 0)
+    )
+    add(f"| **합계** | JSONL 파일 {len(stats['files'])}개 | **{total_all:,}건** |")
     add("")
     add("| 항목 | 값 |")
     add("| --- | ---: |")
@@ -336,16 +422,19 @@ def render_markdown(stats: dict[str, Any]) -> str:
     add(f"| 멀티턴 `style_shift` 비율 | {stats['mt_style_shift_true']}/{tc['multiturn']} ({stats['mt_style_shift_ratio']:.1f}%) |")
     add("")
 
-    add("### 출처(provenance) 분포 (v1.0.0)")
+    add("### 출처(provenance) 분포 (v1.0.0 ~ v1.1.0)")
     add("")
-    add("| provenance | 전체 | rewrite | generative | multiturn | 비율 |")
-    add("| --- | ---: | ---: | ---: | ---: | ---: |")
+    add("| provenance | 전체 | rewrite | generative | multiturn | long_horizon | emotion_matrix | adversarial | 비율 |")
+    add("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
     prov_total = stats["total_records"] or 1
     for prov, count in stats["by_provenance"].most_common():
         add(
             f"| `{prov}` | {count:,} | {stats['provenance_by_track']['rewrite'].get(prov, 0):,} | "
             f"{stats['provenance_by_track']['generative'].get(prov, 0):,} | "
-            f"{stats['provenance_by_track']['multiturn'].get(prov, 0):,} | {_pct(count, prov_total)} |"
+            f"{stats['provenance_by_track']['multiturn'].get(prov, 0):,} | "
+            f"{stats['provenance_by_track'].get('long_horizon', {}).get(prov, 0):,} | "
+            f"{stats['provenance_by_track'].get('emotion_matrix', {}).get(prov, 0):,} | "
+            f"{stats['provenance_by_track'].get('adversarial', {}).get(prov, 0):,} | {_pct(count, prov_total)} |"
         )
     add("")
 
@@ -364,12 +453,13 @@ def render_markdown(stats: dict[str, Any]) -> str:
 
     add("## tension 분포")
     add("")
-    add("| tension | 생성형 레코드 | 멀티턴 턴 |")
-    add("| --- | ---: | ---: |")
+    add("| tension | 생성형 레코드 | 멀티턴 턴 | 긴 호흡 턴 |")
+    add("| --- | ---: | ---: | ---: |")
     for tension in TENSION_ORDER:
         add(
             f"| `{tension}` | {stats['gen_by_tension'].get(tension, 0):,} | "
-            f"{stats['mt_by_tension'].get(tension, 0):,} |"
+            f"{stats['mt_by_tension'].get(tension, 0):,} | "
+            f"{stats.get('lh_by_tension', {}).get(tension, 0):,} |"
         )
     add("")
     add("### 멀티턴 긴장 전이 패턴 (상위 10)")
@@ -527,6 +617,58 @@ def render_markdown(stats: dict[str, Any]) -> str:
     add("| --- | ---: |")
     for style, count in stats["mt_by_style"].most_common():
         add(f"| `{style}` | {count:,} |")
+    add("")
+
+    add("## v1.1.0 신규 트랙")
+    add("")
+    add("### 트랙 D · 긴 호흡 8~12턴 시나리오 (`long_horizon`)")
+    add("")
+    add(f"- 대화 {tc.get('long_horizon', 0):,}개 · 턴 {tc.get('long_horizon_turns', 0):,}개")
+    add("")
+    add("| 대화당 턴 수 | 대화 수 |")
+    add("| ---: | ---: |")
+    for n in sorted(stats.get("lh_turns_per_conv", {})):
+        add(f"| {n}턴 | {stats['lh_turns_per_conv'][n]} |")
+    add("")
+    add("| 턴 tension | 턴 수 |")
+    add("| --- | ---: |")
+    for tension in TENSION_ORDER:
+        add(f"| `{tension}` | {stats.get('lh_by_tension', {}).get(tension, 0):,} |")
+    add("")
+    if stats.get("lh_start_end"):
+        add("- 호감도 시작→끝 분포(상위 8): " + ", ".join(
+            f"`{a}→{b}` {c}" for (a, b), c in stats["lh_start_end"].most_common(8)
+        ))
+        add("")
+
+    add("### 트랙 E · 감정 변주 매트릭스 (`emotion_matrix`)")
+    add("")
+    add(f"- 레코드 {tc.get('emotion_matrix', 0):,}건 · (style, intent) 그룹 {len(stats.get('em_groups', []))}개 × 5감정")
+    add("")
+    add("| emotion | 레코드 |")
+    add("| --- | ---: |")
+    for emo, count in stats.get("em_by_emotion", Counter()).most_common():
+        add(f"| `{emo}` | {count:,} |")
+    add("")
+    add("| intent_code | 레코드 |")
+    add("| --- | ---: |")
+    for code, count in stats.get("em_by_intent", Counter()).most_common():
+        add(f"| `{code}` | {count:,} |")
+    add("")
+
+    add("### 트랙 F · 거친 입력 방어 스트레스 테스트 (`adversarial`)")
+    add("")
+    add(f"- 레코드 {tc.get('adversarial', 0):,}건")
+    add("")
+    add("| attack_type | 레코드 |")
+    add("| --- | ---: |")
+    for attack, count in stats.get("adv_by_attack", Counter()).most_common():
+        add(f"| `{attack}` | {count:,} |")
+    add("")
+    add("| defense_strategy (상위 10) | 레코드 |")
+    add("| --- | ---: |")
+    for strategy, count in stats.get("adv_by_strategy", Counter()).most_common(10):
+        add(f"| {strategy} | {count:,} |")
     add("")
 
     return "\n".join(lines).rstrip() + "\n"

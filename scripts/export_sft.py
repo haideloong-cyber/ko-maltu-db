@@ -236,6 +236,10 @@ def load_track_records(
         if not d.exists():
             continue
         for path in sorted(d.rglob("*.jsonl")):
+            # v1.1.0: `data/multiturn/long_horizon_*.jsonl`은 별도 트랙(D)으로 분리되어
+            # 기존 3트랙 SFT/LoRA 변환(트랙 C 1,040대화)에는 포함하지 않는다(하위 호환).
+            if track == "multiturn" and path.name.startswith("long_horizon"):
+                continue
             with path.open(encoding="utf-8") as f:
                 for line_no, raw in enumerate(f, start=1):
                     line = raw.strip()

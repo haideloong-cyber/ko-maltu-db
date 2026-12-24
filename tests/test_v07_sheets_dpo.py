@@ -85,8 +85,8 @@ class SheetDatasetTests(unittest.TestCase):
     def test_validate_dataset_counts_sheets_separately(self):
         errors, pairs_by_track, files = V.validate_dataset(DATA)
         self.assertEqual(errors, [], msg="\n".join(errors[:20]))
-        # v0.8.0 희소 보강 2개 + v0.9.0 실전 투입력 3개 추가 (31 + 5 = 36 파일)
-        self.assertEqual(files, 36)
+        # v0.8.0 +2, v0.9.0 +3, v1.1.0 긴 호흡·감정 변주·거친 입력 방어 +3 (31 + 8 = 39 파일)
+        self.assertEqual(files, 39)
         self.assertEqual(len(pairs_by_track["rewrite"]), 5000)
         self.assertEqual(len(pairs_by_track["generative"]), 4600)
         self.assertEqual(len(pairs_by_track["multiturn"]), 1040)

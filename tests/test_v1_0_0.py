@@ -162,14 +162,14 @@ class ProvenanceV1Tests(unittest.TestCase):
 
     def test_every_record_and_sheet_is_honestly_synthetic_edited(self):
         pairs = _all_data_records()
-        self.assertEqual(len(pairs), 10740)
+        self.assertEqual(len(pairs), 10966)
         counts = Counter(rec.get("provenance") for _, rec in pairs)
-        self.assertEqual(counts, Counter({"synthetic_edited": 10740}))
+        self.assertEqual(counts, Counter({"synthetic_edited": 10966}))
         self.assertEqual(counts.get("human", 0), 0)
         self.assertEqual(counts.get("synthetic_raw", 0), 0)
         data_records = [(p, r) for p, r in pairs if "sheets" not in p.parts]
         sheet_records = [(p, r) for p, r in pairs if "sheets" in p.parts]
-        self.assertEqual(len(data_records), 10640)
+        self.assertEqual(len(data_records), 10866)
         self.assertEqual(len(sheet_records), 100)
         # reviewed_by_native는 provenance와 별개 필드로 유지(현재 어디에도 true 없음)
         for _, rec in pairs:
@@ -180,10 +180,13 @@ class ProvenanceV1Tests(unittest.TestCase):
     def test_validate_dataset_zero_errors_with_provenance_required(self):
         errors, pairs, files = V.validate_dataset(DATA)
         self.assertEqual(errors, [])
-        self.assertEqual(files, 36)
+        self.assertEqual(files, 39)
         self.assertEqual(len(pairs["rewrite"]), 5000)
         self.assertEqual(len(pairs["generative"]), 4600)
         self.assertEqual(len(pairs["multiturn"]), 1040)
+        self.assertEqual(len(pairs["long_horizon"]), 26)
+        self.assertEqual(len(pairs["emotion_matrix"]), 100)
+        self.assertEqual(len(pairs["adversarial"]), 100)
         self.assertEqual(len(pairs["sheets"]), 100)
 
     def test_missing_or_invalid_provenance_is_rejected(self):
@@ -200,7 +203,7 @@ class ProvenanceV1Tests(unittest.TestCase):
     def test_stats_reports_provenance_and_json_snapshot(self):
         records = ST.iter_records(DATA)
         stats = ST.compute_stats(records)
-        self.assertEqual(dict(stats["by_provenance"]), {"synthetic_edited": 10640})
+        self.assertEqual(dict(stats["by_provenance"]), {"synthetic_edited": 10866})
         self.assertEqual(dict(stats["provenance_by_track"]["rewrite"]), {"synthetic_edited": 5000})
         md = ST.render_markdown(stats)
         self.assertIn("출처(provenance) 분포", md)
@@ -213,8 +216,8 @@ class ProvenanceV1Tests(unittest.TestCase):
             self.assertEqual(rc, 0)
             snap = json.loads(out.read_text(encoding="utf-8"))
             self.assertEqual(snap["version"], "v1.0.0")
-            self.assertEqual(snap["total_records"], 10640)
-            self.assertEqual(snap["distributions"]["provenance"], {"synthetic_edited": 10640})
+            self.assertEqual(snap["total_records"], 10866)
+            self.assertEqual(snap["distributions"]["provenance"], {"synthetic_edited": 10866})
 
     def test_export_sft_provenance_filter(self):
         human, counts_h = SFT.convert_tracks(list(SFT.ALL_TRACKS), "openai", DATA, provenances={"human"})
@@ -467,9 +470,9 @@ class PlaceholderPrecisionV1Tests(unittest.TestCase):
 
     def test_scan_all_repo_zero_errors_and_cli(self):
         report = EP.scan_all_records(DATA)
-        self.assertEqual(report["files_scanned"], 38)
-        self.assertEqual(report["records_scanned"], 10740)
-        self.assertEqual(report["texts_scanned"], 13012)
+        self.assertEqual(report["files_scanned"], 41)
+        self.assertEqual(report["records_scanned"], 10966)
+        self.assertEqual(report["texts_scanned"], 13452)
         self.assertEqual(report["issue_count"], 0)
         self.assertEqual(report["by_type"], {})
         buf = io.StringIO()
@@ -477,7 +480,7 @@ class PlaceholderPrecisionV1Tests(unittest.TestCase):
             rc = EP.main(["--scan-all"])
         self.assertEqual(rc, 0)
         self.assertIn("오류 텍스트 수: **0건**", buf.getvalue())
-        self.assertIn("레코드: 10,740건", buf.getvalue())
+        self.assertIn("레코드: 10,966건", buf.getvalue())
 
 
 class EvalPredictionsV1Tests(unittest.TestCase):
@@ -811,7 +814,7 @@ class ReleaseDiffV1Tests(unittest.TestCase):
 class DocsChecksumsV1Tests(unittest.TestCase):
     def test_sha256sums_38_files_match_and_all_have_provenance(self):
         lines = [l.strip() for l in (DATA / "SHA256SUMS").read_text(encoding="utf-8").splitlines() if l.strip()]
-        self.assertEqual(len(lines), 38)
+        self.assertEqual(len(lines), 41)
         entries = {}
         for line in lines:
             digest, rel = line.split(None, 1)

@@ -58,6 +58,9 @@ def load_records(data_dir: Path = DATA_DIR) -> list[dict[str, Any]]:
         if rel_parts and rel_parts[0] == "sheets":
             # v0.7.0 캐릭터 시트는 리라이트 Few-shot 예시 대상이 아니다.
             continue
+        if rel_parts and rel_parts[0] == "emotion_matrix":
+            # v1.1.0 감정 변주 매트릭스는 `base_text`가 없는 별도 트랙이라 제외한다.
+            continue
         with path.open(encoding="utf-8") as f:
             for line_no, raw in enumerate(f, start=1):
                 line = raw.strip()

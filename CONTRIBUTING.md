@@ -101,6 +101,17 @@
 - **후보 재생성**: `python3 scripts/build_human_golden_candidates.py` (최신 여부는 `--check`).
 - 데이터 수정 후에는 기존과 같이 `python3 scripts/validate.py`, `python3 -m unittest discover -s tests -v`, `python3 scripts/eval_placeholders.py --scan-all`, `sha256sum -c data/SHA256SUMS`를 돌리세요.
 
+## v1.1.0 신규 트랙(D·E·F) · 검수 폼 · Python 래퍼
+
+- **JSONL을 직접 편집하지 않아도 제보 가능**: 어색한 문장을 발견하면 [검수·수정 제보 Issue Form](../../issues/new?template=review-fix.yml) (`.github/ISSUE_TEMPLATE/review-fix.yml`)을 쓰세요. 대상 스타일 선택(36종 + 기타)·선택 레코드 ID·어색한 문장·고친 문장·선택 사유만 채우면 됩니다. 관리자가 확인 후 데이터에 반영합니다.
+- **Track D · `long_horizon` (긴 호흡 8~12턴 시나리오)**: `data/multiturn/long_horizon_v11.jsonl` — `id`(`lh0001`~), `sheet_id`, `style`(응답자 B의 시트 말투), `turns`(8~12턴, A/B 교대), 턴별 `emotion`·`tension`·`affection`(0~10 정수)·`stage`(낯섦/탐색/호감/신뢰/의지/돈독함)·`text`, `arc_summary`, `avoid_examples`. 호감도는 대화 전체에서 최소 3개 이상의 다른 값·2 이상의 변화 폭을 가져야 하고, B의 모든 턴이 시트의 금기어·호칭·허용/금지 어미·`max_sentence_chars`를 지켜야 합니다(`schema/long_horizon.schema.json`). 기존 `multiturn` 2~4턴 대화와 분리되어 SFT/HF의 기존 멀티턴 병합 카운트에는 섞지 않습니다.
+- **Track E · `emotion_matrix` (감정 변주 매트릭스)**: `data/emotion_matrix/emotion_matrix_v11.jsonl` — `group_id`(`em0001`~) 당 같은 `style`·`intent_code`·`intent`를 5감정(`calm`/`urgent`/`cynical`/`angry`/`playful` ↔ `평온`/`다급`/`냉소`/`분노`/`장난`)으로 각각 1건씩 변주합니다. `id == {group_id}_{emotion}`, 그룹당 정확히 5감정, 감정별 `emotion_ko` 매핑, `(style, intent_code)` 그룹 중복 금지(`schema/emotion_matrix.schema.json`).
+- **Track F · `adversarial` (거친 입력 방어 스트레스 테스트)**: `data/adversarial/noise_oof_defense_v11.jsonl` — `attack_type` 5종(`typo`/`slang`/`code_mix`/`out_of_world`/`persona_break`)을 모두 포함해야 하며, `user_input`(거친 입력)·`response`(캐릭터 방어 응답)·`defense_strategy`·`sheet_id`를 담습니다. `response`는 해당 시트의 금기어·호칭·허용/금지 어미·최대 문장 길이를 전부 지켜야 합니다(`schema/adversarial.schema.json`).
+- **`avoid_examples` 복붙 금지 (v1.1.0 회귀 게이트)**: 전 데이터에서 동일한 `avoid_examples` 문자열이 **3회를 초과해 반복되면 `validate.py`가 오류**로 막고, `…에 대해 말씀드리는 것입니다.`·`…관련 처리를 요청드리는 것입니다.` 보일러플레이트 접미사도 금지합니다. 반드시 해당 발화만의 어색함·번역투를 1~2개 적으세요(다른 레코드와 똑같은 문장 재사용 금지).
+- **페르소나·화자 일관성 규칙**: `persona: "친절한 상담원"`은 `style: customer_support` 레코드에만 허용됩니다. 상담원이 아닌 장면에는 장면에 맞는 페르소나를 쓰세요. 멀티턴에서는 **같은 화자가 방언 스타일과 표준어 스타일을 섞지 마세요**(예: A가 1턴 표준어 → 3턴 경상도 사투리로 바뀌는 것은 오류). 감정·상황과 화자의 발화가 역전되지 않도록(사과하는 응답자인데 `emotion: 화남` 항의 메타데이터가 붙는 등) 확인하세요.
+- **Python 래퍼·CLI**: `pyproject.toml` + `ko_maltu/`(표준 라이브러리 전용, 외부 의존성 0). `python3 -m ko_maltu list-styles|sheet <style|sheet_id>|prompt <style|sheet_id> [--emotion calm] [--k 3] [--json]|stats [--json]` 또는 `pip install -e .` 후 `ko-maltu ...`. 데이터 경로는 `KO_MALTU_DATA_DIR`로 지정합니다. API는 `get_sheet`, `list_styles`, `get_fewshot_examples`, `get_taboo_words`, `get_avoid_examples`, `get_prompt_bundle`, `get_stats`입니다.
+- **추가 검증**: `python3 scripts/validate.py`(6트랙), `python3 -m unittest discover -s tests -v`, `python3 scripts/eval_placeholders.py --scan-all`, `sha256sum -c data/SHA256SUMS`.
+
 ## 절대 넣으면 안 되는 것
 
 - 실명, 전화번호, 이메일, 집 주소 등 개인정보
@@ -111,7 +122,7 @@
 ## 검수 기준
 
 - 소리 내어 읽었을 때 한국인이 실제로 쓸 법한 호흡인가?
-- `avoid_examples`에 흔한 AI 번역투 예시를 1개 이상 적었는가? (서로 다른 예시여야 함)
+- `avoid_examples`에 흔한 AI 번역투 예시를 1개 이상 적었는가? (서로 다른 예시여야 하며, 다른 레코드와 같은 문장을 복붙하지 않았는가 — 동일 문자열 4회 이상 반복 금지)
 - 같은 `group_id` 안에서 의도(정보량)가 크게 틀어지지 않았는가?
 
 ## `verified`와 `reviewed_by_native`의 의미
@@ -124,9 +135,9 @@
 
 ## 스키마·검증 안내
 
-- 스키마: `schema/maltu.schema.json`(트랙 A), `schema/generative.schema.json`(트랙 B), `schema/multiturn.schema.json`(트랙 C), `schema/character_sheet.schema.json`(v0.7.0 캐릭터 시트) — 공통 JSON Schema draft 2020-12
+- 스키마: `schema/maltu.schema.json`(트랙 A), `schema/generative.schema.json`(트랙 B), `schema/multiturn.schema.json`(트랙 C), `schema/long_horizon.schema.json`(트랙 D, v1.1.0), `schema/emotion_matrix.schema.json`(트랙 E, v1.1.0), `schema/adversarial.schema.json`(트랙 F, v1.1.0), `schema/character_sheet.schema.json`(v0.7.0 캐릭터 시트) — 공통 JSON Schema draft 2020-12
 - 검증기: `scripts/validate.py` — `data/` 하위 폴더를 보고 3트랙으로 자동 라우팅해 `type`, `required`, `enum`, `minLength`, `maxLength`, `pattern`, `items`, `minItems`, `maxItems`, `uniqueItems`, `additionalProperties`를 모두 검사합니다. 트랙 A는 `id == {group_id}_{style}`, `base_text != text`, 중복 `id`·`(group_id, style)`·`text`, 그룹 내 `domain`/`category` 일관성(및 예외 그룹 제외 `situation`/`base_text` 일관성)을 확인합니다. 트랙 B·C는 중복 `id`·중복 `text`(트랙 C는 턴별), 번역투 금지어, `verified: true`, 턴 번호 연속성·화자 A/B 교대를 검사하고, 트랙을 넘어 `id`·발화 `text`가 겹치지 않는지도 확인합니다. `relationship`(화자 관계)은 페르소나·아키타입·말투에 따라 그룹 안에서 달라지는 것이 허용됩니다.
-- 단위 테스트: `tests/test_validate.py`, `tests/test_eval_style.py`, `tests/test_v04_tracks.py`, `tests/test_v07_sheets_dpo.py`, `tests/test_v08_quality.py`, `tests/test_v09_practical.py` (표준 `unittest`, `pytest`에서도 실행 가능 · 전체 179건)
+- 단위 테스트: `tests/test_validate.py`, `tests/test_eval_style.py`, `tests/test_v04_tracks.py`, `tests/test_v07_sheets_dpo.py`, `tests/test_v08_quality.py`, `tests/test_v09_practical.py` (표준 `unittest`, `pytest`에서도 실행 가능 · v1.1.0 기준 전체 264건 · `tests/test_v1_1_0.py` 포함)
 - 통계: `python3 scripts/stats.py` (3트랙 요약·tension 분포·style_shift 비율)
 - 경량 평가 하네스: `python3 scripts/eval_style.py --self-test` / `--predictions preds.jsonl` (리라이트 트랙 5,000건 대상 · `avoid_examples` 회피율·스타일 어미 적합도·`base_text` 복사 회피율)
 - LoRA SFT 변환: `python3 scripts/export_sft.py --format openai|sharegpt --tracks rewrite,generative,multiturn --out dist/sft_openai.jsonl`

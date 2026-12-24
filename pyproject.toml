@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ko-maltu"
+version = "1.1.0"
+description = "Thin, zero-dependency Python wrapper and CLI for the ko-maltu-db Korean speech-style dataset"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Kim Jaehyeon", email = "" }]
+keywords = ["korean", "dataset", "style-transfer", "speech-style", "prompt"]
+dependencies = []
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Natural Language :: Korean",
+]
+
+[project.urls]
+Repository = "https://github.com/haideloong-cyber/ko-maltu-db"
+"Dataset (Hugging Face)" = "https://huggingface.co/datasets/haideloong-cyber/ko-maltu-db"
+
+[project.scripts]
+ko-maltu = "ko_maltu.cli:main"
+
+[tool.setuptools]
+packages = ["ko_maltu"]

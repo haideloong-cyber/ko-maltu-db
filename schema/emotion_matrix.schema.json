@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ko-maltu-db emotion-matrix record (v1.1.0)",
+  "description": "Track E(v1.1.0 감정 변주 매트릭스) 레코드 스키마. 같은 캐릭터 말투(style)와 같은 핵심 의도(intent)를 5개 감정(calm/urgent/cynical/angry/playful)으로 각각 자연스럽게 변주한 대사를 담는다. (style, intent) 그룹마다 정확히 5개 감정이 하나씩 존재한다.",
+  "type": "object",
+  "required": [
+    "id",
+    "record_type",
+    "group_id",
+    "domain",
+    "category",
+    "situation",
+    "intent_code",
+    "intent",
+    "channel",
+    "relationship",
+    "style",
+    "emotion",
+    "emotion_ko",
+    "text",
+    "avoid_examples",
+    "source",
+    "verified",
+    "provenance"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 8,
+      "pattern": "^em[0-9]{4}_[a-z]+$",
+      "description": "레코드 ID. '{group_id}_{emotion}' 형식(예: em0001_calm)."
+    },
+    "record_type": {
+      "type": "string",
+      "enum": [
+        "emotion_matrix"
+      ]
+    },
+    "group_id": {
+      "type": "string",
+      "pattern": "^em[0-9]{4}$",
+      "description": "(style, intent) 조합 하나를 나타내는 그룹 ID. 그룹 안에 5개 감정이 하나씩 있다."
+    },
+    "domain": {
+      "type": "string",
+      "enum": [
+        "greeting",
+        "schedule",
+        "request",
+        "refusal",
+        "apology",
+        "gratitude",
+        "comfort",
+        "daily",
+        "inquiry",
+        "complaint",
+        "service",
+        "opinion",
+        "work",
+        "family_romance",
+        "social",
+        "commerce"
+      ]
+    },
+    "category": {
+      "type": "string",
+      "minLength": 2,
+      "pattern": "^[가-힣A-Za-z0-9·]+( [가-힣A-Za-z0-9·]+)*$"
+    },
+    "situation": {
+      "type": "string",
+      "minLength": 3
+    },
+    "intent_code": {
+      "type": "string",
+      "minLength": 2,
+      "pattern": "^[a-z0-9_]+$",
+      "description": "그룹 공통 핵심 의도 코드(예: warn_danger, refuse_request, give_praise)."
+    },
+    "intent": {
+      "type": "string",
+      "minLength": 2,
+      "description": "의도 한국어 라벨."
+    },
+    "channel": {
+      "type": "string",
+      "enum": [
+        "spoken",
+        "chat",
+        "email"
+      ]
+    },
+    "relationship": {
+      "type": "string",
+      "minLength": 1
+    },
+    "style": {
+      "type": "string",
+      "enum": [
+        "polite_neutral",
+        "polite_warm",
+        "formal_deferential",
+        "formal_soft",
+        "casual_friend",
+        "casual_playful",
+        "casual_blunt",
+        "casual_shy",
+        "chat_short",
+        "senior_warm",
+        "senior_blunt",
+        "energetic_extrovert",
+        "dry_logical",
+        "empathy_care",
+        "witty_deadpan",
+        "customer_support",
+        "historical_gentle",
+        "robot_concise",
+        "elder_grandma",
+        "elder_grandpa",
+        "market_merchant",
+        "taxi_driver",
+        "parttime_clerk",
+        "boss_oldschool",
+        "teen_casual",
+        "dialect_gyeongsang",
+        "dialect_jeolla",
+        "dialect_chungcheong",
+        "dialect_gangwon",
+        "dialect_jeju",
+        "historical_king",
+        "historical_scholar",
+        "chuuni_dramatic",
+        "sports_caster",
+        "developer_slang",
+        "office_meme"
+      ]
+    },
+    "emotion": {
+      "type": "string",
+      "enum": [
+        "calm",
+        "urgent",
+        "cynical",
+        "angry",
+        "playful"
+      ]
+    },
+    "emotion_ko": {
+      "type": "string",
+      "enum": [
+        "평온",
+        "다급",
+        "냉소",
+        "분노",
+        "장난"
+      ]
+    },
+    "text": {
+      "type": "string",
+      "minLength": 2
+    },
+    "avoid_examples": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 2
+      }
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "original_seed"
+      ]
+    },
+    "verified": {
+      "type": "boolean"
+    },
+    "provenance": {
+      "type": "string",
+      "enum": [
+        "human",
+        "synthetic_edited",
+        "synthetic_raw"
+      ]
+    }
+  },
+  "additionalProperties": false
+}
