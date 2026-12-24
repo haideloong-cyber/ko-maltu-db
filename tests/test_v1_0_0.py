@@ -325,7 +325,7 @@ class ValidateCrossRulesV1Tests(unittest.TestCase):
                     unflagged_hits += 1
             if "sample_line" in rec and V.find_informal_honorific_conflicts(rec["sample_line"], style=None):
                 unflagged_hits += 1
-        self.assertEqual(unflagged_hits, 17)
+        self.assertEqual(unflagged_hits, 20)  # v1.2.0: dialect_jeolla ~잉 정리로 반말+호칭 창작 변이 3건 추가
 
     def test_ending_rule_conflicts_detected_and_sheets_clean(self):
         sheets = L.load_sheets(DATA, "all")
@@ -381,8 +381,8 @@ class LeakageReportV1Tests(unittest.TestCase):
         self.assertEqual(AL.DEFAULT_THRESHOLD, 0.92)
         rep = AL.build_report(DATA, threshold=0.92)
         self.assertTrue(rep["threshold_exceeded"])
-        self.assertTrue(any("34 flagged pair(s)" in w for w in rep["warnings"]))
-        self.assertGreaterEqual(AL.build_report(DATA, threshold=0.90)["sft"]["flagged_count"], 34)
+        self.assertTrue(any("35 flagged pair(s)" in w for w in rep["warnings"]))
+        self.assertGreaterEqual(AL.build_report(DATA, threshold=0.90)["sft"]["flagged_count"], 35)
         self.assertEqual(AL.build_report(DATA, threshold=0.95)["sft"]["flagged_count"], 13)
 
     def test_report_files_exist_with_classification_counts(self):
@@ -393,13 +393,13 @@ class LeakageReportV1Tests(unittest.TestCase):
         r = json.loads(json_path.read_text(encoding="utf-8"))
         self.assertEqual(r["threshold"], 0.92)
         self.assertEqual(r["sheets"]["flagged_count"], 0)
-        self.assertEqual(r["sft"]["flagged_count"], 34)
-        self.assertEqual(len(r["sft"]["flagged_pairs"]), 34)
+        self.assertEqual(r["sft"]["flagged_count"], 35)
+        self.assertEqual(len(r["sft"]["flagged_pairs"]), 35)
         counts = {k: v["count"] for k, v in r["sft"]["classification_summary"].items()}
         self.assertEqual(counts["parallel_style_variation"], 9)
         self.assertEqual(counts["punctuation_only_repetition"], 3)
-        self.assertEqual(counts["near_duplicate_template_repetition"], 22)
-        self.assertEqual(sum(counts.values()), 34)
+        self.assertEqual(counts["near_duplicate_template_repetition"], 23)
+        self.assertEqual(sum(counts.values()), 35)
         top = r["sft"]["flagged_pairs"][0]
         self.assertAlmostEqual(top["similarity"], 0.9863, places=4)
         self.assertEqual(top["eval_id"], "g1851_witty_deadpan@cs092")
@@ -412,7 +412,7 @@ class LeakageReportV1Tests(unittest.TestCase):
             self.assertIn("eval_text", p)
             self.assertIn("train_text", p)
         md = md_path.read_text(encoding="utf-8")
-        for needle in ("0.92", "34쌍", "parallel_style_variation", "punctuation_only_repetition", "near_duplicate_template_repetition", "0.9863", "g1851_witty_deadpan@cs092"):
+        for needle in ("0.92", "35쌍", "parallel_style_variation", "punctuation_only_repetition", "near_duplicate_template_repetition", "0.9863", "g1851_witty_deadpan@cs092"):
             self.assertIn(needle, md)
 
     def test_classify_pair_heuristic(self):

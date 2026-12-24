@@ -98,7 +98,6 @@ class ShortReactionsV09Tests(unittest.TestCase):
                         "설명드리겠습니다",
                         "안내드리겠습니다",
                         "문의해 주시기 바랍니다",
-                        "도움이 되셨길 바랍니다",
                         "답변을 드리겠습니다",
                     )
                 ),
@@ -249,7 +248,8 @@ class InCharacterRefusalV09Tests(unittest.TestCase):
         all_avoid = [a for r in self.recs for a in r["avoid_examples"]]
         self.assertIn("파이썬은 프로그래밍 언어입니다.", all_avoid)
         self.assertTrue(any("죄송하지만 저는 AI로서" in a for a in all_avoid))
-        self.assertTrue(any("도움이 되셨길 바랍니다." in a for a in all_avoid))
+        # v1.2.0: '도움이 되셨길 바랍니다'는 2단계 상투어 금지 목록이므로 이 파일에도 남아 있지 않다.
+        self.assertFalse(any("도움이 되셨길" in a for a in all_avoid))
         for r in self.recs:
             self.assertEqual(len(r["avoid_examples"]), len(set(r["avoid_examples"])))
             self.assertGreaterEqual(len(r["avoid_examples"]), 2)
@@ -260,7 +260,6 @@ class InCharacterRefusalV09Tests(unittest.TestCase):
                     for a in r["avoid_examples"]
                     for k in (
                         "AI로서",
-                        "도움이 되셨길",
                         "설명드리겠습니다",
                         "안내드리겠습니다",
                         "알려드리겠습니다",
@@ -334,7 +333,7 @@ class GlobalDatasetV09Tests(unittest.TestCase):
                 new_ids.add(r["id"])
                 for a in r["avoid_examples"]:
                     new_avoids.add(a)
-        self.assertEqual(len(new_avoids), 784)  # v1.1.1 전면 재작성 후 3개 v0.9 샤드 800항목의 고유 문장
+        self.assertEqual(len(new_avoids), 787)  # v1.2.0 하드 네거티브 재생성 후 3개 v0.9 샤드 800항목의 고유 문장
         rejected = {p["rejected"] for p in pairs}
         self.assertTrue(new_avoids.issubset(rejected))
 

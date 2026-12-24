@@ -67,6 +67,18 @@
    d) 방언 어미 교차 검사: dialect_gangwon 말투의 발화에 제주 전용 어미(수다·수꽈·우다·우꽈 등)가
       섞이면 오류(다른 비제주 방언 스타일도 같은 기준).
    e) long_horizon 단계 정합성: arc_summary에 적힌 단계명이 turns[].stage에 최소 1회 등장해야 한다.
+10. v1.2.0 교차 검증 규칙 (전 트랙 전역 적용)
+   a) avoid_examples 골격 반복 차단: avoid_examples를 레코드 category·따옴표 구간·치환자 슬롯·
+      숫자·고유명사풍 호칭(…씨/님/아/야 등)을 placeholder로 마스킹한 문장 골격으로 정규화했을 때,
+      같은 골격이 한 파일 안에서 AVOID_SKELETON_MAX_PER_FILE(기본 5)회를 넘으면 오류.
+   b) 2단계 상투어 차단: '문제로 도움이 필요합니다'·'관련 문의를 접수하였습니다'·
+      '도움이 되셨길 바랍니다' 같은 상투어가 avoid_examples에 있으면 오류.
+   c) 과장된 사투리 밈 남용: '당게요'·'당께요'·'당께'·'랑께'·'잉' 같은 밈 종결이 그 방언
+      스타일(dialect_jeolla) 밖에서 쓰이거나 한 레코드에 2회 이상 나오면 하드 오류. 같은 방언
+      스타일 안의 사용은 경고(warning)로만 집계해 의도된 창작 사용을 막지 않는다.
+   d) email 채널 인사·맺음말: channel == "email" 레코드가 email 인사(안녕하세요·…님 등)와
+      맺음말(감사합니다·부탁드립니다·…바랍니다 등)을 갖췄는지 경고(warning)로 집계한다.
+      이 데이터셋의 email 레코드는 대표 발화 1건 중심 설계라 하드 오류로 막지 않는다.
 
 성공 시 3트랙 통계를 출력하고, 환경변수 GITHUB_STEP_SUMMARY가 설정되어 있으면 같은 내용을
 마크다운으로 append한다. 실패 시 0이 아닌 종료 코드로 끝난다.
@@ -94,7 +106,9 @@ LONG_HORIZON_SCHEMA_PATH = SCHEMA_DIR / "long_horizon.schema.json"
 EMOTION_MATRIX_SCHEMA_PATH = SCHEMA_DIR / "emotion_matrix.schema.json"
 ADVERSARIAL_SCHEMA_PATH = SCHEMA_DIR / "adversarial.schema.json"
 CHARACTER_SHEET_SCHEMA_PATH = SCHEMA_DIR / "character_sheet.schema.json"
+HUMAN_REGRESSION_SCHEMA_PATH = SCHEMA_DIR / "human_regression.schema.json"
 DATA_DIR = ROOT / "data"
+HUMAN_REGRESSION_DIRNAME = "human_regression"
 SHEETS_SUBDIR = sheetlib.SHEETS_DIRNAME
 EXPECTED_SHEET_COUNTS = {"train": 80, "eval_unseen": 20}
 EXPECTED_SHEET_IDS = {
@@ -1566,6 +1580,347 @@ def validate_long_horizon_stage_consistency(pairs: Iterable[tuple[str, Any]]) ->
     return errors
 
 
+# ---------------------------------------------------------------------------
+# v1.2.0 교차 검증 규칙: avoid_examples 골격 반복 · 2단계 상투어 · 방언 밈 · email 채널
+# ---------------------------------------------------------------------------
+# a) avoid_examples 골격 반복: 레코드 category · 따옴표 구간 · 치환자 슬롯 · 숫자 · 고유명사풍
+#    호칭을 placeholder로 마스킹한 같은 문장 골격이 한 파일 안에서 5회를 넘으면 오류.
+AVOID_SKELETON_MAX_PER_FILE = 5
+_AVOID_SKEL_QUOTE_RE = re.compile(r'“[^”]*”|‘[^’]*’|"[^"]*"|\'[^\']*\'')
+_AVOID_SKEL_PLACEHOLDER_RE = re.compile(r"\{[A-Za-z_][A-Za-z0-9_]*\}")
+_AVOID_SKEL_NUMBER_RE = re.compile(
+    r"\d+|[영일이삼사오육칠팔구십백천만]+(?=(?:시|분|원|명|개|번|시간|일|주|달|년|층|세|살|가지))"
+)
+_AVOID_SKEL_NAME_RE = re.compile(r"[가-힣]{2,4}(?:씨|님|군|양|아|야)(?=[\s,!.?…]|$)")
+
+# b) v1.1.1 1차 생성기에서 2차로 굳어진 상투어(어느 레코드에나 붙는 문장).
+AVOID_STAGE2_BOILERPLATE_PHRASES: tuple[str, ...] = (
+    "문제로 도움이 필요합니다",
+    "관련 문의를 접수하였습니다",
+    "도움이 되셨길 바랍니다",
+)
+
+
+def normalize_avoid_skeleton(example: str, rec: dict[str, Any] | None = None) -> str:
+    """avoid_examples 문장에서 레코드 특이 슬롯을 placeholder로 마스킹한 골격을 만든다.
+
+    마스킹 대상: 레코드 `category`, 따옴표 구간(`"…"`·`“…”`·`‘…’`·`'…'`), 치환자 슬롯
+    (`{player}` 등), 숫자(아라비아 숫자·한글 수사 일부), 고유명사풍 호칭(…씨/…님/…아/…야).
+    같은 골격이 한 파일에서 반복되는지 세어 템플릿 보일러플레이트 회귀를 잡는다.
+    """
+    if not isinstance(example, str):
+        return ""
+    out = example
+    # 1) 원문의 치환자 슬롯({player} 등)을 먼저 마스킹해야 {CAT}/{Q} 같은 placeholder를 먹지 않는다.
+    out = _AVOID_SKEL_PLACEHOLDER_RE.sub("{SLOT}", out)
+    if isinstance(rec, dict):
+        category = rec.get("category")
+        if isinstance(category, str) and category:
+            out = out.replace(category, "{CAT}")
+    out = _AVOID_SKEL_QUOTE_RE.sub("{Q}", out)
+    out = _AVOID_SKEL_NUMBER_RE.sub("{N}", out)
+    out = _AVOID_SKEL_NAME_RE.sub("{NAME}", out)
+    return re.sub(r"\s+", " ", out).strip()
+
+
+def find_avoid_stage2_boilerplate(example: str) -> str | None:
+    """v1.2.0 규칙 10b: 2단계 상투어에 해당하면 그 문구를 돌려준다."""
+    if not isinstance(example, str) or not example:
+        return None
+    for phrase in AVOID_STAGE2_BOILERPLATE_PHRASES:
+        if phrase in example:
+            return phrase
+    return None
+
+
+def validate_avoid_example_skeletons(all_pairs: Iterable[tuple[str, str, Any]]) -> list[str]:
+    """v1.2.0 규칙 10a·10b: 같은 avoid_examples 골격의 파일 내 반복(>5)과 상투어를 차단한다."""
+    errors: list[str] = []
+    per_file: dict[str, Counter[str]] = defaultdict(Counter)
+    first_loc: dict[tuple[str, str], str] = {}
+    for _track, where, rec in all_pairs:
+        if not isinstance(rec, dict):
+            continue
+        examples = rec.get("avoid_examples")
+        if not isinstance(examples, list):
+            continue
+        file_key = where.rsplit(":", 1)[0] if ":" in where else where
+        for idx, example in enumerate(examples):
+            if not isinstance(example, str):
+                continue
+            phrase = find_avoid_stage2_boilerplate(example)
+            if phrase:
+                errors.append(
+                    f"{where}: 'avoid_examples[{idx}]' uses blocked boilerplate phrase {phrase!r}: {example!r}"
+                )
+            skeleton = normalize_avoid_skeleton(example, rec)
+            per_file[file_key][skeleton] += 1
+            first_loc.setdefault((file_key, skeleton), f"{where}:avoid_examples[{idx}]")
+    for file_key in sorted(per_file):
+        for skeleton, count in per_file[file_key].most_common():
+            if count > AVOID_SKELETON_MAX_PER_FILE:
+                errors.append(
+                    f"avoid_examples skeleton repeated {count} times in one file "
+                    f"(max {AVOID_SKELETON_MAX_PER_FILE}): {skeleton!r} "
+                    f"(first at {first_loc[(file_key, skeleton)]})"
+                )
+    return errors
+
+
+# c) v1.2.0 과장된 사투리 밈 남용 검사 — 밈 종결과 기대 방언 스타일.
+DIALECT_MEME_SUFFIX_STYLES: dict[str, str] = {
+    "당게요": "dialect_jeolla",
+    "당께요": "dialect_jeolla",
+    "당께": "dialect_jeolla",
+    "랑께": "dialect_jeolla",
+    "랑깨": "dialect_jeolla",
+    "그랑께": "dialect_jeolla",
+    "잉": "dialect_jeolla",
+}
+_DIALECT_MEME_RE = re.compile(
+    r"([가-힣]+?(?:"
+    + "|".join(sorted((re.escape(s) for s in DIALECT_MEME_SUFFIX_STYLES), key=len, reverse=True))
+    + r"))(?=[\s.!?…~ㅋㅎ,)\]\"'”’]|$)"
+)
+DIALECT_MEME_MAX_PER_RECORD = 1
+DIALECT_MEME_WARN_RECORDS_PER_FILE = 5
+
+
+def _speech_fields_with_style(rec: dict[str, Any]) -> list[tuple[str | None, str, str]]:
+    """말투(style)가 붙은 발화 텍스트를 (style, field, text)로 모은다."""
+    out: list[tuple[str | None, str, str]] = []
+    top_style = rec.get("style") if isinstance(rec.get("style"), str) else None
+    for field in ("text", "response"):
+        value = rec.get(field)
+        if isinstance(value, str):
+            out.append((top_style, field, value))
+    turns = rec.get("turns")
+    if isinstance(turns, list):
+        for idx, turn in enumerate(turns):
+            if not isinstance(turn, dict) or not isinstance(turn.get("text"), str):
+                continue
+            tstyle = turn.get("style") if isinstance(turn.get("style"), str) else top_style
+            out.append((tstyle, f"turns[{idx}].text", turn["text"]))
+    return out
+
+
+def find_dialect_meme_hits(rec: Any) -> list[tuple[str, str, str, str]]:
+    """v1.2.0 규칙 10c: 발화에서 과장된 사투리 밈 종결을 (style, field, word, suffix)로 찾는다."""
+    if not isinstance(rec, dict):
+        return []
+    hits: list[tuple[str, str, str, str]] = []
+    ordered = sorted(DIALECT_MEME_SUFFIX_STYLES, key=len, reverse=True)
+    for style, field, text in _speech_fields_with_style(rec):
+        for m in _DIALECT_MEME_RE.finditer(text):
+            word = m.group(1)
+            suffix = next(s for s in ordered if word.endswith(s))
+            hits.append((style or "", field, word, suffix))
+    return hits
+
+
+def validate_dialect_meme_cross(all_pairs: Iterable[tuple[str, str, Any]]) -> list[str]:
+    """v1.2.0 규칙 10c 하드 오류: 밈 종결이 다른 말투에 섞이거나 한 레코드에서 남용된 경우."""
+    errors: list[str] = []
+    for _track, where, rec in all_pairs:
+        hits = find_dialect_meme_hits(rec)
+        if not hits:
+            continue
+        for style, field, word, suffix in hits:
+            expected = DIALECT_MEME_SUFFIX_STYLES[suffix]
+            if style != expected:
+                errors.append(
+                    f"{where}: exaggerated dialect meme ending {suffix!r} in {word!r} "
+                    f"({field}) is only allowed in style {expected!r}, got style {style!r}"
+                )
+        if len(hits) > DIALECT_MEME_MAX_PER_RECORD:
+            words = ", ".join(f"{w}({s})" for _st, _f, w, s in hits)
+            errors.append(
+                f"{where}: exaggerated dialect meme endings overused in one record "
+                f"({len(hits)} > {DIALECT_MEME_MAX_PER_RECORD}): {words}"
+            )
+    return errors
+
+
+def collect_dialect_meme_warnings(all_pairs: Iterable[tuple[str, str, Any]]) -> list[str]:
+    """v1.2.0 규칙 10c 경고: 방언 스타일 안의 밈 종결 사용이 파일 단위로 과도한지 집계한다."""
+    warnings: list[str] = []
+    per_file: dict[str, set[str]] = defaultdict(set)
+    per_suffix: Counter[str] = Counter()
+    for _track, where, rec in all_pairs:
+        hits = find_dialect_meme_hits(rec)
+        if not hits:
+            continue
+        file_key = where.rsplit(":", 1)[0] if ":" in where else where
+        rid = str(rec.get("id", where)) if isinstance(rec, dict) else where
+        per_file[file_key].add(rid)
+        for _st, _f, _w, suffix in hits:
+            per_suffix[suffix] += 1
+    for file_key in sorted(per_file):
+        n = len(per_file[file_key])
+        if n > DIALECT_MEME_WARN_RECORDS_PER_FILE:
+            warnings.append(
+                f"dialect meme overuse warning: {n} record(s) in {file_key} use exaggerated "
+                f"dialect meme endings (threshold {DIALECT_MEME_WARN_RECORDS_PER_FILE})"
+            )
+    if per_suffix:
+        summary = ", ".join(f"{k} {v}" for k, v in per_suffix.most_common())
+        warnings.append(
+            f"dialect meme usage (warning-level, intended dialect style only): {summary}"
+        )
+    return warnings
+
+
+# d) v1.2.0 email 채널 인사·맺음말 검사 (경고 — 대표 발화 1건 중심 데이터 설계를 하드 오류로 막지 않음).
+EMAIL_FORMAL_STYLES: frozenset[str] = frozenset(
+    {"formal_deferential", "formal_soft", "dry_logical", "customer_support", "polite_neutral", "polite_warm"}
+)
+EMAIL_GREETING_RE = re.compile(
+    r"^(?:안녕하세요|안녕하십니까|안녕하시우|안녕하십서|반갑습니다|반갑시우|수고하셨|수고 많|고생 많|"
+    r"팀장님|부장님|대표님|담당자님|선생님|고객님|사장님|선배님|원장님|사모님)"
+    r"|(?:께\s*,)|(?:안녕하세요[^\n]{0,12}[,.!])"
+)
+EMAIL_CLOSING_RE = re.compile(
+    r"(?:감사합니다|감사드립니다|감사해요|고맙습니다|고마워요|부탁드립니다|부탁드려요|부탁해요|"
+    r"부탁 올립니다|양해 부탁|양해를 부탁|바랍니다|바라요|주시기 바랍|주세요|주십시오|주시길|"
+    r"기다리겠습니다|회신\s?(?:부탁|주시|기다|드림)|답변\s?(?:부탁|주시|기다)|확인\s?(?:부탁|주시|후)|"
+    r"검토\s?(?:부탁|후)|안내\s?(?:부탁|드리|주시)|연락\s?(?:부탁|주시|드리)|참고\s?(?:부탁|바랍)|"
+    r"협조\s?(?:부탁|주시)|감사히|수고하세요|수고하십시오|좋은 하루|즐거운 하루|환영합니다|"
+    r"괜찮습니다|미리 감사|감사|고맙)\s*[.!]?$"
+)
+
+
+def email_channel_status(rec: Any) -> dict[str, Any] | None:
+    """channel == 'email' 레코드의 인사·맺음말 유무를 분석한다(그 외 레코드는 None)."""
+    if not isinstance(rec, dict) or rec.get("channel") != "email":
+        return None
+    parts: list[str] = []
+    if isinstance(rec.get("text"), str):
+        parts.append(rec["text"])
+    if isinstance(rec.get("response"), str):
+        parts.append(rec["response"])
+    turns = rec.get("turns")
+    if isinstance(turns, list):
+        for turn in turns:
+            if isinstance(turn, dict) and isinstance(turn.get("text"), str):
+                parts.append(turn["text"])
+    text = " ".join(p.strip() for p in parts if p.strip())
+    style = rec.get("style") if isinstance(rec.get("style"), str) else None
+    return {
+        "id": rec.get("id"),
+        "style": style,
+        "text": text,
+        "has_greeting": bool(EMAIL_GREETING_RE.search(text)),
+        "has_closing": bool(EMAIL_CLOSING_RE.search(text)),
+    }
+
+
+def collect_email_channel_warnings(all_pairs: Iterable[tuple[str, str, Any]]) -> list[str]:
+    """v1.2.0 규칙 10d 경고: email 채널 레코드의 인사·맺음말 누락 현황을 집계한다."""
+    total = 0
+    both = 0
+    missing_both: list[dict[str, Any]] = []
+    missing_one = 0
+    for _track, _where, rec in all_pairs:
+        status = email_channel_status(rec)
+        if status is None:
+            continue
+        total += 1
+        if status["has_greeting"] and status["has_closing"]:
+            both += 1
+        elif status["has_greeting"] or status["has_closing"]:
+            missing_one += 1
+        else:
+            missing_both.append(status)
+    if not total:
+        return []
+    warnings: list[str] = []
+    if missing_both or missing_one:
+        formal_missing = [s for s in missing_both if s["style"] in EMAIL_FORMAL_STYLES]
+        warnings.append(
+            f"email channel greeting/closing warning: {len(missing_both)}/{total} email record(s) "
+            f"lack both an email greeting and closing ({len(formal_missing)} formal-style), "
+            f"{missing_one} have only one of the two, {both} have both "
+            f"(utterance-level email metadata is intentional; see README v1.2.0)"
+        )
+        for status in formal_missing[:10]:
+            warnings.append(
+                f"email channel missing greeting+closing: id={status['id']} "
+                f"style={status['style']} text={status['text'][:60]!r}"
+            )
+        if len(formal_missing) > 10:
+            warnings.append(
+                f"email channel missing greeting+closing: ... and {len(formal_missing) - 10} more formal-style record(s)"
+            )
+    return warnings
+
+
+def _iter_all_data_pairs(pairs_by_track: dict[str, list[tuple[str, dict]]]) -> Iterable[tuple[str, str, Any]]:
+    for track in TRACKS:
+        for where, rec in pairs_by_track.get(track, []):
+            yield track, where, rec
+
+
+def collect_validator_warnings(pairs_by_track: dict[str, list[tuple[str, dict]]]) -> list[str]:
+    """v1.2.0 경고 전용 검사(하드 오류 아님): 방언 밈 남용·email 채널 인사/맺음말."""
+    all_pairs = list(_iter_all_data_pairs(pairs_by_track))
+    warnings: list[str] = []
+    warnings.extend(collect_dialect_meme_warnings(all_pairs))
+    warnings.extend(collect_email_channel_warnings(all_pairs))
+    return warnings
+
+
+def validate_human_regression_record(rec: Any, schema: dict, where: str = "") -> list[str]:
+    """v1.2.0 실제 대사 실패 회귀쌍(`data/human_regression/*.jsonl`) 1건을 검증한다."""
+    prefix = f"{where}: " if where else ""
+    errors: list[str] = []
+    if not isinstance(rec, dict):
+        return [f"{prefix}record must be a JSON object"]
+
+    _validate_object_fields(rec, schema, prefix, errors)
+
+    if rec.get("provenance") != "human":
+        errors.append(
+            f"{prefix}'provenance' must be 'human' for human_regression records, got {rec.get('provenance')!r}"
+        )
+    if rec.get("record_type") != "human_regression":
+        errors.append(
+            f"{prefix}'record_type' must be 'human_regression', got {rec.get('record_type')!r}"
+        )
+    if rec.get("verified") is not True:
+        errors.append(f"{prefix}'verified' must be true for human_regression records")
+    ai_text, human_text = rec.get("ai_text"), rec.get("human_text")
+    if isinstance(ai_text, str) and isinstance(human_text, str):
+        if ai_text.strip() == human_text.strip():
+            errors.append(f"{prefix}'human_text' must differ from 'ai_text' (a real fix is required)")
+    return errors
+
+
+def validate_human_regression_records(pairs: Iterable[tuple[str, Any]]) -> list[str]:
+    """v1.2.0 회귀쌍 파일들의 id·(ai_text, human_text) 중복을 검증한다."""
+    errors: list[str] = []
+    seen_ids: dict[str, str] = {}
+    seen_pairs: dict[tuple[str, str], str] = {}
+    for where, rec in pairs:
+        if not isinstance(rec, dict):
+            continue
+        rid = rec.get("id")
+        if isinstance(rid, str):
+            if rid in seen_ids:
+                errors.append(f"{where}: duplicate id '{rid}' (first seen at {seen_ids[rid]})")
+            else:
+                seen_ids[rid] = where
+        ai_text, human_text = rec.get("ai_text"), rec.get("human_text")
+        if isinstance(ai_text, str) and isinstance(human_text, str):
+            key = (ai_text, human_text)
+            if key in seen_pairs:
+                errors.append(
+                    f"{where}: duplicate (ai_text, human_text) pair (first seen at {seen_pairs[key]})"
+                )
+            else:
+                seen_pairs[key] = where
+    return errors
+
+
 def validate_sheet_record(rec: Any, schema: dict, where: str = "") -> list[str]:
     """v0.7.0 캐릭터 시트 1종을 스키마와 시트 규칙(sample_line 포함)으로 검증한다."""
     prefix = f"{where}: " if where else ""
@@ -1722,6 +2077,10 @@ def validate_dataset(data_dir: Path = DATA_DIR) -> tuple[list[str], dict[str, li
     sheet_schema = load_schema(CHARACTER_SHEET_SCHEMA_PATH)
     for unknown in check_schema_keywords(sheet_schema):
         print(f"WARNING: unsupported schema keyword (not validated): {unknown}", file=sys.stderr)
+    human_schema = load_schema(HUMAN_REGRESSION_SCHEMA_PATH) if HUMAN_REGRESSION_SCHEMA_PATH.exists() else None
+    if human_schema is not None:
+        for unknown in check_schema_keywords(human_schema):
+            print(f"WARNING: unsupported schema keyword (not validated): {unknown}", file=sys.stderr)
 
     files = sorted(data_dir.rglob("*.jsonl"))
     dataset_files = 0
@@ -1730,7 +2089,30 @@ def validate_dataset(data_dir: Path = DATA_DIR) -> tuple[list[str], dict[str, li
         "eval_unseen": [],
         "unknown": [],
     }
+    human_regression_pairs: list[tuple[str, Any]] = []
     for path in files:
+        try:
+            rel_parts = path.resolve().relative_to(data_dir.resolve()).parts
+        except ValueError:
+            rel_parts = path.parts
+        if rel_parts and rel_parts[0] == HUMAN_REGRESSION_DIRNAME:
+            if human_schema is None:
+                errors.append(f"{path}: schema/human_regression.schema.json is missing")
+                continue
+            with path.open(encoding="utf-8") as f:
+                for line_no, raw in enumerate(f, start=1):
+                    line = raw.strip()
+                    if not line:
+                        continue
+                    where = f"{path}:{line_no}"
+                    try:
+                        rec = json.loads(line)
+                    except json.JSONDecodeError as e:
+                        errors.append(f"{where}: invalid JSON ({e})")
+                        continue
+                    errors.extend(validate_human_regression_record(rec, human_schema, where))
+                    human_regression_pairs.append((where, rec))
+            continue
         track = track_for_path(path, data_dir)
         where_file = f"{path}"
         if track == "sheet":
@@ -1805,6 +2187,12 @@ def validate_dataset(data_dir: Path = DATA_DIR) -> tuple[list[str], dict[str, li
     errors.extend(validate_avoid_example_hygiene(all_pairs))
     errors.extend(validate_dialect_ending_cross(all_pairs))
     errors.extend(validate_long_horizon_stage_consistency(lh))
+    # v1.2.0 교차 검증 규칙 — avoid_examples 골격 반복·상투어(하드 오류), 방언 밈 교차/남용(하드 오류)
+    errors.extend(validate_avoid_example_skeletons(all_pairs))
+    errors.extend(validate_dialect_meme_cross(all_pairs))
+    if human_regression_pairs:
+        errors.extend(validate_human_regression_records(human_regression_pairs))
+        pairs_by_track["human_regression"] = human_regression_pairs
 
     for split_key in ("train", "eval_unseen"):
         errors.extend(validate_sheet_records(sheet_pairs_by_split[split_key], expected_split=split_key))
@@ -1907,6 +2295,9 @@ def _print_stats(
             f"  sheets {len(sheet_records)} (train {sheet_train} / eval_unseen {sheet_eval}) "
             f"across {len(sheet_files)} file(s) — styles {len(sheet_styles)}"
         )
+    human_pairs = pairs_by_track.get("human_regression", [])
+    if human_pairs:
+        print(f"  human_regression {len(human_pairs)} pair(s) — separate from the 10,866-record dataset")
 
     lines = [
         "## ko-maltu-db validation",
@@ -1962,6 +2353,14 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     summary_md = _print_stats(pairs_by_track, files)
+    warnings = collect_validator_warnings(pairs_by_track)
+    if warnings:
+        print(f"WARNINGS: {len(warnings)} warning line(s) (non-fatal)", file=sys.stderr)
+        for warning in warnings:
+            print(f"  WARN: {warning}", file=sys.stderr)
+        summary_md += "\n## Validator warnings (non-fatal)\n\n" + "\n".join(
+            f"- {w}" for w in warnings
+        ) + "\n"
     summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary_path:
         with open(summary_path, "a", encoding="utf-8") as f:

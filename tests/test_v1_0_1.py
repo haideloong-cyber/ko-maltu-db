@@ -43,10 +43,14 @@ CARD = ROOT / "dataset_card" / "README.md"
 
 # 2026-12-23 Hugging Face 저장소 루트(https://huggingface.co/datasets/haideloong-cyber/ko-maltu-db/tree/main)
 # 에 실제로 올라가 있는 JSONL 13개와 1:1로 맞춘다.
+# v1.2.0: Hugging Face 저장소 루트에 실제로 올라가 있는 JSONL 16개 (v1.1.0 신규 3트랙 포함)
 LIVE_HF_JSONL = [
     "ko_maltu_db.jsonl",
     "native_ko_v1.jsonl",
     "conversations_v1.jsonl",
+    "long_horizon_v11.jsonl",
+    "emotion_matrix_v11.jsonl",
+    "noise_oof_defense_v11.jsonl",
     "virtual_sheets_train.jsonl",
     "virtual_sheets_eval_unseen.jsonl",
     "sft_openai.jsonl",
@@ -62,6 +66,9 @@ EXPECTED_CONFIGS = {
     "default": ("ko_maltu_db.jsonl", "train"),
     "generative": ("native_ko_v1.jsonl", "train"),
     "multiturn": ("conversations_v1.jsonl", "train"),
+    "long_horizon_v11": ("long_horizon_v11.jsonl", "train"),
+    "emotion_matrix_v11": ("emotion_matrix_v11.jsonl", "train"),
+    "noise_oof_defense_v11": ("noise_oof_defense_v11.jsonl", "train"),
     "character_sheets_train": ("virtual_sheets_train.jsonl", "train"),
     "character_sheets_eval_unseen": ("virtual_sheets_eval_unseen.jsonl", "eval_unseen"),
     "sft_openai": ("sft_openai.jsonl", "train"),
@@ -206,7 +213,7 @@ class CitationCffTests(unittest.TestCase):
                 "given-names: Jaehyeon",
                 "alias: haideloong-cyber",
                 "license: CC-BY-4.0",
-                "version: 1.1.1",
+                "version: 1.2.0",
                 "date-released: 2026-12-24",
             ):
                 self.assertIn(needle, text)
@@ -216,7 +223,7 @@ class CitationCffTests(unittest.TestCase):
         self.assertEqual(data["type"], "dataset")
         self.assertIn("ko-maltu-db", data["title"])
         self.assertEqual(data["license"], "CC-BY-4.0")
-        self.assertEqual(str(data["version"]), "1.1.1")
+        self.assertEqual(str(data["version"]), "1.2.0")
         released = data["date-released"]
         if isinstance(released, (dt.date, dt.datetime)):
             self.assertEqual(released.isoformat()[:10], "2026-12-24")
@@ -238,7 +245,7 @@ class ExamplesSampleTests(unittest.TestCase):
         self.assertLess(sample.stat().st_size, 200_000)
         data = json.loads(sample.read_text(encoding="utf-8"))
         self.assertEqual(data["schema"], "ko-maltu-db-game-prompts")
-        self.assertEqual(data["data_version"], "v1.1.1")
+        self.assertEqual(data["data_version"], "v1.2.0")
         self.assertEqual(data["prompt_count"], 12)
         self.assertEqual(len(data["prompts"]), 12)
         self.assertEqual([p["sheet_id"] for p in data["prompts"]], GP.SAMPLE_SHEET_IDS.split(","))
@@ -257,7 +264,7 @@ class ExamplesSampleTests(unittest.TestCase):
     def test_cli_default_out_is_backwards_compatible_and_sample_path_is_documented(self):
         self.assertEqual(GP.DEFAULT_OUT, ROOT / "dist" / "game_prompts.json")
         self.assertEqual(GP.SAMPLE_OUT, ROOT / "examples" / "game_prompts_sample.json")
-        self.assertEqual(GP.DATA_VERSION, "v1.1.1")
+        self.assertEqual(GP.DATA_VERSION, "v1.2.0")
         for rel in ("README.md", "CONTRIBUTING.md", "scripts/export_game_prompts.py"):
             text = (ROOT / rel).read_text(encoding="utf-8")
             self.assertIn("examples/game_prompts_sample.json", text, rel)
@@ -280,10 +287,10 @@ class HfCardConfigTests(unittest.TestCase):
     def test_yaml_configs_match_live_files(self):
         text = CARD.read_text(encoding="utf-8")
         configs = _parse_hf_configs(text)
-        self.assertEqual(len(configs), 13)
+        self.assertEqual(len(configs), 16)
         names = [c["config_name"] for c in configs]
         self.assertEqual(names[0], "default")
-        self.assertEqual(len(set(names)), 13)
+        self.assertEqual(len(set(names)), 16)
         self.assertEqual(set(names), set(EXPECTED_CONFIGS))
         paths_seen: list[str] = []
         for c in configs:

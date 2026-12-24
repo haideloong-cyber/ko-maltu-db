@@ -21,6 +21,31 @@ abstract: >-
   18,387 template-contaminated avoid_examples in legacy batch files were
   rewritten as record-specific stiff/written counter-examples, and long-horizon
   stages plus several Track D/E/F records were corrected.
+  v1.2.0 is a data-quality and regression-scaffolding release: the v1.1.1
+  deterministic frames had left the same sentence skeleton repeated more than
+  five times inside a single file (3,548 template entries across 26 files), so
+  a skeleton-repetition rule (masking category, quotes, substitution slots,
+  numbers and name-like vocatives) and a second-stage boilerplate blocklist
+  ('도움이 되셨길 바랍니다', '문제로 도움이 필요합니다', '관련 문의를 접수하였습니다')
+  were added to scripts/validate.py, and every offending entry was replaced
+  with a subtle Korean translationese hard negative modelled on that record's
+  actual utterance (subject repetition, '~하는 것이 가능하다', '~되어졌다',
+  '~에 의해', plural '-들', '~을 진행하다', '~에 관한', '~을 통해', '당신의').
+  All 20 emotion-matrix groups (100 records) were re-reviewed so the five
+  emotions keep the same facts, speaker->listener direction and relationship
+  tone; 47 records were corrected (including em0002_angry and em0002_playful)
+  and the two email-channel groups gained email greetings/closings.
+  Exaggerated dialect meme endings ('~잉', '~당께요') were trimmed from 130 to
+  a handful of intended dialect_jeolla uses and are now hard-blocked outside
+  their dialect style (warning-level inside it); email-channel greeting/closing
+  coverage is reported as a non-fatal warning. A human-verified regression
+  scaffold (schema/human_regression.schema.json, data/human_regression/README.md,
+  eval/HUMAN_REGRESSION_GUIDE.md, examples/human_regression_template.jsonl)
+  lets real 'awkward AI sentence -> human-fixed sentence' pairs be added later
+  with provenance human; no fake human records were added (human stays 0; all
+  10,866 records remain synthetic_edited). The Hugging Face card now declares
+  16 configs, including long_horizon_v11, emotion_matrix_v11 and
+  noise_oof_defense_v11.
   All records are honestly tagged with provenance (human / synthetic_edited /
   synthetic_raw); all 10,866 records and 100 sheets are synthetic_edited.
 authors:
@@ -29,7 +54,7 @@ authors:
     alias: haideloong-cyber
     website: "https://github.com/haideloong-cyber"
 license: CC-BY-4.0
-version: 1.1.1
+version: 1.2.0
 date-released: 2026-12-24
 url: "https://github.com/haideloong-cyber/ko-maltu-db"
 repository-code: "https://github.com/haideloong-cyber/ko-maltu-db"

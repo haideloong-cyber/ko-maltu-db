@@ -31,6 +31,18 @@ configs:
     data_files:
       - split: train
         path: conversations_v1.jsonl
+  - config_name: long_horizon_v11
+    data_files:
+      - split: train
+        path: long_horizon_v11.jsonl
+  - config_name: emotion_matrix_v11
+    data_files:
+      - split: train
+        path: emotion_matrix_v11.jsonl
+  - config_name: noise_oof_defense_v11
+    data_files:
+      - split: train
+        path: noise_oof_defense_v11.jsonl
   - config_name: character_sheets_train
     data_files:
       - split: train
@@ -75,10 +87,10 @@ configs:
 
 # ko-maltu-db
 
-**한국어 사람 말투 데이터셋 (v1.1.1, 3트랙 + v1.1.0 신규 3트랙 · 10,866건 + 캐릭터 시트 100종)** — 리라이트 병렬 데이터 5,000건(299개 상황)에 더해, `base_text` 없이 상황·의도에서 바로 자연스러운 한국어 대사를 생성하는 생성형 4,600건과, 감정·긴장 변화에 따라 말투가 흔들리는 멀티턴 대화 1,040개(3,312턴)를 담았습니다. v0.7.0에서는 **가상 캐릭터 시트 100종(80 train / 20 eval_unseen)**과 시트 주입 SFT(`--with-sheet`)·DPO 변환기(`export_dpo.py`)·자동 채점기(`eval_sheet.py`)를 추가했습니다. v0.8.0에서는 희소 구간 보강(+200 생성형 · +40 멀티턴), **DPO 리밸런싱(시트 위반 30.00%)과 2단계 분리(`--stage`)**, **누수 감사(`scripts/audit_leakage.py`)**, **2계층 블라인드 평가셋 60건(`eval/unseen_60_rubric.jsonl` + `eval/RUBRIC.md`)**을 추가했습니다. v0.9.0에서는 **초단문·리액션 160건(`short_reactions_v9`)**, **치환자·조사 보존 120건(`placeholder_josa_v9`) + `eval_placeholders.py`**, **모름/거절 120건(`in_character_refusal_v9`)**, **4B~8B 재현용 `eval/run_baseline.py` + 미실행(TBD) `eval/BENCHMARK.md`**를 추가했습니다. v1.0.0에서는 모든 스키마·레코드·시트에 **`provenance`**(`human`/`synthetic_edited`/`synthetic_raw`) 필드를 추가하고 전 데이터를 정직하게 `synthetic_edited`로 태깅했습니다. 누수 감사 기본 임계치 0.92 하향(`eval/LEAKAGE_REPORT.md`), `validate.py` 교차 규칙 3종, Track A 희소 구간(`email`·`customer_support`) 정책 명문화, `eval_placeholders.py` 조사·잔재·대괄호 태그 정밀 검사(`--scan-all` 0건), GPU 없는 `scripts/eval_predictions.py` + `eval/PREDICTIONS_FORMAT.md`, 게임 프롬프트 프리셋 `scripts/export_game_prompts.py`, 릴리즈 diff `scripts/release_diff.py`를 추가했습니다(데이터 10,640건·36개 파일·시트 100종 유지). v1.0.1에서는 **`CITATION.cff`(CFF 1.2.0)**, 게임 프롬프트 샘플의 추적 경로 `examples/game_prompts_sample.json`, Hugging Face 카드의 13개 `configs`(리라이트·생성형·멀티턴·시트·SFT·DPO·평가셋) 명시, **인간 검수용 골든 후보 108건 시트 + `scripts/apply_human_golden.py`**를 추가했습니다. `provenance: human`은 사람이 직접 검수·승인한 레코드에만 반영되며, v1.0.1 시점에는 자동으로 바꾼 레코드가 없습니다. v1.1.0에서는 **긴 호흡 8~12턴 시나리오 26대화·240턴(`long_horizon_v11.jsonl`, 턴별 `affection`·`stage`·`tension` 추적)**, **감정 변주 매트릭스 20그룹×5감정=100건(`emotion_matrix_v11.jsonl`)**, **거친 입력 방어 스트레스 테스트 100건(`noise_oof_defense_v11.jsonl`, `typo`·`slang`·`code_mix`·`out_of_world`·`persona_break`)**, **GitHub Issue Form `.github/ISSUE_TEMPLATE/review-fix.yml`**, **표준 라이브러리 전용 Python 래퍼·CLI(`pyproject.toml` + `ko_maltu/`)**를 추가했습니다. 같은 릴리즈에서 `avoid_examples` 복붙 보일러플레이트 16,407항목 교체(최대 반복 2회), `친절한 상담원` 페르소나 35건·사과/항의 역전 16건·방언 혼용 16건 정비, `m1011`·`m1013`·`s0063`·`placeholder_josa` ㄹ 받침 힌트 44건을 바로잡았으며, 신규·수정 레코드 전부 `provenance: "synthetic_edited"`를 유지합니다. v1.1.1에서는 전역 검증 규칙 5종(인용 정답 누수·메타-래퍼·조사 범위 확대·방언 어미 교차·`long_horizon` 단계 정합성)을 `scripts/validate.py`에 추가하고 템플릿성 `avoid_examples` 18,387개(9,228레코드)를 문어체/번역투 대조문으로 재작성했으며(스캔 위반 31,133건 → 0건), Track D 26개 대화 단계 및 `lh0001` turn 7/8·Track E `em0001`/`em0002`/`em0008`·Track F `adv0002`를 바로잡았습니다.
+**한국어 사람 말투 데이터셋 (v1.2.0, 3트랙 + v1.1.0 신규 3트랙 · 10,866건 + 캐릭터 시트 100종)** — 리라이트 병렬 데이터 5,000건(299개 상황)에 더해, `base_text` 없이 상황·의도에서 바로 자연스러운 한국어 대사를 생성하는 생성형 4,600건과, 감정·긴장 변화에 따라 말투가 흔들리는 멀티턴 대화 1,040개(3,312턴)를 담았습니다. v0.7.0에서는 **가상 캐릭터 시트 100종(80 train / 20 eval_unseen)**과 시트 주입 SFT(`--with-sheet`)·DPO 변환기(`export_dpo.py`)·자동 채점기(`eval_sheet.py`)를 추가했습니다. v0.8.0에서는 희소 구간 보강(+200 생성형 · +40 멀티턴), **DPO 리밸런싱(시트 위반 30.00%)과 2단계 분리(`--stage`)**, **누수 감사(`scripts/audit_leakage.py`)**, **2계층 블라인드 평가셋 60건(`eval/unseen_60_rubric.jsonl` + `eval/RUBRIC.md`)**을 추가했습니다. v0.9.0에서는 **초단문·리액션 160건(`short_reactions_v9`)**, **치환자·조사 보존 120건(`placeholder_josa_v9`) + `eval_placeholders.py`**, **모름/거절 120건(`in_character_refusal_v9`)**, **4B~8B 재현용 `eval/run_baseline.py` + 미실행(TBD) `eval/BENCHMARK.md`**를 추가했습니다. v1.0.0에서는 모든 스키마·레코드·시트에 **`provenance`**(`human`/`synthetic_edited`/`synthetic_raw`) 필드를 추가하고 전 데이터를 정직하게 `synthetic_edited`로 태깅했습니다. 누수 감사 기본 임계치 0.92 하향(`eval/LEAKAGE_REPORT.md`), `validate.py` 교차 규칙 3종, Track A 희소 구간(`email`·`customer_support`) 정책 명문화, `eval_placeholders.py` 조사·잔재·대괄호 태그 정밀 검사(`--scan-all` 0건), GPU 없는 `scripts/eval_predictions.py` + `eval/PREDICTIONS_FORMAT.md`, 게임 프롬프트 프리셋 `scripts/export_game_prompts.py`, 릴리즈 diff `scripts/release_diff.py`를 추가했습니다(데이터 10,640건·36개 파일·시트 100종 유지). v1.0.1에서는 **`CITATION.cff`(CFF 1.2.0)**, 게임 프롬프트 샘플의 추적 경로 `examples/game_prompts_sample.json`, Hugging Face 카드의 13개 `configs`(리라이트·생성형·멀티턴·시트·SFT·DPO·평가셋) 명시, **인간 검수용 골든 후보 108건 시트 + `scripts/apply_human_golden.py`**를 추가했습니다. `provenance: human`은 사람이 직접 검수·승인한 레코드에만 반영되며, v1.0.1 시점에는 자동으로 바꾼 레코드가 없습니다. v1.1.0에서는 **긴 호흡 8~12턴 시나리오 26대화·240턴(`long_horizon_v11.jsonl`, 턴별 `affection`·`stage`·`tension` 추적)**, **감정 변주 매트릭스 20그룹×5감정=100건(`emotion_matrix_v11.jsonl`)**, **거친 입력 방어 스트레스 테스트 100건(`noise_oof_defense_v11.jsonl`, `typo`·`slang`·`code_mix`·`out_of_world`·`persona_break`)**, **GitHub Issue Form `.github/ISSUE_TEMPLATE/review-fix.yml`**, **표준 라이브러리 전용 Python 래퍼·CLI(`pyproject.toml` + `ko_maltu/`)**를 추가했습니다. 같은 릴리즈에서 `avoid_examples` 복붙 보일러플레이트 16,407항목 교체(최대 반복 2회), `친절한 상담원` 페르소나 35건·사과/항의 역전 16건·방언 혼용 16건 정비, `m1011`·`m1013`·`s0063`·`placeholder_josa` ㄹ 받침 힌트 44건을 바로잡았으며, 신규·수정 레코드 전부 `provenance: "synthetic_edited"`를 유지합니다. v1.1.1에서는 전역 검증 규칙 5종(인용 정답 누수·메타-래퍼·조사 범위 확대·방언 어미 교차·`long_horizon` 단계 정합성)을 `scripts/validate.py`에 추가하고 템플릿성 `avoid_examples` 18,387개(9,228레코드)를 문어체/번역투 대조문으로 재작성했으며(스캔 위반 31,133건 → 0건), Track D 26개 대화 단계 및 `lh0001` turn 7/8·Track E `em0001`/`em0002`/`em0008`·Track F `adv0002`를 바로잡았습니다. v1.2.0에서는 `avoid_examples` 골격 반복(>5/파일)·2단계 상투어 차단 규칙과 3,548개 항목의 미묘한 번역투 하드 네거티브 재생성, Track E 20그룹×5감정 100건 전수 재검수(47레코드 수정), 과장된 사투리 밈(`~잉`·`~당께요` 등) 남용 정리·검사, `email` 채널 인사·맺음말 경고, 실제 대사 실패 사례 `human` 회귀셋 스캐폴드(`data/human_regression/`, 현재 0건), HF `configs` 16종 정리를 반영했습니다(모든 10,866레코드는 `synthetic_edited` 유지, `human` 0건).
 LLM·챗봇·창작 도구가 번역투 없는 자연스러운 한국어 말투를 학습하거나 Few-shot으로 참고할 수 있도록 만들었습니다.
 
-> GitHub 저장소: [haideloong-cyber/ko-maltu-db](https://github.com/haideloong-cyber/ko-maltu-db) · 버전 `v1.1.1` · 인용 `CITATION.cff`
+> GitHub 저장소: [haideloong-cyber/ko-maltu-db](https://github.com/haideloong-cyber/ko-maltu-db) · 버전 `v1.2.0` · 인용 `CITATION.cff`
 
 ## 데이터 요약
 
@@ -98,9 +110,9 @@ LLM·챗봇·창작 도구가 번역투 없는 자연스러운 한국어 말투�
 - 모든 레코드는 JSONL 원문이며, 리라이트 병합본 `ko_maltu_db.jsonl`은 5,000건입니다. `native_ko_v1.jsonl`은 트랙 B 샤드(`native_ko_v1` + `batch1`~`9` + `rare_v8` + `short_reactions_v9` + `placeholder_josa_v9` + `in_character_refusal_v9`, 4,600건)를, `conversations_v1.jsonl`은 트랙 C 샤드(`conversations_v1` + `batch1`~`5` + `rare_v8`, 1,040대화)를 병합한 것입니다.
 - `configs`의 `default`는 리라이트 병합본, `generative`·`multiturn`은 각 트랙 병합본, `character_sheets_train`·`character_sheets_eval_unseen`은 v0.7.0 캐릭터 시트입니다.
 
-### Hugging Face `configs` 13종 (v1.0.1)
+### Hugging Face `configs` 16종 (v1.2.0)
 
-> v1.1.0 신규 3트랙(`long_horizon_v11`·`emotion_matrix_v11`·`noise_oof_defense_v11`, 데이터 226건 추가 → 총 10,866건)은 GitHub 저장소 `data/`와 v1.1.0 Release에 수록되어 있으며, 아래 13개 `configs`는 HF에 실제 업로드된 v1.0.1 파일 기준을 유지합니다(다음 HF 업로드 시 신규 트랙 config 추가 예정).
+> v1.1.0 신규 3트랙(`long_horizon_v11`·`emotion_matrix_v11`·`noise_oof_defense_v11`, 226건)까지 포함한 **16개 `configs`**가 현재 Hugging Face 저장소 루트에 실제로 올라가 있는 JSONL 16개와 1:1입니다(v1.2.0 카드 갱신).
 
 Hugging Face 저장소 루트에 실제로 올라가 있는 JSONL 파일과 1:1로 맞춘 `configs`입니다. `load_dataset("haideloong-cyber/ko-maltu-db")`는 첫 번째 `default` config(`ko_maltu_db.jsonl`, `train`)로 모호함 없이 로드됩니다.
 
@@ -109,6 +121,9 @@ Hugging Face 저장소 루트에 실제로 올라가 있는 JSONL 파일과 1:1�
 | `default` | `ko_maltu_db.jsonl` | `train` | 5,000 | 트랙 A 리라이트 병합본 |
 | `generative` | `native_ko_v1.jsonl` | `train` | 4,600 | 트랙 B 생성형 병합본 |
 | `multiturn` | `conversations_v1.jsonl` | `train` | 1,040 | 트랙 C 멀티턴 대화 병합본 |
+| `long_horizon_v11` | `long_horizon_v11.jsonl` | `train` | 26 | 트랙 D 긴 호흡 8~12턴 시나리오 (240턴) |
+| `emotion_matrix_v11` | `emotion_matrix_v11.jsonl` | `train` | 100 | 트랙 E 감정 변주 매트릭스 (20그룹 × 5감정) |
+| `noise_oof_defense_v11` | `noise_oof_defense_v11.jsonl` | `train` | 100 | 트랙 F 거친 입력 방어 (20시트 × 5공격 유형) |
 | `character_sheets_train` | `virtual_sheets_train.jsonl` | `train` | 80 | 캐릭터 시트 train |
 | `character_sheets_eval_unseen` | `virtual_sheets_eval_unseen.jsonl` | `eval_unseen` | 20 | 캐릭터 시트 eval_unseen |
 | `sft_openai` | `sft_openai.jsonl` | `train` | 10,640 | SFT(OpenAI messages) |
@@ -133,6 +148,8 @@ rub = load_dataset("haideloong-cyber/ko-maltu-db", "unseen_60_rubric")          
 
 - `eval/human_golden_candidates_styles_108.csv` · `.md` — 36개 말투 × 3건 = **108건** 검수 후보. `approved` 열에 사람이 직접 승인 표시를 한 행만 `scripts/apply_human_golden.py`가 `provenance: "human"`·`reviewed_by_native: true`로 반영합니다.
 - 자세한 2단계 절차는 저장소의 `eval/HUMAN_GOLDEN_GUIDE.md`를 참고하세요. 이 데이터셋 카드 시점의 모든 레코드는 여전히 `synthetic_edited`입니다.
+- (v1.2.0) 실제 게임·소설 작성 중 사람이 직접 고친 "AI가 어색하게 쓴 문장 → 고친 문장" 쌍은 `data/human_regression/`에 `schema/human_regression.schema.json` 형식(`provenance: "human"` 고정)으로 추가합니다 — 현재 0건, 절차는 `eval/HUMAN_REGRESSION_GUIDE.md`.
+- (v1.2.0) HF `configs`는 `long_horizon_v11`·`emotion_matrix_v11`·`noise_oof_defense_v11`을 포함한 **16종**입니다.
 
 ### 캐릭터 시트 100종 (v0.7.0 · 80 train / 20 eval_unseen)
 
@@ -281,6 +298,15 @@ python3 scripts/audit_leakage.py --threshold 0.95   # 기준 초과 시 경고 +
 - `scripts/audit_leakage.py`: 시트 80/20과 SFT train/eval_unseen(`sample_line` + 배정 `chosen` 재구성 또는 `--sft-train/--sft-eval`) 간 완전 일치 중복·문자/어절 3·4-gram 겹침률·최고 유사도 Top-5를 감사합니다.
 - v1.0.0 기본 임계치 **0.92**: 시트 80/20은 0쌍(최고 0.8512), SFT 재구성(train 8,877 / eval 1,863)은 완전 중복 0건·최고 0.9863·임계치 이상 **34쌍**(동일 상황 병렬 말투 변이 9 · 문장부호만 다른 문장 3 · 미세 어휘·조사 변형 준중복 22). 전체 목록·분류는 `eval/LEAKAGE_REPORT.md`·`eval/leakage_report_v1.json`에 공개합니다.
 
+## v1.2.0 품질 수정 (하드 네거티브 · Track E 전수 검수 · 회귀셋 스캐폴드)
+
+- **`avoid_examples` 골격 반복 차단 + 2단계 상투어 차단**: 레코드 `category`·따옴표·치환자 슬롯·숫자·고유명사풍 호칭을 마스킹한 문장 골격이 **한 파일에서 5회를 넘으면 오류**, `문제로 도움이 필요합니다`·`관련 문의를 접수하였습니다`·`도움이 되셨길 바랍니다`는 금지. 사전 스캔에서 걸린 **3,548개 항목(3,016레코드 · 26개 파일)**을 레코드의 실제 발화를 미묘한 번역투로 변형한 하드 네거티브(주어 남발·`~하는 것이 가능하다`·`~되어졌다`·`~에 의해`·`-들` 남발·`~을 진행하다`·`~에 관한`·`~을 통해`·`당신의`)로 교체했습니다(골격 반복·상투어 0건, 고유 `avoid_examples` 20,368종).
+- **Track E 20그룹 × 5감정 = 100건 전수 검수**: 같은 사건·같은 화자→청자 방향·같은 관계 톤을 유지하도록 **47레코드**를 수정(`em0002_angry`의 지어낸 배경, `em0002_playful`의 호칭 반전 등). email 채널 그룹(`em0003`·`em0004`)에는 email 인사·맺음말 추가.
+- **과장된 사투리 밈 남용 검사**: `~잉`·`~당께요`·`~당께`·`~랑께` 등이 다른 말투에 섞이거나 한 레코드에 2회 이상이면 하드 오류, 방언 스타일 안은 경고. `dialect_jeolla`의 `~잉` 130건 → 7건, `~당께요` 2건 → 0건으로 정리.
+- **`email` 채널 인사·맺음말 검사(경고)**: 313건 전수 감사 — 15건이 둘 다 갖춤(Track E email 10건 포함), 204건은 둘 다 없음(대표 발화 1건 중심 설계라 비치명 경고).
+- **실제 대사 실패 회귀셋 스캐폴드**: `schema/human_regression.schema.json` · `data/human_regression/README.md`(0건) · `eval/HUMAN_REGRESSION_GUIDE.md` · `examples/human_regression_template.jsonl`. 사람이 직접 고친 `ai_text → human_text` 쌍을 `provenance: "human"`으로 추가할 자리이며 **가짜 `human` 레코드는 0건**입니다.
+- **릴리즈 산출물**: `eval/release_diff_v1.2.0.md`·`.json`, `data/SHA256SUMS`(41개 파일), `CITATION.cff` version `1.2.0`, `tests/test_v1_2_0.py`.
+
 ## v1.1.1 품질 수정 (전역 규칙 5종 · avoid_examples 재작성)
 
 - **전역 검증 규칙 5종**: ① `avoid_examples`의 큰따옴표 구간(4자 이상)이 같은 레코드 정답 발화(`text`·`response`·턴 `text`)에 들어 있으면 오류(인용 정답 누수 차단) ② `응대를 마무리하겠습니다`·`답해드리는 것으로 조치하겠습니다`·`자세히 설명드리겠습니다`·`구체적인 예시를 안내드리겠습니다` 등 메타-래퍼 정규식 차단 ③ 받침 조사 검사를 `avoid_examples`·`situation`까지 확대 ④ `dialect_gangwon` 등 비제주 방언 발화에 제주 전용 어미(`수다`·`수꽈`·`우다`·`우꽈`) 교차 차단 ⑤ `long_horizon` `arc_summary`의 모든 단계가 `turns[].stage`에 등장해야 함. 사전 스캔 위반 31,133건 → 0건.
@@ -384,7 +410,7 @@ python3 scripts/eval_sheet.py --predictions preds.jsonl --sheet-split eval_unsee
   author  = {Kim, Jaehyeon (haideloong-cyber) and ko-maltu-db contributors},
   title   = {ko-maltu-db: Korean Everyday Speech Style Parallel Dataset},
   year    = {2026},
-  version = {v1.1.1},
+  version = {v1.2.0},
   license = {CC-BY-4.0},
   url     = {https://github.com/haideloong-cyber/ko-maltu-db}
 }

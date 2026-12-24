@@ -1,0 +1,2411 @@
+{
+  "from_label": "v1.1.1",
+  "to_label": "v1.2.0",
+  "prev_source": "git ref v1.1.1",
+  "cur_source": "data",
+  "total": {
+    "prev": 10866,
+    "cur": 10866,
+    "delta": 0
+  },
+  "tracks": {
+    "rewrite": {
+      "prev": 5000,
+      "cur": 5000,
+      "delta": 0
+    },
+    "generative": {
+      "prev": 4600,
+      "cur": 4600,
+      "delta": 0
+    },
+    "multiturn": {
+      "prev": 1040,
+      "cur": 1040,
+      "delta": 0
+    },
+    "multiturn_turns": {
+      "prev": 3312,
+      "cur": 3312,
+      "delta": 0
+    },
+    "long_horizon": {
+      "prev": 26,
+      "cur": 26,
+      "delta": 0
+    },
+    "long_horizon_turns": {
+      "prev": 240,
+      "cur": 240,
+      "delta": 0
+    },
+    "emotion_matrix": {
+      "prev": 100,
+      "cur": 100,
+      "delta": 0
+    },
+    "adversarial": {
+      "prev": 100,
+      "cur": 100,
+      "delta": 0
+    }
+  },
+  "extras": {
+    "groups": {
+      "prev": 299,
+      "cur": 299,
+      "delta": 0
+    },
+    "styles": {
+      "prev": 36,
+      "cur": 36,
+      "delta": 0
+    },
+    "dataset_files": {
+      "prev": 39,
+      "cur": 39,
+      "delta": 0
+    },
+    "sheets": {
+      "prev": 100,
+      "cur": 100,
+      "delta": 0
+    }
+  },
+  "distributions": {
+    "style": {
+      "rows": [
+        {
+          "key": "casual_friend",
+          "prev": 905,
+          "cur": 905,
+          "delta": 0
+        },
+        {
+          "key": "polite_warm",
+          "prev": 882,
+          "cur": 882,
+          "delta": 0
+        },
+        {
+          "key": "polite_neutral",
+          "prev": 843,
+          "cur": 843,
+          "delta": 0
+        },
+        {
+          "key": "customer_support",
+          "prev": 503,
+          "cur": 503,
+          "delta": 0
+        },
+        {
+          "key": "casual_playful",
+          "prev": 498,
+          "cur": 498,
+          "delta": 0
+        },
+        {
+          "key": "casual_shy",
+          "prev": 456,
+          "cur": 456,
+          "delta": 0
+        },
+        {
+          "key": "parttime_clerk",
+          "prev": 404,
+          "cur": 404,
+          "delta": 0
+        },
+        {
+          "key": "casual_blunt",
+          "prev": 369,
+          "cur": 369,
+          "delta": 0
+        },
+        {
+          "key": "empathy_care",
+          "prev": 360,
+          "cur": 360,
+          "delta": 0
+        },
+        {
+          "key": "senior_warm",
+          "prev": 348,
+          "cur": 348,
+          "delta": 0
+        },
+        {
+          "key": "energetic_extrovert",
+          "prev": 346,
+          "cur": 346,
+          "delta": 0
+        },
+        {
+          "key": "formal_deferential",
+          "prev": 341,
+          "cur": 341,
+          "delta": 0
+        },
+        {
+          "key": "boss_oldschool",
+          "prev": 333,
+          "cur": 333,
+          "delta": 0
+        },
+        {
+          "key": "chat_short",
+          "prev": 327,
+          "cur": 327,
+          "delta": 0
+        },
+        {
+          "key": "elder_grandma",
+          "prev": 322,
+          "cur": 322,
+          "delta": 0
+        },
+        {
+          "key": "teen_casual",
+          "prev": 315,
+          "cur": 315,
+          "delta": 0
+        },
+        {
+          "key": "office_meme",
+          "prev": 314,
+          "cur": 314,
+          "delta": 0
+        },
+        {
+          "key": "developer_slang",
+          "prev": 306,
+          "cur": 306,
+          "delta": 0
+        },
+        {
+          "key": "historical_gentle",
+          "prev": 306,
+          "cur": 306,
+          "delta": 0
+        },
+        {
+          "key": "market_merchant",
+          "prev": 305,
+          "cur": 305,
+          "delta": 0
+        },
+        {
+          "key": "formal_soft",
+          "prev": 304,
+          "cur": 304,
+          "delta": 0
+        },
+        {
+          "key": "dialect_gyeongsang",
+          "prev": 303,
+          "cur": 303,
+          "delta": 0
+        },
+        {
+          "key": "dialect_jeolla",
+          "prev": 302,
+          "cur": 302,
+          "delta": 0
+        },
+        {
+          "key": "dialect_jeju",
+          "prev": 301,
+          "cur": 301,
+          "delta": 0
+        },
+        {
+          "key": "witty_deadpan",
+          "prev": 301,
+          "cur": 301,
+          "delta": 0
+        },
+        {
+          "key": "dialect_chungcheong",
+          "prev": 300,
+          "cur": 300,
+          "delta": 0
+        },
+        {
+          "key": "dry_logical",
+          "prev": 299,
+          "cur": 299,
+          "delta": 0
+        },
+        {
+          "key": "dialect_gangwon",
+          "prev": 296,
+          "cur": 296,
+          "delta": 0
+        },
+        {
+          "key": "senior_blunt",
+          "prev": 289,
+          "cur": 289,
+          "delta": 0
+        },
+        {
+          "key": "elder_grandpa",
+          "prev": 279,
+          "cur": 279,
+          "delta": 0
+        },
+        {
+          "key": "robot_concise",
+          "prev": 271,
+          "cur": 271,
+          "delta": 0
+        },
+        {
+          "key": "taxi_driver",
+          "prev": 270,
+          "cur": 270,
+          "delta": 0
+        },
+        {
+          "key": "sports_caster",
+          "prev": 267,
+          "cur": 267,
+          "delta": 0
+        },
+        {
+          "key": "historical_king",
+          "prev": 265,
+          "cur": 265,
+          "delta": 0
+        },
+        {
+          "key": "historical_scholar",
+          "prev": 262,
+          "cur": 262,
+          "delta": 0
+        },
+        {
+          "key": "chuuni_dramatic",
+          "prev": 260,
+          "cur": 260,
+          "delta": 0
+        }
+      ],
+      "changed_count": 0,
+      "unchanged_count": 36,
+      "prev_kinds": 36,
+      "cur_kinds": 36
+    },
+    "tension": {
+      "rows": [
+        {
+          "key": "low",
+          "prev": 4787,
+          "cur": 4787,
+          "delta": 0
+        },
+        {
+          "key": "mid",
+          "prev": 2520,
+          "cur": 2520,
+          "delta": 0
+        },
+        {
+          "key": "high",
+          "prev": 646,
+          "cur": 646,
+          "delta": 0
+        },
+        {
+          "key": "explosive",
+          "prev": 199,
+          "cur": 199,
+          "delta": 0
+        }
+      ],
+      "changed_count": 0,
+      "unchanged_count": 4,
+      "prev_kinds": 4,
+      "cur_kinds": 4
+    },
+    "emotion": {
+      "rows": [
+        {
+          "key": "미안함",
+          "prev": 1066,
+          "cur": 1066,
+          "delta": 0
+        },
+        {
+          "key": "궁금함",
+          "prev": 864,
+          "cur": 864,
+          "delta": 0
+        },
+        {
+          "key": "편안함",
+          "prev": 827,
+          "cur": 827,
+          "delta": 0
+        },
+        {
+          "key": "조심스러움",
+          "prev": 823,
+          "cur": 823,
+          "delta": 0
+        },
+        {
+          "key": "신중함",
+          "prev": 465,
+          "cur": 465,
+          "delta": 0
+        },
+        {
+          "key": "다정함",
+          "prev": 451,
+          "cur": 451,
+          "delta": 0
+        },
+        {
+          "key": "반가움",
+          "prev": 433,
+          "cur": 433,
+          "delta": 0
+        },
+        {
+          "key": "정중함",
+          "prev": 431,
+          "cur": 431,
+          "delta": 0
+        },
+        {
+          "key": "고마움",
+          "prev": 378,
+          "cur": 378,
+          "delta": 0
+        },
+        {
+          "key": "설렘",
+          "prev": 336,
+          "cur": 336,
+          "delta": 0
+        },
+        {
+          "key": "신남",
+          "prev": 310,
+          "cur": 310,
+          "delta": 0
+        },
+        {
+          "key": "친절함",
+          "prev": 299,
+          "cur": 299,
+          "delta": 0
+        },
+        {
+          "key": "유쾌함",
+          "prev": 284,
+          "cur": 284,
+          "delta": 0
+        },
+        {
+          "key": "걱정",
+          "prev": 259,
+          "cur": 259,
+          "delta": 0
+        },
+        {
+          "key": "공감",
+          "prev": 245,
+          "cur": 245,
+          "delta": 0
+        },
+        {
+          "key": "담백함",
+          "prev": 236,
+          "cur": 236,
+          "delta": 0
+        },
+        {
+          "key": "감사",
+          "prev": 210,
+          "cur": 210,
+          "delta": 0
+        },
+        {
+          "key": "담담함",
+          "prev": 210,
+          "cur": 210,
+          "delta": 0
+        },
+        {
+          "key": "솔직함",
+          "prev": 204,
+          "cur": 204,
+          "delta": 0
+        },
+        {
+          "key": "기대",
+          "prev": 187,
+          "cur": 187,
+          "delta": 0
+        },
+        {
+          "key": "안내",
+          "prev": 177,
+          "cur": 177,
+          "delta": 0
+        },
+        {
+          "key": "위로",
+          "prev": 167,
+          "cur": 167,
+          "delta": 0
+        },
+        {
+          "key": "언짢음",
+          "prev": 162,
+          "cur": 162,
+          "delta": 0
+        },
+        {
+          "key": "화남",
+          "prev": 150,
+          "cur": 150,
+          "delta": 0
+        },
+        {
+          "key": "점잖음",
+          "prev": 143,
+          "cur": 143,
+          "delta": 0
+        },
+        {
+          "key": "조바심",
+          "prev": 123,
+          "cur": 123,
+          "delta": 0
+        },
+        {
+          "key": "죄송함",
+          "prev": 122,
+          "cur": 122,
+          "delta": 0
+        },
+        {
+          "key": "제안",
+          "prev": 121,
+          "cur": 121,
+          "delta": 0
+        },
+        {
+          "key": "들뜸",
+          "prev": 99,
+          "cur": 99,
+          "delta": 0
+        },
+        {
+          "key": "확인",
+          "prev": 99,
+          "cur": 99,
+          "delta": 0
+        },
+        {
+          "key": "격려",
+          "prev": 95,
+          "cur": 95,
+          "delta": 0
+        },
+        {
+          "key": "사과",
+          "prev": 94,
+          "cur": 94,
+          "delta": 0
+        },
+        {
+          "key": "황당함",
+          "prev": 93,
+          "cur": 93,
+          "delta": 0
+        },
+        {
+          "key": "난처함",
+          "prev": 86,
+          "cur": 86,
+          "delta": 0
+        },
+        {
+          "key": "짜증",
+          "prev": 83,
+          "cur": 83,
+          "delta": 0
+        },
+        {
+          "key": "기쁨",
+          "prev": 76,
+          "cur": 76,
+          "delta": 0
+        },
+        {
+          "key": "감동",
+          "prev": 75,
+          "cur": 75,
+          "delta": 0
+        },
+        {
+          "key": "당황",
+          "prev": 74,
+          "cur": 74,
+          "delta": 0
+        },
+        {
+          "key": "배려",
+          "prev": 74,
+          "cur": 74,
+          "delta": 0
+        },
+        {
+          "key": "수긍",
+          "prev": 69,
+          "cur": 69,
+          "delta": 0
+        },
+        {
+          "key": "고민",
+          "prev": 65,
+          "cur": 65,
+          "delta": 0
+        },
+        {
+          "key": "다짐",
+          "prev": 64,
+          "cur": 64,
+          "delta": 0
+        },
+        {
+          "key": "부탁",
+          "prev": 61,
+          "cur": 61,
+          "delta": 0
+        },
+        {
+          "key": "안도",
+          "prev": 61,
+          "cur": 61,
+          "delta": 0
+        },
+        {
+          "key": "답답함",
+          "prev": 59,
+          "cur": 59,
+          "delta": 0
+        },
+        {
+          "key": "수락",
+          "prev": 57,
+          "cur": 57,
+          "delta": 0
+        },
+        {
+          "key": "친근함",
+          "prev": 52,
+          "cur": 52,
+          "delta": 0
+        },
+        {
+          "key": "안타까움",
+          "prev": 49,
+          "cur": 49,
+          "delta": 0
+        },
+        {
+          "key": "이해",
+          "prev": 42,
+          "cur": 42,
+          "delta": 0
+        },
+        {
+          "key": "문의",
+          "prev": 40,
+          "cur": 40,
+          "delta": 0
+        },
+        {
+          "key": "조급함",
+          "prev": 40,
+          "cur": 40,
+          "delta": 0
+        },
+        {
+          "key": "아쉬움",
+          "prev": 39,
+          "cur": 39,
+          "delta": 0
+        },
+        {
+          "key": "조언",
+          "prev": 38,
+          "cur": 38,
+          "delta": 0
+        },
+        {
+          "key": "장난스러움",
+          "prev": 37,
+          "cur": 37,
+          "delta": 0
+        },
+        {
+          "key": "응원",
+          "prev": 35,
+          "cur": 35,
+          "delta": 0
+        },
+        {
+          "key": "중립",
+          "prev": 35,
+          "cur": 35,
+          "delta": 0
+        },
+        {
+          "key": "당황함",
+          "prev": 33,
+          "cur": 33,
+          "delta": 0
+        },
+        {
+          "key": "지침",
+          "prev": 33,
+          "cur": 33,
+          "delta": 0
+        },
+        {
+          "key": "감탄",
+          "prev": 31,
+          "cur": 31,
+          "delta": 0
+        },
+        {
+          "key": "단호함",
+          "prev": 31,
+          "cur": 31,
+          "delta": 0
+        },
+        {
+          "key": "서운함",
+          "prev": 31,
+          "cur": 31,
+          "delta": 0
+        },
+        {
+          "key": "차분함",
+          "prev": 30,
+          "cur": 30,
+          "delta": 0
+        },
+        {
+          "key": "놀람",
+          "prev": 28,
+          "cur": 28,
+          "delta": 0
+        },
+        {
+          "key": "질문",
+          "prev": 28,
+          "cur": 28,
+          "delta": 0
+        },
+        {
+          "key": "무던함",
+          "prev": 27,
+          "cur": 27,
+          "delta": 0
+        },
+        {
+          "key": "요청",
+          "prev": 27,
+          "cur": 27,
+          "delta": 0
+        },
+        {
+          "key": "협조",
+          "prev": 26,
+          "cur": 26,
+          "delta": 0
+        },
+        {
+          "key": "양해",
+          "prev": 25,
+          "cur": 25,
+          "delta": 0
+        },
+        {
+          "key": "답변",
+          "prev": 24,
+          "cur": 24,
+          "delta": 0
+        },
+        {
+          "key": "동의",
+          "prev": 24,
+          "cur": 24,
+          "delta": 0
+        },
+        {
+          "key": "장난기",
+          "prev": 24,
+          "cur": 24,
+          "delta": 0
+        },
+        {
+          "key": "뿌듯함",
+          "prev": 23,
+          "cur": 23,
+          "delta": 0
+        },
+        {
+          "key": "친절",
+          "prev": 23,
+          "cur": 23,
+          "delta": 0
+        },
+        {
+          "key": "다정",
+          "prev": 22,
+          "cur": 22,
+          "delta": 0
+        },
+        {
+          "key": "빠름",
+          "prev": 22,
+          "cur": 22,
+          "delta": 0
+        },
+        {
+          "key": "속상함",
+          "prev": 22,
+          "cur": 22,
+          "delta": 0
+        },
+        {
+          "key": "어색함",
+          "prev": 22,
+          "cur": 22,
+          "delta": 0
+        },
+        {
+          "key": "찬성",
+          "prev": 22,
+          "cur": 22,
+          "delta": 0
+        },
+        {
+          "key": "평온함",
+          "prev": 22,
+          "cur": 22,
+          "delta": 0
+        },
+        {
+          "key": "angry",
+          "prev": 20,
+          "cur": 20,
+          "delta": 0
+        },
+        {
+          "key": "calm",
+          "prev": 20,
+          "cur": 20,
+          "delta": 0
+        },
+        {
+          "key": "cynical",
+          "prev": 20,
+          "cur": 20,
+          "delta": 0
+        },
+        {
+          "key": "playful",
+          "prev": 20,
+          "cur": 20,
+          "delta": 0
+        },
+        {
+          "key": "urgent",
+          "prev": 20,
+          "cur": 20,
+          "delta": 0
+        },
+        {
+          "key": "밝음",
+          "prev": 20,
+          "cur": 20,
+          "delta": 0
+        },
+        {
+          "key": "여유",
+          "prev": 20,
+          "cur": 20,
+          "delta": 0
+        },
+        {
+          "key": "긴장",
+          "prev": 19,
+          "cur": 19,
+          "delta": 0
+        },
+        {
+          "key": "실망",
+          "prev": 19,
+          "cur": 19,
+          "delta": 0
+        },
+        {
+          "key": "조율",
+          "prev": 19,
+          "cur": 19,
+          "delta": 0
+        },
+        {
+          "key": "관대함",
+          "prev": 18,
+          "cur": 18,
+          "delta": 0
+        },
+        {
+          "key": "의욕",
+          "prev": 18,
+          "cur": 18,
+          "delta": 0
+        },
+        {
+          "key": "확정",
+          "prev": 17,
+          "cur": 17,
+          "delta": 0
+        },
+        {
+          "key": "다급함",
+          "prev": 16,
+          "cur": 16,
+          "delta": 0
+        },
+        {
+          "key": "불편함",
+          "prev": 16,
+          "cur": 16,
+          "delta": 0
+        },
+        {
+          "key": "설명",
+          "prev": 16,
+          "cur": 16,
+          "delta": 0
+        },
+        {
+          "key": "온화함",
+          "prev": 15,
+          "cur": 15,
+          "delta": 0
+        },
+        {
+          "key": "의견",
+          "prev": 15,
+          "cur": 15,
+          "delta": 0
+        },
+        {
+          "key": "궁금",
+          "prev": 14,
+          "cur": 14,
+          "delta": 0
+        },
+        {
+          "key": "긴장됨",
+          "prev": 14,
+          "cur": 14,
+          "delta": 0
+        },
+        {
+          "key": "절충",
+          "prev": 14,
+          "cur": 14,
+          "delta": 0
+        },
+        {
+          "key": "다른 의견",
+          "prev": 13,
+          "cur": 13,
+          "delta": 0
+        },
+        {
+          "key": "무감정",
+          "prev": 13,
+          "cur": 13,
+          "delta": 0
+        },
+        {
+          "key": "애정",
+          "prev": 13,
+          "cur": 13,
+          "delta": 0
+        },
+        {
+          "key": "칭찬",
+          "prev": 13,
+          "cur": 13,
+          "delta": 0
+        },
+        {
+          "key": "겸손",
+          "prev": 12,
+          "cur": 12,
+          "delta": 0
+        },
+        {
+          "key": "만족",
+          "prev": 12,
+          "cur": 12,
+          "delta": 0
+        },
+        {
+          "key": "무심함",
+          "prev": 12,
+          "cur": 12,
+          "delta": 0
+        },
+        {
+          "key": "보고",
+          "prev": 12,
+          "cur": 12,
+          "delta": 0
+        },
+        {
+          "key": "결정",
+          "prev": 11,
+          "cur": 11,
+          "delta": 0
+        },
+        {
+          "key": "급함",
+          "prev": 11,
+          "cur": 11,
+          "delta": 0
+        },
+        {
+          "key": "민망함",
+          "prev": 11,
+          "cur": 11,
+          "delta": 0
+        },
+        {
+          "key": "뿌듯",
+          "prev": 11,
+          "cur": 11,
+          "delta": 0
+        },
+        {
+          "key": "실무적",
+          "prev": 11,
+          "cur": 11,
+          "delta": 0
+        },
+        {
+          "key": "흔쾌",
+          "prev": 11,
+          "cur": 11,
+          "delta": 0
+        },
+        {
+          "key": "걱정스러움",
+          "prev": 10,
+          "cur": 10,
+          "delta": 0
+        },
+        {
+          "key": "당부",
+          "prev": 10,
+          "cur": 10,
+          "delta": 0
+        },
+        {
+          "key": "지시",
+          "prev": 10,
+          "cur": 10,
+          "delta": 0
+        },
+        {
+          "key": "흐뭇함",
+          "prev": 10,
+          "cur": 10,
+          "delta": 0
+        },
+        {
+          "key": "거절",
+          "prev": 9,
+          "cur": 9,
+          "delta": 0
+        },
+        {
+          "key": "대안",
+          "prev": 9,
+          "cur": 9,
+          "delta": 0
+        },
+        {
+          "key": "망설임",
+          "prev": 9,
+          "cur": 9,
+          "delta": 0
+        },
+        {
+          "key": "분노",
+          "prev": 9,
+          "cur": 9,
+          "delta": 0
+        },
+        {
+          "key": "초조함",
+          "prev": 9,
+          "cur": 9,
+          "delta": 0
+        },
+        {
+          "key": "추천",
+          "prev": 9,
+          "cur": 9,
+          "delta": 0
+        },
+        {
+          "key": "환영",
+          "prev": 9,
+          "cur": 9,
+          "delta": 0
+        },
+        {
+          "key": "효율적",
+          "prev": 9,
+          "cur": 9,
+          "delta": 0
+        },
+        {
+          "key": "권유",
+          "prev": 8,
+          "cur": 8,
+          "delta": 0
+        },
+        {
+          "key": "너그러움",
+          "prev": 8,
+          "cur": 8,
+          "delta": 0
+        },
+        {
+          "key": "느긋함",
+          "prev": 8,
+          "cur": 8,
+          "delta": 0
+        },
+        {
+          "key": "반대",
+          "prev": 8,
+          "cur": 8,
+          "delta": 0
+        },
+        {
+          "key": "불만",
+          "prev": 8,
+          "cur": 8,
+          "delta": 0
+        },
+        {
+          "key": "불안",
+          "prev": 8,
+          "cur": 8,
+          "delta": 0
+        },
+        {
+          "key": "어이없음",
+          "prev": 8,
+          "cur": 8,
+          "delta": 0
+        },
+        {
+          "key": "웃음",
+          "prev": 8,
+          "cur": 8,
+          "delta": 0
+        },
+        {
+          "key": "투박함",
+          "prev": 8,
+          "cur": 8,
+          "delta": 0
+        },
+        {
+          "key": "공유",
+          "prev": 7,
+          "cur": 7,
+          "delta": 0
+        },
+        {
+          "key": "마무리",
+          "prev": 7,
+          "cur": 7,
+          "delta": 0
+        },
+        {
+          "key": "무관심",
+          "prev": 7,
+          "cur": 7,
+          "delta": 0
+        },
+        {
+          "key": "우려",
+          "prev": 7,
+          "cur": 7,
+          "delta": 0
+        },
+        {
+          "key": "조심",
+          "prev": 7,
+          "cur": 7,
+          "delta": 0
+        },
+        {
+          "key": "초대",
+          "prev": 7,
+          "cur": 7,
+          "delta": 0
+        },
+        {
+          "key": "구매",
+          "prev": 6,
+          "cur": 6,
+          "delta": 0
+        },
+        {
+          "key": "위엄",
+          "prev": 6,
+          "cur": 6,
+          "delta": 0
+        },
+        {
+          "key": "점검",
+          "prev": 6,
+          "cur": 6,
+          "delta": 0
+        },
+        {
+          "key": "축하",
+          "prev": 6,
+          "cur": 6,
+          "delta": 0
+        },
+        {
+          "key": "털털함",
+          "prev": 6,
+          "cur": 6,
+          "delta": 0
+        },
+        {
+          "key": "합의",
+          "prev": 6,
+          "cur": 6,
+          "delta": 0
+        },
+        {
+          "key": "확신",
+          "prev": 6,
+          "cur": 6,
+          "delta": 0
+        },
+        {
+          "key": "활기",
+          "prev": 6,
+          "cur": 6,
+          "delta": 0
+        },
+        {
+          "key": "흥분",
+          "prev": 6,
+          "cur": 6,
+          "delta": 0
+        },
+        {
+          "key": "낙담",
+          "prev": 5,
+          "cur": 5,
+          "delta": 0
+        },
+        {
+          "key": "다급",
+          "prev": 5,
+          "cur": 5,
+          "delta": 0
+        },
+        {
+          "key": "반응",
+          "prev": 5,
+          "cur": 5,
+          "delta": 0
+        },
+        {
+          "key": "소개",
+          "prev": 5,
+          "cur": 5,
+          "delta": 0
+        },
+        {
+          "key": "자신감",
+          "prev": 5,
+          "cur": 5,
+          "delta": 0
+        },
+        {
+          "key": "장난",
+          "prev": 5,
+          "cur": 5,
+          "delta": 0
+        },
+        {
+          "key": "쾌활함",
+          "prev": 5,
+          "cur": 5,
+          "delta": 0
+        },
+        {
+          "key": "흥정",
+          "prev": 5,
+          "cur": 5,
+          "delta": 0
+        },
+        {
+          "key": "고민스러움",
+          "prev": 4,
+          "cur": 4,
+          "delta": 0
+        },
+        {
+          "key": "공지",
+          "prev": 4,
+          "cur": 4,
+          "delta": 0
+        },
+        {
+          "key": "냉정함",
+          "prev": 4,
+          "cur": 4,
+          "delta": 0
+        },
+        {
+          "key": "담백",
+          "prev": 4,
+          "cur": 4,
+          "delta": 0
+        },
+        {
+          "key": "부끄러움",
+          "prev": 4,
+          "cur": 4,
+          "delta": 0
+        },
+        {
+          "key": "분석",
+          "prev": 4,
+          "cur": 4,
+          "delta": 0
+        },
+        {
+          "key": "수용",
+          "prev": 4,
+          "cur": 4,
+          "delta": 0
+        },
+        {
+          "key": "슬픔",
+          "prev": 4,
+          "cur": 4,
+          "delta": 0
+        },
+        {
+          "key": "쑥스러움",
+          "prev": 4,
+          "cur": 4,
+          "delta": 0
+        },
+        {
+          "key": "안부",
+          "prev": 4,
+          "cur": 4,
+          "delta": 0
+        },
+        {
+          "key": "양보",
+          "prev": 4,
+          "cur": 4,
+          "delta": 0
+        },
+        {
+          "key": "엄함",
+          "prev": 4,
+          "cur": 4,
+          "delta": 0
+        },
+        {
+          "key": "오만함",
+          "prev": 4,
+          "cur": 4,
+          "delta": 0
+        },
+        {
+          "key": "의문",
+          "prev": 4,
+          "cur": 4,
+          "delta": 0
+        },
+        {
+          "key": "의심",
+          "prev": 4,
+          "cur": 4,
+          "delta": 0
+        },
+        {
+          "key": "정중",
+          "prev": 4,
+          "cur": 4,
+          "delta": 0
+        },
+        {
+          "key": "지적",
+          "prev": 4,
+          "cur": 4,
+          "delta": 0
+        },
+        {
+          "key": "집중",
+          "prev": 4,
+          "cur": 4,
+          "delta": 0
+        },
+        {
+          "key": "차분",
+          "prev": 4,
+          "cur": 4,
+          "delta": 0
+        },
+        {
+          "key": "처리",
+          "prev": 4,
+          "cur": 4,
+          "delta": 0
+        },
+        {
+          "key": "퉁명스러움",
+          "prev": 4,
+          "cur": 4,
+          "delta": 0
+        },
+        {
+          "key": "한숨",
+          "prev": 4,
+          "cur": 4,
+          "delta": 0
+        },
+        {
+          "key": "호기심",
+          "prev": 4,
+          "cur": 4,
+          "delta": 0
+        },
+        {
+          "key": "격노",
+          "prev": 3,
+          "cur": 3,
+          "delta": 0
+        },
+        {
+          "key": "과장됨",
+          "prev": 3,
+          "cur": 3,
+          "delta": 0
+        },
+        {
+          "key": "관심",
+          "prev": 3,
+          "cur": 3,
+          "delta": 0
+        },
+        {
+          "key": "난감",
+          "prev": 3,
+          "cur": 3,
+          "delta": 0
+        },
+        {
+          "key": "눈치봄",
+          "prev": 3,
+          "cur": 3,
+          "delta": 0
+        },
+        {
+          "key": "당황·죄송함",
+          "prev": 3,
+          "cur": 3,
+          "delta": 0
+        },
+        {
+          "key": "덕담",
+          "prev": 3,
+          "cur": 3,
+          "delta": 0
+        },
+        {
+          "key": "보답",
+          "prev": 3,
+          "cur": 3,
+          "delta": 0
+        },
+        {
+          "key": "불쾌함",
+          "prev": 3,
+          "cur": 3,
+          "delta": 0
+        },
+        {
+          "key": "사정",
+          "prev": 3,
+          "cur": 3,
+          "delta": 0
+        },
+        {
+          "key": "살가움",
+          "prev": 3,
+          "cur": 3,
+          "delta": 0
+        },
+        {
+          "key": "상의",
+          "prev": 3,
+          "cur": 3,
+          "delta": 0
+        },
+        {
+          "key": "성실함",
+          "prev": 3,
+          "cur": 3,
+          "delta": 0
+        },
+        {
+          "key": "승인",
+          "prev": 3,
+          "cur": 3,
+          "delta": 0
+        },
+        {
+          "key": "엄격함",
+          "prev": 3,
+          "cur": 3,
+          "delta": 0
+        },
+        {
+          "key": "좌절",
+          "prev": 3,
+          "cur": 3,
+          "delta": 0
+        },
+        {
+          "key": "초조",
+          "prev": 3,
+          "cur": 3,
+          "delta": 0
+        },
+        {
+          "key": "피드백",
+          "prev": 3,
+          "cur": 3,
+          "delta": 0
+        },
+        {
+          "key": "해결",
+          "prev": 3,
+          "cur": 3,
+          "delta": 0
+        },
+        {
+          "key": "홀가분함",
+          "prev": 3,
+          "cur": 3,
+          "delta": 0
+        },
+        {
+          "key": "화해",
+          "prev": 3,
+          "cur": 3,
+          "delta": 0
+        },
+        {
+          "key": "가벼운 위로",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "개선",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "건조함",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "결심",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "경멸",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "고집",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "공경",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "괜찮음",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "그리움",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "다독임",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "무시",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "부드러움",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "서툰 위로",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "선택",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "실감",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "안도함",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "안심",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "알림",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "억울함",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "엄숙함",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "우울",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "웃김",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "유쾌",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "자책",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "정겨움",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "정리",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "죄송",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "침착함",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "투정",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "평온",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "풀림",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "허무함",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "환호",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "황당",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "후기",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "힘듦",
+          "prev": 2,
+          "cur": 2,
+          "delta": 0
+        },
+        {
+          "key": "가벼움",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "감사함",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "검토",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "격식",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "경계",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "경악",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "경의",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "계산",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "공손함",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "광기",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "귀찮음",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "기억",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "나른함",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "납득",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "납부",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "단호",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "달램",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "담담",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "답답",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "대응",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "독촉",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "따뜻함",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "목록",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "무기력",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "무덤덤",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "문제",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "미안",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "반론",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "반성",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "배상",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "보고싶음",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "불쾌",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "비밀",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "비장함",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "삐침",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "사교적임",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "상황",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "생각",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "서툰 고마움",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "설득",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "성취",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "솔직",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "송구함",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "수다",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "수습",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "시도",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "신중",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "신청",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "실험",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "심각",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "아픔",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "압박",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "애교",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "완료",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "외로움",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "용서",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "응대",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "의사",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "의아",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "인사",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "일정",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "재촉",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "재치",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "절차문의",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "접수",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "정보",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "조건",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "조치",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "졸림",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "주문",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "즐거움",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "지루함",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "진심",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "처짐",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "체념",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "측은함",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "침착",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "퉁명",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "팁",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "폭발적 기쁨",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "피곤",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "피곤함",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "하이텐션",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "항의",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "허락",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "현타",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "호통",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "혼란",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "화이팅",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "확인 요청",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "환희",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "회고",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "회상",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "흥겨움",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        },
+        {
+          "key": "힘냄",
+          "prev": 1,
+          "cur": 1,
+          "delta": 0
+        }
+      ],
+      "changed_count": 0,
+      "unchanged_count": 333,
+      "prev_kinds": 333,
+      "cur_kinds": 333
+    },
+    "provenance": {
+      "rows": [
+        {
+          "key": "synthetic_edited",
+          "prev": 10866,
+          "cur": 10866,
+          "delta": 0
+        }
+      ],
+      "changed_count": 0,
+      "unchanged_count": 1,
+      "prev_kinds": 1,
+      "cur_kinds": 1
+    }
+  },
+  "files": {
+    "prev_count": 41,
+    "cur_count": 41,
+    "added": [],
+    "removed": [],
+    "changed": [
+      "data/emotion_matrix/emotion_matrix_v11.jsonl",
+      "data/generative/in_character_refusal_v9.jsonl",
+      "data/generative/native_ko_batch1.jsonl",
+      "data/generative/native_ko_batch2.jsonl",
+      "data/generative/native_ko_batch3.jsonl",
+      "data/generative/native_ko_batch4.jsonl",
+      "data/generative/native_ko_batch5.jsonl",
+      "data/generative/native_ko_batch6.jsonl",
+      "data/generative/native_ko_batch7.jsonl",
+      "data/generative/native_ko_batch8.jsonl",
+      "data/generative/native_ko_batch9.jsonl",
+      "data/generative/native_ko_rare_v8.jsonl",
+      "data/generative/native_ko_v1.jsonl",
+      "data/generative/placeholder_josa_v9.jsonl",
+      "data/generative/short_reactions_v9.jsonl",
+      "data/multiturn/conversations_batch1.jsonl",
+      "data/multiturn/conversations_batch2.jsonl",
+      "data/multiturn/conversations_batch3.jsonl",
+      "data/multiturn/conversations_batch4.jsonl",
+      "data/multiturn/conversations_batch5.jsonl",
+      "data/personas/characters_and_dialects_v1.jsonl",
+      "data/personas/characters_and_dialects_v2.jsonl",
+      "data/personas/characters_and_dialects_v3.jsonl",
+      "data/personas/characters_and_dialects_v4.jsonl",
+      "data/personas/characters_and_dialects_v5.jsonl",
+      "data/seed/everyday_ko_batch1.jsonl",
+      "data/seed/everyday_ko_batch2.jsonl",
+      "data/seed/everyday_ko_batch3.jsonl",
+      "data/seed/everyday_ko_batch4.jsonl",
+      "data/seed/everyday_ko_batch5.jsonl"
+    ],
+    "unchanged": [
+      "data/adversarial/noise_oof_defense_v11.jsonl",
+      "data/multiturn/conversations_rare_v8.jsonl",
+      "data/multiturn/conversations_v1.jsonl",
+      "data/multiturn/long_horizon_v11.jsonl",
+      "data/personas/archetypes_v1.jsonl",
+      "data/seed/everyday_ko_balance_v3.jsonl",
+      "data/seed/everyday_ko_v1.jsonl",
+      "data/seed/everyday_ko_v2.jsonl",
+      "data/seed/sample_parallel.jsonl",
+      "data/sheets/virtual_sheets_eval_unseen.jsonl",
+      "data/sheets/virtual_sheets_train.jsonl"
+    ]
+  },
+  "notes": [
+    "avoid_examples 골격 반복(>5/파일)·2단계 상투어 차단 규칙 추가 + 3,548항목 하드 네거티브 재생성",
+    "Track E 20그룹×5감정 100건 전수 검수(47레코드 수정, email 인사·맺음말 포함)",
+    "방언 밈(~잉·~당께요) 남용 정리·교차 검사 + email 채널 인사·맺음말 경고",
+    "human 회귀셋 스캐폴드(schema/human_regression.schema.json, eval/HUMAN_REGRESSION_GUIDE.md) — human 0건 유지",
+    "HF configs 13종 → 16종 (long_horizon_v11·emotion_matrix_v11·noise_oof_defense_v11)"
+  ]
+}

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ko-maltu"
-version = "1.1.1"
+version = "1.2.0"
 description = "Thin, zero-dependency Python wrapper and CLI for the ko-maltu-db Korean speech-style dataset"
 requires-python = ">=3.10"
 license = { text = "MIT" }

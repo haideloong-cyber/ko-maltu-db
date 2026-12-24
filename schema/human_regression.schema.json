@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/haideloong-cyber/ko-maltu-db/schema/human_regression.schema.json",
+  "title": "ko-maltu-db human regression pair (v1.2.0)",
+  "description": "실제 게임·소설·대화 작성 중에 사람이 직접 고친 'AI가 어색하게 쓴 문장 → 직접 고친 문장' 회귀쌍. provenance는 반드시 'human'이며, 사람이 실제로 작성·수정한 쌍만 이 형식으로 data/human_regression/에 추가한다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "record_type",
+    "style",
+    "domain",
+    "channel",
+    "situation",
+    "ai_text",
+    "human_text",
+    "reason",
+    "source",
+    "provenance",
+    "verified"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^hr[0-9]{4}$",
+      "description": "회귀쌍 고유 ID (hr0001 형식)"
+    },
+    "record_type": {
+      "type": "string",
+      "enum": ["human_regression"]
+    },
+    "style": {
+      "type": "string",
+      "enum": [
+        "polite_neutral",
+        "polite_warm",
+        "formal_deferential",
+        "formal_soft",
+        "casual_friend",
+        "casual_playful",
+        "casual_blunt",
+        "casual_shy",
+        "chat_short",
+        "senior_warm",
+        "senior_blunt",
+        "energetic_extrovert",
+        "dry_logical",
+        "empathy_care",
+        "witty_deadpan",
+        "customer_support",
+        "historical_gentle",
+        "robot_concise",
+        "elder_grandma",
+        "elder_grandpa",
+        "market_merchant",
+        "taxi_driver",
+        "parttime_clerk",
+        "boss_oldschool",
+        "teen_casual",
+        "dialect_gyeongsang",
+        "dialect_jeolla",
+        "dialect_chungcheong",
+        "dialect_gangwon",
+        "dialect_jeju",
+        "historical_king",
+        "historical_scholar",
+        "chuuni_dramatic",
+        "sports_caster",
+        "developer_slang",
+        "office_meme"
+      ],
+      "description": "어색함이 드러난 말투(36종 중 하나)"
+    },
+    "domain": {
+      "type": "string",
+      "enum": [
+        "greeting",
+        "schedule",
+        "request",
+        "refusal",
+        "apology",
+        "gratitude",
+        "comfort",
+        "daily",
+        "inquiry",
+        "complaint",
+        "service",
+        "opinion",
+        "work",
+        "family_romance",
+        "social",
+        "commerce"
+      ]
+    },
+    "channel": {
+      "type": "string",
+      "enum": ["spoken", "chat", "email", "comment"]
+    },
+    "situation": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 300,
+      "description": "어떤 장면·상황의 대사였는지"
+    },
+    "ai_text": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 400,
+      "description": "AI(또는 초안)가 어색하게 쓴 원래 문장"
+    },
+    "human_text": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 400,
+      "description": "사람이 직접 고친 최종 문장 (ai_text와 달라야 함)"
+    },
+    "reason": {
+      "type": "string",
+      "enum": [
+        "translationese",
+        "unnatural_ending",
+        "wrong_honorific",
+        "dialect_mismatch",
+        "placeholder_josa",
+        "word_choice",
+        "other"
+      ],
+      "description": "왜 고쳤는지"
+    },
+    "note": {
+      "type": "string",
+      "maxLength": 400,
+      "description": "선택: 더 자세한 메모"
+    },
+    "source": {
+      "type": "string",
+      "enum": ["game_writing", "novel_writing", "chat", "email", "other"],
+      "description": "실제로 쓰인 자리"
+    },
+    "provenance": {
+      "type": "string",
+      "enum": ["human"],
+      "description": "사람이 직접 작성·수정한 회귀쌍이므로 항상 'human'"
+    },
+    "reviewed_by_native": {
+      "type": "boolean",
+      "description": "선택: 해당 말투·방언의 원어민·구사자가 직접 확인했을 때만 true"
+    },
+    "verified": {
+      "type": "boolean",
+      "enum": [true]
+    }
+  }
+}

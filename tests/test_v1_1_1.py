@@ -343,18 +343,21 @@ class DataFixRegressionTests(unittest.TestCase):
             idx["em0002_cynical"]["text"],
             "이사 도와주셔서 고맙긴 한데, 평소에도 이렇게 도와주시면 좋았겠어요.",
         )
+        # v1.2.0: 지어낸 지각 배경 제거, 화자=빵집 사장 → 청자=단골님 방향으로 수정
         self.assertEqual(
             idx["em0002_angry"]["text"],
-            "이사 날에 연락도 없이 늦게 오시면 어떡해요? 그래도 도와주셔서 고맙다는 말은 할게요.",
+            "이사 도와주셔서 고맙긴 한데, 그렇게 무리하시면 저는 화가 나요. 다치시면 어떡해요?",
         )
         self.assertIn("빵집", idx["em0002_playful"]["text"])
         self.assertIn("도와드릴게요", idx["em0002_playful"]["text"])
+        self.assertTrue(idx["em0002_playful"]["text"].startswith("단골님"))
+        self.assertNotIn("사장님", idx["em0002_playful"]["text"])
         # em0001: '가끔 연락하는 지인' 관계에 맞게 톤을 낮춤
         self.assertNotIn("며칠이나 연락이 없는 게 정상이라고 생각하세요", idx["em0001_angry"]["text"])
         self.assertNotIn("바쁜 척하시는 건가요?", idx["em0001_cynical"]["text"])
         self.assertIn("괜찮으신지", idx["em0001_urgent"]["text"])
-        # em0008_angry: 분노 표정에 맞게 재작성
-        self.assertIn("지난번에도", idx["em0008_angry"]["text"])
+        # em0008_angry: v1.2.0에서 지어낸 과거사("지난번에도") 제거, 급한 사정으로 재작성
+        self.assertNotIn("지난번에도", idx["em0008_angry"]["text"])
         self.assertIn("도와주셔야 해요", idx["em0008_angry"]["text"])
 
     def test_emotion_matrix_intents_not_contradicted_literally(self):
@@ -466,23 +469,23 @@ class ReleaseV111Tests(unittest.TestCase):
 
     def test_version_bumped_to_1_1_1_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.1.1", citation)
+        self.assertIn("version: 1.2.0", citation)
         self.assertIn("date-released: 2026-12-24", citation)
-        self.assertIn('version = "1.1.1"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.2.0"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.1.1")
+        self.assertEqual(ko_maltu.__version__, "1.2.0")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.1.1")
+        self.assertEqual(GP.DATA_VERSION, "v1.2.0")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.1.1")
+        self.assertEqual(sample["data_version"], "v1.2.0")
 
     def test_docs_mention_v111(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         for needle in (
             "v1.1.1",
-            "version-v1.1.1-blue",
+            "version-v1.2.0-blue",
             "eval/release_diff_v1.1.1.md",
             "migrate_v1_1_1.py",
             "밤사이",

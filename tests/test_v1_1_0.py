@@ -358,7 +358,7 @@ class PythonWrapperTests(unittest.TestCase):
         self.assertTrue(pp.exists())
         text = pp.read_text(encoding="utf-8")
         self.assertIn('name = "ko-maltu"', text)
-        self.assertIn('version = "1.1.1"', text)
+        self.assertIn('version = "1.2.0"', text)
         self.assertIn("ko-maltu = \"ko_maltu.cli:main\"", text)
         self.assertIn("dependencies = []", text)
         try:
@@ -614,13 +614,15 @@ class QualityRegressionTests(unittest.TestCase):
         self.assertEqual(EP.scan_all_records(DATA)["issue_count"], 0)
 
     def test_v09_avoid_invariants_kept(self):
-        kws_sr = ("설명드리겠습니다", "안내드리겠습니다", "문의해 주시기 바랍니다", "도움이 되셨길 바랍니다", "답변을 드리겠습니다")
+        # v1.2.0: '도움이 되셨길 바랍니다'는 2단계 상투어 금지 목록이라 키워드에서 제외했다.
+        kws_sr = ("설명드리겠습니다", "안내드리겠습니다", "문의해 주시기 바랍니다", "답변을 드리겠습니다")
         for r in _load_jsonl(GEN / "short_reactions_v9.jsonl"):
             joined = " ".join(r["avoid_examples"])
             self.assertTrue(any(k in joined for k in kws_sr), r["id"])
+            self.assertFalse(any("도움이 되셨길" in a for a in r["avoid_examples"]), r["id"])
         ref = _load_jsonl(GEN / "in_character_refusal_v9.jsonl")
         kws_ref = (
-            "AI로서", "도움이 되셨길", "설명드리겠습니다", "안내드리겠습니다", "알려드리겠습니다",
+            "AI로서", "설명드리겠습니다", "안내드리겠습니다", "알려드리겠습니다",
             "프로그래밍 언어", "불가능하며", "입니다.", "바랍니다.", "도움이 됩니다", "좋습니다",
         )
         for r in ref:
@@ -629,12 +631,12 @@ class QualityRegressionTests(unittest.TestCase):
         all_avoid = [a for r in ref for a in r["avoid_examples"]]
         self.assertIn("파이썬은 프로그래밍 언어입니다.", all_avoid)
         self.assertTrue(any("죄송하지만 저는 AI로서" in a for a in all_avoid))
-        self.assertTrue(any("도움이 되셨길 바랍니다." in a for a in all_avoid))
+        self.assertFalse(any("도움이 되셨길" in a for a in all_avoid))
         unique: set[str] = set()
         for fn in ("short_reactions_v9.jsonl", "placeholder_josa_v9.jsonl", "in_character_refusal_v9.jsonl"):
             for r in _load_jsonl(GEN / fn):
                 unique.update(r["avoid_examples"])
-        self.assertEqual(len(unique), 784)  # v1.1.1 전면 재작성 후 3개 v0.9 샤드 800항목의 고유 문장
+        self.assertEqual(len(unique), 787)  # v1.2.0 하드 네거티브 재생성 후 3개 v0.9 샤드 800항목의 고유 문장
 
 
 # ---------------------------------------------------------------------------
@@ -674,14 +676,14 @@ class ReleaseV110Tests(unittest.TestCase):
 
     def test_docs_and_citation_mention_v110(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.1.1", citation)
+        self.assertIn("version: 1.2.0", citation)
         self.assertIn("date-released: 2026-12-24", citation)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         for needle in (
             "v1.1.0", "long_horizon_v11.jsonl", "emotion_matrix_v11.jsonl",
             "noise_oof_defense_v11.jsonl", "review-fix.yml", "ko_maltu",
             "get_prompt_bundle", "10,866건", "39개 데이터 JSONL",
-            "v1.0.0", "v1.0.1", "10,640", "configs` 13종",
+            "v1.0.0", "v1.0.1", "10,640", "configs` 16종",
             "examples/game_prompts_sample.json", "CITATION.cff",
             "eval/release_diff_v1.1.0.md",
         ):
