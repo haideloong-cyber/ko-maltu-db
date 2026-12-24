@@ -13,6 +13,14 @@ abstract: >-
   adversarial / noisy-input defense stress test (typo, slang, code-mix,
   out-of-world, persona-break), along with a thin zero-dependency Python
   wrapper (ko_maltu) and a GitHub Issue Form for external review fixes.
+  v1.1.1 is a data-quality fix release: all 20,476 avoid_examples across the
+  39 data files were checked against five new global validator rules (no
+  double-quoted gold-answer leakage, no meta-wrapper response templates,
+  batchim/josa correctness on avoid_examples and situation, no Jeju-only
+  endings in non-Jeju dialect speech, and long-horizon arc stage consistency);
+  18,387 template-contaminated avoid_examples in legacy batch files were
+  rewritten as record-specific stiff/written counter-examples, and long-horizon
+  stages plus several Track D/E/F records were corrected.
   All records are honestly tagged with provenance (human / synthetic_edited /
   synthetic_raw); all 10,866 records and 100 sheets are synthetic_edited.
 authors:
@@ -21,7 +29,7 @@ authors:
     alias: haideloong-cyber
     website: "https://github.com/haideloong-cyber"
 license: CC-BY-4.0
-version: 1.1.0
+version: 1.1.1
 date-released: 2026-12-24
 url: "https://github.com/haideloong-cyber/ko-maltu-db"
 repository-code: "https://github.com/haideloong-cyber/ko-maltu-db"

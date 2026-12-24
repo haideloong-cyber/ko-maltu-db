@@ -33,7 +33,7 @@
    ```
 5. 데이터를 수정했다면 체크섬을 다시 만들고 확인합니다.
    ```bash
-   sha256sum data/seed/*.jsonl data/personas/*.jsonl data/generative/*.jsonl data/multiturn/*.jsonl data/sheets/*.jsonl > data/SHA256SUMS
+   sha256sum data/seed/*.jsonl data/personas/*.jsonl data/generative/*.jsonl data/multiturn/*.jsonl data/emotion_matrix/*.jsonl data/adversarial/*.jsonl data/sheets/*.jsonl > data/SHA256SUMS
    sha256sum -c data/SHA256SUMS
    ```
 6. 검증이 통과하면 Pull Request를 열어 주세요.
@@ -101,6 +101,12 @@
 - **후보 재생성**: `python3 scripts/build_human_golden_candidates.py` (최신 여부는 `--check`).
 - 데이터 수정 후에는 기존과 같이 `python3 scripts/validate.py`, `python3 -m unittest discover -s tests -v`, `python3 scripts/eval_placeholders.py --scan-all`, `sha256sum -c data/SHA256SUMS`를 돌리세요.
 
+## v1.1.1 전역 품질 규칙 5종 (리뷰 반영)
+
+- **전역 검증 규칙 (`scripts/validate.py`)**: ① `avoid_examples`의 큰따옴표(`"…"` 또는 `“…”`) 구간 중 4자 이상 부분 문자열이 같은 레코드의 정답 발화(`text`·`response`·턴 `text`)에 들어 있으면 오류(정답 인용 누수 금지), ② `응대를 마무리하겠습니다`·`답해드리는 것으로 조치하겠습니다`·`자세히 설명드리겠습니다`·`구체적인 예시를 안내드리겠습니다`·`~라는 내용으로 … 마무리` 등 메타-래퍼 문구 오류, ③ 받침 조사 검사를 `avoid_examples`·`situation`까지 확대(`밤사이`·`특가`·`연이은`과 방언 종결 어미 `-데이`·`-당가`는 오탐 예외), ④ `dialect_gangwon` 등 비제주 방언 발화에 제주 전용 어미(`수다`·`수꽈`·`우다`·`우꽈` 등)가 섞이면 오류, ⑤ `long_horizon`의 `arc_summary`에 적힌 모든 단계가 `turns[].stage`에 최소 1회 등장해야 합니다.
+- **`avoid_examples` 작성 규칙**: 정답 발화를 큰따옴표로 인용하지 말고, 응답 설명 대신 그 상황의 문어체/번역투 대조문을 1~2개 쓰세요. 같은 문자열은 전 데이터에서 최대 2회까지만 반복하는 것을 권장합니다(3회 초과시 오류). `python3 scripts/migrate_v1_1_1.py --check`로 전체 위반 현황을 확인할 수 있습니다.
+- **추가 검증**: `python3 scripts/validate.py`(6트랙) · `python3 -m unittest discover -s tests -v` · `python3 scripts/eval_placeholders.py --scan-all` · `sha256sum -c data/SHA256SUMS`.
+
 ## v1.1.0 신규 트랙(D·E·F) · 검수 폼 · Python 래퍼
 
 - **JSONL을 직접 편집하지 않아도 제보 가능**: 어색한 문장을 발견하면 [검수·수정 제보 Issue Form](../../issues/new?template=review-fix.yml) (`.github/ISSUE_TEMPLATE/review-fix.yml`)을 쓰세요. 대상 스타일 선택(36종 + 기타)·선택 레코드 ID·어색한 문장·고친 문장·선택 사유만 채우면 됩니다. 관리자가 확인 후 데이터에 반영합니다.
@@ -137,7 +143,7 @@
 
 - 스키마: `schema/maltu.schema.json`(트랙 A), `schema/generative.schema.json`(트랙 B), `schema/multiturn.schema.json`(트랙 C), `schema/long_horizon.schema.json`(트랙 D, v1.1.0), `schema/emotion_matrix.schema.json`(트랙 E, v1.1.0), `schema/adversarial.schema.json`(트랙 F, v1.1.0), `schema/character_sheet.schema.json`(v0.7.0 캐릭터 시트) — 공통 JSON Schema draft 2020-12
 - 검증기: `scripts/validate.py` — `data/` 하위 폴더를 보고 3트랙으로 자동 라우팅해 `type`, `required`, `enum`, `minLength`, `maxLength`, `pattern`, `items`, `minItems`, `maxItems`, `uniqueItems`, `additionalProperties`를 모두 검사합니다. 트랙 A는 `id == {group_id}_{style}`, `base_text != text`, 중복 `id`·`(group_id, style)`·`text`, 그룹 내 `domain`/`category` 일관성(및 예외 그룹 제외 `situation`/`base_text` 일관성)을 확인합니다. 트랙 B·C는 중복 `id`·중복 `text`(트랙 C는 턴별), 번역투 금지어, `verified: true`, 턴 번호 연속성·화자 A/B 교대를 검사하고, 트랙을 넘어 `id`·발화 `text`가 겹치지 않는지도 확인합니다. `relationship`(화자 관계)은 페르소나·아키타입·말투에 따라 그룹 안에서 달라지는 것이 허용됩니다.
-- 단위 테스트: `tests/test_validate.py`, `tests/test_eval_style.py`, `tests/test_v04_tracks.py`, `tests/test_v07_sheets_dpo.py`, `tests/test_v08_quality.py`, `tests/test_v09_practical.py` (표준 `unittest`, `pytest`에서도 실행 가능 · v1.1.0 기준 전체 264건 · `tests/test_v1_1_0.py` 포함)
+- 단위 테스트: `tests/test_validate.py`, `tests/test_eval_style.py`, `tests/test_v04_tracks.py`, `tests/test_v07_sheets_dpo.py`, `tests/test_v08_quality.py`, `tests/test_v09_practical.py`, `tests/test_v1_1_0.py`, `tests/test_v1_1_1.py` (표준 `unittest`, `pytest`에서도 실행 가능 · v1.1.1 기준 전체 299건)
 - 통계: `python3 scripts/stats.py` (3트랙 요약·tension 분포·style_shift 비율)
 - 경량 평가 하네스: `python3 scripts/eval_style.py --self-test` / `--predictions preds.jsonl` (리라이트 트랙 5,000건 대상 · `avoid_examples` 회피율·스타일 어미 적합도·`base_text` 복사 회피율)
 - LoRA SFT 변환: `python3 scripts/export_sft.py --format openai|sharegpt --tracks rewrite,generative,multiturn --out dist/sft_openai.jsonl`

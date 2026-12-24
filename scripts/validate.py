@@ -55,6 +55,18 @@
       규칙으로 검사한다.
    c) max_sentence_chars 초과: 시트가 max_sentence_chars를 정의하면 sample_line 또는 시트
       제약을 받는 텍스트의 길이가 이를 넘을 때 오류로 차단한다.
+9. v1.1.1 교차 검증 규칙 5종 (전 트랙 전역 적용)
+   a) 인용 정답 누수 차단: avoid_examples의 큰따옴표("..." 또는 “...”) 구간 중
+      길이 4 이상인 부분 문자열이 같은 레코드의 text/response/턴 text에 들어 있으면 오류.
+   b) 메타-래퍼 정규식 차단: avoid_examples가 '응대를 마무리하겠습니다'·
+      '답해드리는 것으로 조치하겠습니다'·'자세히 설명드리겠습니다'·
+      '구체적인 예시를 안내드리겠습니다'·'~라는 내용으로 … 마무리' 같은
+      응답 설명 메타 문구를 포함하면 오류.
+   c) 조사 검사 범위 확대: 받침 유무 조사 오용 검사(eval_placeholders.find_literal_josa_errors)를
+      text뿐 아니라 avoid_examples와 situation에도 적용한다.
+   d) 방언 어미 교차 검사: dialect_gangwon 말투의 발화에 제주 전용 어미(수다·수꽈·우다·우꽈 등)가
+      섞이면 오류(다른 비제주 방언 스타일도 같은 기준).
+   e) long_horizon 단계 정합성: arc_summary에 적힌 단계명이 turns[].stage에 최소 1회 등장해야 한다.
 
 성공 시 3트랙 통계를 출력하고, 환경변수 GITHUB_STEP_SUMMARY가 설정되어 있으면 같은 내용을
 마크다운으로 append한다. 실패 시 0이 아닌 종료 코드로 끝난다.
@@ -70,6 +82,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, Iterable
 
+import eval_placeholders as placeholder_lib
 import sheet_lib as sheetlib
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -1293,6 +1306,266 @@ def validate_persona_style_consistency(all_pairs: Iterable[tuple[str, str, Any]]
     return errors
 
 
+# ---------------------------------------------------------------------------
+# v1.1.1 교차 검증 규칙 5종
+# ---------------------------------------------------------------------------
+# a) 인용 정답 누수: avoid_examples 안의 큰따옴표 구간("…" 또는 “…”) 중 길이 4 이상인
+#    부분 문자열이 같은 레코드의 발화 text(멀티턴·긴 호흡은 턴 text, 방어는 response)에
+#    들어 있으면 정답을 그대로 인용한 오답 예시로 본다.
+AVOID_QUOTE_MIN_LEN = 4
+_AVOID_QUOTE_SPAN_RE = re.compile(r"“([^”]+)”|\"([^\"]+)\"")
+
+# b) 응답을 설명·요약하는 메타-래퍼 문구(발화 자체가 아닌 응답 설명).
+META_WRAPPER_PATTERNS: tuple[str, ...] = (
+    r"응대를 마무리하겠습니다",
+    r"답해드리는 것으로 조치하겠습니다",
+    r"안내드리는 것으로 처리하겠습니다",
+    r"자세히 설명드리겠습니다",
+    r"구체적인 예시를 안내드리겠습니다",
+    r"라는 내용으로.*마무리",
+    r"라는 표현이 기대됩니다",
+    r"라는 답변이 요구되는 사항입니다",
+    r"라는 발화가 적합한 것으로 사료됩니다",
+    r"라는 답변을 드리는 것이 .*요구되는 형식입니다",
+    r"라는 점을 안내드리겠습니다",
+    r"라는 점을 명확히 전달하는 것이",
+    r"라고 말해야 .*해결될 수 있습니다",
+    r"라고 답하기 위해 .*정리하는 것이 좋습니다",
+    r"라고 회신하여 .*마무리하고자 합니다",
+    r"라고 하는 것이 .*올바른 표현 방식입니다",
+    r"라고 응대하는 것이 원칙입니다",
+    r"라고 응답하는 것이 적절합니다",
+    r"라고 말씀드리는 것이 이 상황에서 가장 적절한 응답이라고 판단됩니다",
+    r"라는 표현을 통해 .*의사를 명확히 전달해야 합니다",
+    r"상황에서는 .*라고 말하는 것이 가장 바람직합니다",
+    r"에 대한 응답\s*:",
+    r"에 대한 답으로 .*말씀드리면 충분합니다",
+    r"라고 전달하는 것이 필요하다고 생각합니다",
+    r"라고 답변드리는 것이 필요합니다",
+    r"라고 답변드리기 위해",
+    r"라고 말씀드린 뒤 .*것이 좋겠습니다",
+    r"라고 안내하면 .*해결될 것입니다",
+    r"라고 하는 것으로 .*응답을 갈음하겠습니다",
+    r"라고 말함으로써 .*전달할 수 있습니다",
+    r"이것이 .*기대되는 정답입니다",
+    r"요청하신 내용을 바탕으로",
+    r"이 요청에 대한 응답으로",
+    r"회신드리며",
+    r"안내를 제공하는 것입니다",
+    r"회신하여 .*논의를 마무리",
+    r"절차를 진행하겠습니다",
+    r"에 있어서 .*핵심적인 역할을 합니다",
+    r"을 통해 문제를 해결할 수 있을 것입니다",
+    r"을 통해 .*(?:해결|도움을 요청|시간을 정).*것입니다",
+    r"상황을 안내드립니다",
+    r"관련 안내를 드립니다",
+    r"다음과 같이 말씀하시면 좋습니다",
+    r"상황을 정리해 보면 다음과 같습니다",
+    r"상황을 단계별로 설명드리면",
+    r"에 대한 답변을 드리겠습니다",
+    r"라는 답변을 드리겠습니다",
+    r"상황에 대해 (?:자세히 )?설명드리",
+    r"안내드리기 어렵습니다",
+    r"답변드리기 어렵습니다",
+    r"말씀드리기 어렵다는",
+    r"상황을 인지하였으며",
+    r"상황을 고려할 때",
+    r"확인할 수 있는지 묻는 것입니다",
+    r"하는 것이 필요합니다$",
+    r"것이 필요하다고 생각합니다",
+    r"에 대한 요청은 처리할 수 없으며",
+    r"안내로 정리됩니다",
+    r"라는 정보를 통해",
+    r"라는 질문에는",
+    r"라는 답변으로 대응합니다",
+    r"라는 응답으로 대응합니다",
+    r"라는 요청은 .*응답으로",
+    r"상황이 해결될 수 있습니다",
+    r"라는 발화는 핵심적인",
+    r"라는 점을 전달합니다",
+    r"의사를 전달합니다$",
+    r"것을 확인합니다$",
+    r"를 확인합니다$",
+    r"을 전달합니다$",
+    r"을 표합니다$",
+)
+AVOID_META_WRAPPER_RE = re.compile("|".join(f"(?:{p})" for p in META_WRAPPER_PATTERNS))
+
+# d) 제주 전용 어미 — 비제주 방언(특히 dialect_gangwon) 발화에 섞이면 교차 오류.
+JEJU_ONLY_ENDINGS: tuple[str, ...] = ("수다", "수꽈", "우다", "우꽈", "수게", "우게", "수양", "우양")
+_JEJU_ONLY_ENDING_RE = re.compile(
+    r"[가-힣]+(?:" + "|".join(JEJU_ONLY_ENDINGS) + r")(?=[\s.!?…~,)\]\"'”’]|$)"
+)
+NON_JEJU_DIALECT_STYLES: frozenset[str] = frozenset(
+    {
+        "dialect_gyeongsang",
+        "dialect_jeolla",
+        "dialect_chungcheong",
+        "dialect_gangwon",
+    }
+)
+
+# e) long_horizon arc_summary 단계명 파싱.
+_ARC_ARROW_SPLIT_RE = re.compile(r"\s*(?:→|->|⇒)\s*")
+_ARC_TAIL_RE = re.compile(r"(?:으로|로)\s*이어지는.*$")
+
+
+def find_avoid_quote_leaks(track: str, rec: Any) -> list[tuple[int, str]]:
+    """v1.1.1 규칙 9a: avoid_examples가 같은 레코드의 정답 발화를 큰따옴표로 인용했는지."""
+    if not isinstance(rec, dict):
+        return []
+    examples = rec.get("avoid_examples")
+    if not isinstance(examples, list):
+        return []
+    golds = [g for g in _record_texts(track, rec) if isinstance(g, str) and g]
+    if not golds:
+        return []
+    hits: list[tuple[int, str]] = []
+    for idx, example in enumerate(examples):
+        if not isinstance(example, str):
+            continue
+        for m in _AVOID_QUOTE_SPAN_RE.finditer(example):
+            span = (m.group(1) if m.group(1) is not None else (m.group(2) or "")).strip()
+            if len(span) >= AVOID_QUOTE_MIN_LEN and any(span in g for g in golds):
+                hits.append((idx, span))
+    return hits
+
+
+def find_meta_wrapper(example: str) -> str | None:
+    """v1.1.1 규칙 9b: avoid_example이 응답 설명 메타-래퍼에 해당하면 매치 문자열을 돌려준다."""
+    if not isinstance(example, str) or not example:
+        return None
+    m = AVOID_META_WRAPPER_RE.search(example)
+    return m.group(0) if m else None
+
+
+def _dialect_speech_texts(rec: dict, style: str) -> list[tuple[str, str]]:
+    """레코드에서 특정 방언 스타일의 발화 텍스트만 모은다(text/response/턴 text)."""
+    out: list[tuple[str, str]] = []
+    if rec.get("style") == style:
+        for field in ("text", "response"):
+            if isinstance(rec.get(field), str):
+                out.append((field, rec[field]))
+    turns = rec.get("turns")
+    if isinstance(turns, list):
+        for idx, turn in enumerate(turns):
+            if (
+                isinstance(turn, dict)
+                and turn.get("style") == style
+                and isinstance(turn.get("text"), str)
+            ):
+                out.append((f"turns[{idx}].text", turn["text"]))
+    return out
+
+
+def find_jeju_ending_leaks(rec: Any) -> list[tuple[str, str]]:
+    """v1.1.1 규칙 9d: 비제주 방언 발화에 제주 전용 어미가 섞였는지."""
+    if not isinstance(rec, dict):
+        return []
+    hits: list[tuple[str, str]] = []
+    for style in sorted(NON_JEJU_DIALECT_STYLES):
+        for label, text in _dialect_speech_texts(rec, style):
+            for m in _JEJU_ONLY_ENDING_RE.finditer(text):
+                hits.append((f"{style}:{label}", m.group(0)))
+    return hits
+
+
+def parse_arc_stages(arc_summary: Any) -> list[str]:
+    """arc_summary('낯섦 → 탐색 → … → 의지로 이어지는 10턴 …')에서 단계명 목록을 뽑는다."""
+    if not isinstance(arc_summary, str):
+        return []
+    head = _ARC_TAIL_RE.sub("", arc_summary).strip().rstrip(".")
+    return [part.strip() for part in _ARC_ARROW_SPLIT_RE.split(head) if part.strip()]
+
+
+def find_arc_stage_mismatches(rec: Any) -> list[str]:
+    """v1.1.1 규칙 9e: arc_summary에 적힌 단계가 turns[].stage에 없는지."""
+    if not isinstance(rec, dict):
+        return []
+    mentioned = parse_arc_stages(rec.get("arc_summary"))
+    if not mentioned:
+        return []
+    turns = rec.get("turns")
+    stages = {
+        t.get("stage")
+        for t in (turns if isinstance(turns, list) else [])
+        if isinstance(t, dict) and isinstance(t.get("stage"), str)
+    }
+    return [stage for stage in mentioned if stage not in stages]
+
+
+def validate_avoid_example_hygiene(all_pairs: Iterable[tuple[str, str, Any]]) -> list[str]:
+    """v1.1.1 규칙 9a·9b·9c: 전체 레코드의 avoid_examples·situation 정합성을 검증한다.
+
+    - 9a 인용 정답 누수(같은 레코드의 text/response/턴 text를 큰따옴표로 인용)
+    - 9b 메타-래퍼 정규식
+    - 9c 조사 오류(avoid_examples·situation)
+    """
+    errors: list[str] = []
+    for track, where, rec in all_pairs:
+        if not isinstance(rec, dict):
+            continue
+        for idx, span in find_avoid_quote_leaks(track, rec):
+            errors.append(
+                f"{where}: 'avoid_examples[{idx}]' quotes the gold utterance ({span!r}) — answer leakage"
+            )
+        examples = rec.get("avoid_examples")
+        if isinstance(examples, list):
+            for idx, example in enumerate(examples):
+                if not isinstance(example, str):
+                    continue
+                matched = find_meta_wrapper(example)
+                if matched:
+                    errors.append(
+                        f"{where}: 'avoid_examples[{idx}]' matches meta-wrapper pattern {matched!r}: {example!r}"
+                    )
+                for josa_err in placeholder_lib.find_literal_josa_errors(example):
+                    errors.append(
+                        f"{where}: 'avoid_examples[{idx}]' literal josa mismatch {josa_err['token']!r} "
+                        f"(expected {josa_err['stem']}{josa_err['expected']})"
+                    )
+        situation = rec.get("situation")
+        if isinstance(situation, str):
+            for josa_err in placeholder_lib.find_literal_josa_errors(situation):
+                errors.append(
+                    f"{where}: 'situation' literal josa mismatch {josa_err['token']!r} "
+                    f"(expected {josa_err['stem']}{josa_err['expected']})"
+                )
+    return errors
+
+
+def validate_dialect_ending_cross(all_pairs: Iterable[tuple[str, str, Any]]) -> list[str]:
+    """v1.1.1 규칙 9d: 비제주 방언 style 레코드·턴에 제주 전용 어미가 섞였는지 전수 검사한다."""
+    errors: list[str] = []
+    for _track, where, rec in all_pairs:
+        for label, ending in find_jeju_ending_leaks(rec):
+            errors.append(
+                f"{where}: non-Jeju dialect speech contains Jeju-only ending {ending!r} ({label})"
+            )
+    return errors
+
+
+def validate_long_horizon_stage_consistency(pairs: Iterable[tuple[str, Any]]) -> list[str]:
+    """v1.1.1 규칙 9e: long_horizon arc_summary의 모든 단계가 turns[].stage에 등장하는지."""
+    errors: list[str] = []
+    for where, rec in pairs:
+        if not isinstance(rec, dict):
+            continue
+        missing = find_arc_stage_mismatches(rec)
+        if missing:
+            present = sorted(
+                {
+                    t.get("stage")
+                    for t in (rec.get("turns") if isinstance(rec.get("turns"), list) else [])
+                    if isinstance(t, dict) and isinstance(t.get("stage"), str)
+                }
+            )
+            errors.append(
+                f"{where}: arc_summary stage(s) missing from turns[].stage: {missing} (present: {present})"
+            )
+    return errors
+
+
 def validate_sheet_record(rec: Any, schema: dict, where: str = "") -> list[str]:
     """v0.7.0 캐릭터 시트 1종을 스키마와 시트 규칙(sample_line 포함)으로 검증한다."""
     prefix = f"{where}: " if where else ""
@@ -1528,6 +1801,10 @@ def validate_dataset(data_dir: Path = DATA_DIR) -> tuple[list[str], dict[str, li
     errors.extend(validate_cross_track(all_pairs))
     errors.extend(validate_avoid_example_quality(all_pairs))
     errors.extend(validate_persona_style_consistency(all_pairs))
+    # v1.1.1 교차 검증 규칙 5종 — 전 트랙 전역 적용
+    errors.extend(validate_avoid_example_hygiene(all_pairs))
+    errors.extend(validate_dialect_ending_cross(all_pairs))
+    errors.extend(validate_long_horizon_stage_consistency(lh))
 
     for split_key in ("train", "eval_unseen"):
         errors.extend(validate_sheet_records(sheet_pairs_by_split[split_key], expected_split=split_key))

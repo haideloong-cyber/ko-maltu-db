@@ -334,7 +334,7 @@ class GlobalDatasetV09Tests(unittest.TestCase):
                 new_ids.add(r["id"])
                 for a in r["avoid_examples"]:
                     new_avoids.add(a)
-        self.assertEqual(len(new_avoids), 774)  # v1.1.0 avoid_examples 다양화 후 400건의 고유 문장
+        self.assertEqual(len(new_avoids), 784)  # v1.1.1 전면 재작성 후 3개 v0.9 샤드 800항목의 고유 문장
         rejected = {p["rejected"] for p in pairs}
         self.assertTrue(new_avoids.issubset(rejected))
 

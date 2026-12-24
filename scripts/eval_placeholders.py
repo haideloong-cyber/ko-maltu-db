@@ -109,23 +109,26 @@ _DOUBLE_BRACE_RE = re.compile(r"\{\{[^{}]*\}\}")
 BRACKET_TAG_TOKEN_RE = re.compile(r"\[/?[a-zA-Z][a-zA-Z0-9]*(?:=[^\]]*)?\]")
 BRACKET_TAG_STRUCT_RE = re.compile(r"\[(/?)([a-zA-Z][a-zA-Z0-9]*)(?:=[^\]]*)?\]")
 
+# 방언 종결 어미 '-데이'(경상도), '-당가'(전라·제주 의문형)는 조사 '이/가'로 오탐되지 않는다.
+_DIALECT_ENDING_SUFFIXES: tuple[str, ...] = ("데이", "당가")
+
 # 조사처럼 끝나지만 실제로는 조사가 아닌 어절(오탐 방지). 데이터셋 전수 스캔으로 확인했다.
 _LITERAL_JOSA_EXCEPTIONS: dict[str, frozenset[str]] = {
-    "은": frozenset({"나은", "지은", "그은", "고은", "가은", "다은", "서은", "소은"}),
     "는": frozenset(),  # '는'은 관형사형 어미와 구분이 어려워 known_nouns일 때만 경고
     "이": frozenset(
         {
             "아이", "사이", "차이", "오이", "오케이", "와이파이", "더치페이", "플레이",
             "리플레이", "티브이", "에이아이", "에이", "마이", "가까이", "너그러이", "고이",
-            "새로이", "즐거이", "제이", "케이",
+            "새로이", "즐거이", "제이", "케이", "밤사이",
         }
     ),
     "가": frozenset(
         {
             "불가", "창가", "양가", "국가", "물가", "평가", "증가", "정가", "최고가",
-            "모험가", "삼가", "있을랑가", "있당가",
+            "모험가", "삼가", "있을랑가", "있당가", "특가", "얼마당가",
         }
     ),
+    "은": frozenset({"나은", "지은", "그은", "고은", "가은", "다은", "서은", "소은", "연이은"}),
     "을": frozenset({"나을", "마을", "가을", "한가을", "지을", "그을", "이을"}),
     "를": frozenset(),
     "과": frozenset(
@@ -229,6 +232,8 @@ def find_literal_josa_errors(
             if josa == "가" and b == 4:  # ㄴ 받침 + 가: 의문형 '-ㄴ가'(것인가·얼마인가)와 구분 불가
                 break
             if tok in _LITERAL_JOSA_EXCEPTIONS.get(josa, frozenset()):
+                break
+            if tok.endswith(_DIALECT_ENDING_SUFFIXES):
                 break
             errors.append(
                 {

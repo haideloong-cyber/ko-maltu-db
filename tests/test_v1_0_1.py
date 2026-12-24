@@ -206,7 +206,7 @@ class CitationCffTests(unittest.TestCase):
                 "given-names: Jaehyeon",
                 "alias: haideloong-cyber",
                 "license: CC-BY-4.0",
-                "version: 1.1.0",
+                "version: 1.1.1",
                 "date-released: 2026-12-24",
             ):
                 self.assertIn(needle, text)
@@ -216,7 +216,7 @@ class CitationCffTests(unittest.TestCase):
         self.assertEqual(data["type"], "dataset")
         self.assertIn("ko-maltu-db", data["title"])
         self.assertEqual(data["license"], "CC-BY-4.0")
-        self.assertEqual(str(data["version"]), "1.1.0")
+        self.assertEqual(str(data["version"]), "1.1.1")
         released = data["date-released"]
         if isinstance(released, (dt.date, dt.datetime)):
             self.assertEqual(released.isoformat()[:10], "2026-12-24")
@@ -238,7 +238,7 @@ class ExamplesSampleTests(unittest.TestCase):
         self.assertLess(sample.stat().st_size, 200_000)
         data = json.loads(sample.read_text(encoding="utf-8"))
         self.assertEqual(data["schema"], "ko-maltu-db-game-prompts")
-        self.assertEqual(data["data_version"], "v1.1.0")
+        self.assertEqual(data["data_version"], "v1.1.1")
         self.assertEqual(data["prompt_count"], 12)
         self.assertEqual(len(data["prompts"]), 12)
         self.assertEqual([p["sheet_id"] for p in data["prompts"]], GP.SAMPLE_SHEET_IDS.split(","))
@@ -257,7 +257,7 @@ class ExamplesSampleTests(unittest.TestCase):
     def test_cli_default_out_is_backwards_compatible_and_sample_path_is_documented(self):
         self.assertEqual(GP.DEFAULT_OUT, ROOT / "dist" / "game_prompts.json")
         self.assertEqual(GP.SAMPLE_OUT, ROOT / "examples" / "game_prompts_sample.json")
-        self.assertEqual(GP.DATA_VERSION, "v1.1.0")
+        self.assertEqual(GP.DATA_VERSION, "v1.1.1")
         for rel in ("README.md", "CONTRIBUTING.md", "scripts/export_game_prompts.py"):
             text = (ROOT / rel).read_text(encoding="utf-8")
             self.assertIn("examples/game_prompts_sample.json", text, rel)

@@ -358,7 +358,7 @@ class PythonWrapperTests(unittest.TestCase):
         self.assertTrue(pp.exists())
         text = pp.read_text(encoding="utf-8")
         self.assertIn('name = "ko-maltu"', text)
-        self.assertIn('version = "1.1.0"', text)
+        self.assertIn('version = "1.1.1"', text)
         self.assertIn("ko-maltu = \"ko_maltu.cli:main\"", text)
         self.assertIn("dependencies = []", text)
         try:
@@ -499,16 +499,15 @@ class QualityRegressionTests(unittest.TestCase):
                     self.assertFalse(banned.search(a), f"{r.get('id')}: {a}")
         self.assertLessEqual(max(counter.values()), 2, [k for k, v in counter.items() if v > 2][:5])
         self.assertGreaterEqual(len(counter), 20000)
-        # rare_v8 보일러플레이트가 완전히 사라졌는지
+        # rare_v8 보일러플레이트가 완전히 사라졌는지 (v1.1.1: 정답 인용 누수도 0건)
         rare = _load_jsonl(GEN / "native_ko_rare_v8.jsonl")
         for r in rare:
-            joined = " ".join(r["avoid_examples"])
-            core = re.split(r"(?<=[.!?…])\s+", r["text"].strip())[0].strip().strip("\"'“”‘’").rstrip(".!?…")
             for a in r["avoid_examples"]:
                 self.assertNotIn("에 대해 말씀드리는 것입니다.", a)
                 self.assertNotIn("관련 처리를 요청드리는 것입니다.", a)
-            if len(core) >= 6:
-                self.assertIn(core[:20], joined, r["id"])
+            # v1.1.0의 '정답 앞부분을 avoid에 인용' 관행은 v1.1.1에서 금지됐다.
+            self.assertEqual(V.find_avoid_quote_leaks("generative", r), [], r["id"])
+            self.assertEqual(V.find_meta_wrapper(" ".join(r["avoid_examples"])), None, r["id"])
 
     def test_validator_avoid_and_persona_quality_gates(self):
         errors, pairs, _ = V.validate_dataset(DATA)
@@ -635,7 +634,7 @@ class QualityRegressionTests(unittest.TestCase):
         for fn in ("short_reactions_v9.jsonl", "placeholder_josa_v9.jsonl", "in_character_refusal_v9.jsonl"):
             for r in _load_jsonl(GEN / fn):
                 unique.update(r["avoid_examples"])
-        self.assertEqual(len(unique), 774)
+        self.assertEqual(len(unique), 784)  # v1.1.1 전면 재작성 후 3개 v0.9 샤드 800항목의 고유 문장
 
 
 # ---------------------------------------------------------------------------
@@ -675,7 +674,7 @@ class ReleaseV110Tests(unittest.TestCase):
 
     def test_docs_and_citation_mention_v110(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.1.0", citation)
+        self.assertIn("version: 1.1.1", citation)
         self.assertIn("date-released: 2026-12-24", citation)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         for needle in (
