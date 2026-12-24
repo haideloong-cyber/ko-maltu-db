@@ -332,9 +332,15 @@ class IssueFormTests(unittest.TestCase):
             self.assertTrue(ids["suggested_fix"]["validations"]["required"])
             self.assertFalse(ids["record_id"]["validations"]["required"])
             self.assertFalse(ids["reason"]["validations"]["required"])
-        else:  # pragma: no cover
-            for key in ("style:", "record_id:", "awkward_sentence:", "suggested_fix:", "reason:", "dropdown", "textarea"):
+        else:  # pragma: no cover (CI Python with no PyYAML)
+            for key in (
+                "- type: dropdown", "- type: textarea", "id: style", "id: record_id",
+                "id: awkward_sentence", "id: suggested_fix", "id: reason",
+                "required: true", "required: false", "기타 / 잘 모르겠음", "validations:",
+            ):
                 self.assertIn(key, text)
+            for style in ko_maltu.STYLES:
+                self.assertIn(f"- \"{style}\"", text)
 
     def test_readme_and_contributing_link_issue_form(self):
         for rel in ("README.md", "CONTRIBUTING.md"):

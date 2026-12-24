@@ -808,7 +808,7 @@ class ReleaseDiffV1Tests(unittest.TestCase):
             extracted = RD.extract_git_data("HEAD", ROOT, Path(tmp))
             self.assertTrue((extracted / "SHA256SUMS").exists())
             snap = RD.load_snapshot_from_data_dir(extracted, "HEAD")
-            self.assertEqual(snap["total_records"], 10640)
+            self.assertEqual(snap["total_records"], 10866)
 
 
 class DocsChecksumsV1Tests(unittest.TestCase):
