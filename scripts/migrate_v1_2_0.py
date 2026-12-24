@@ -81,7 +81,8 @@ TRACK_E_TEXT_FIX: dict[str, str] = {
     "em0001_angry": "며칠 연락이 없으면 괜찮으신지 물어볼 정도는 해야죠. 저도 조금 섭섭해요.",
     # em0002: 화자=빵집 사장 → 청자=단골님. 지어낸 지각/연락 부재 배경 제거, playful 호칭 반전 수정
     "em0002_angry": "이사 도와주셔서 고맙긴 한데, 그렇게 무리하시면 저는 화가 나요. 다치시면 어떡해요?",
-    "em0002_playful": "단골님, 이사 도와주셔서 정말 살았어요! 다음에는 저희 빵집 일손이 필요하시면 제가 도와드릴게요. 공평하게 갚는 거죠?",
+    # (v1.2.1: 꼬인 뒷문장을 사용자 지정 문구로 교체 — "다음에 저희 빵집에 오시면 갓 구운 빵 하나 꼭 챙겨 드릴게요.")
+    "em0002_playful": "단골님, 이사 도와주셔서 정말 살았어요! 다음에 저희 빵집에 오시면 갓 구운 빵 하나 꼭 챙겨 드릴게요.",
     # em0003: email 채널 인사·맺음말 추가 + 지어낸 "네 번", "다음 회의 불가능" 제거
     "em0003_calm": "안녕하십니까. 오늘 오후 다섯 시까지 보고서 초안을 제출해 주십시오. 감사합니다.",
     "em0003_urgent": "안녕하십니까. 시간이 얼마 남지 않았습니다. 지금 바로 보고서를 제출해 주십시오. 부탁드립니다.",
@@ -424,7 +425,17 @@ def _split_lead(gold: str) -> tuple[str, str]:
 
 
 def _gold_candidates(rec: dict[str, Any], gold: str) -> list[str]:
-    """실제 발화(gold)를 미묘한 번역투로 변형한 하드 네거티브 후보들."""
+    """실제 발화(gold)를 미묘한 번역투로 변형한 하드 네거티브 후보들.
+
+    v1.2.1 수정: v1.2.0은 문장 앞·중간에 기계적 접두·삽입문을 이어 붙였다
+    (`저는`, `당신의 {category}에 대해 말씀드리면`, `{category}을 통해 말씀드리면`,
+    `이 연락을 통해 전달드리면` 등 9종 접두·삽입 + `저는/나는` 이중 스플라이싱 derived).
+    그 결과 `저는 반갑시우.`, `나는 …에 대해 말씀드리면, …` 같은 비문이 생겼다.
+    이제는 **실제 구문 변환**(`_transform_capability` · `_transform_doeeojyeotda` ·
+    `_transform_by_phrase` · `_transform_plural` · `_transform_progress` ·
+    `_transform_dangsin` · `_transform_stiff`)이 문법적으로 성공한 결과만 후보로 돌려준다.
+    원문 앞·중간에 문구를 끼워 넣는 접두·삽입은 일절 하지 않는다.
+    """
     if not gold:
         return []
     gold = gold.strip()
@@ -450,31 +461,7 @@ def _gold_candidates(rec: dict[str, Any], gold: str) -> list[str]:
                 cand = _clean(lead + out) if source == body else _clean(out)
                 if cand != gold:
                     candidates.append(cand)
-
-    category = rec.get("category") if isinstance(rec.get("category"), str) else ""
-    pron = _prefix_pronoun(rec)
-    if category and body and not body.startswith(_BAD_PREFIX_STARTS):
-        candidates.append(_clean(f"{lead}{pron} {body}"))
-        candidates.append(_clean(f"{lead}{category}에 대해 말씀드리면, {body}"))
-        candidates.append(_clean(f"{lead}{category}에 관한 말씀을 드리면, {body}"))
-        candidates.append(_clean(f"{lead}{category}{_eul(category)} 통해 말씀드리면, {body}"))
-        candidates.append(_clean(f"{lead}{category}에 대한 이야기를 통해 말씀드리면, {body}"))
-        candidates.append(_clean(f"{lead}이 메시지를 통해 말씀드리면, {body}"))
-        candidates.append(_clean(f"{lead}이 연락을 통해 전달드리면, {body}"))
-        candidates.append(_clean(f"{lead}당신의 {category}에 대해 말씀드리면, {body}"))
-        # '당신은/당신이' 주어 삽입(번역투의 전형)
-        subject = "당신은" if _prefix_pronoun(rec) == "저는" else "너는"
-        candidates.append(_clean(f"{lead}{subject} {body}"))
-    # 조금의 변형을 더한 파생(주어 + 변형)으로 다양성 확보
-    derived: list[str] = []
-    for cand in list(candidates)[:8]:
-        if len(cand) >= 60 or cand.startswith(_BAD_PREFIX_STARTS):
-            continue
-        if cand.startswith((pron, "저는", "나는", "제가", "내가", "당신", "너는", "이 메시지", "이 연락")):
-            continue
-        derived.append(_clean(f"{pron} {cand}"))
-    candidates.extend(derived)
-    return [c for c in candidates if c != gold]
+    return list(dict.fromkeys(c for c in candidates if c != gold))
 
 
 # v0.9 키워드 불변식용 꼬리말(하드 네거티브에 AI 회귀 키워드를 붙여 둔다)
@@ -493,14 +480,14 @@ _KEYWORD_SUFFIXES: dict[str, tuple[str, ...]] = {
 
 # metadata 기반 fallback 번역투 문장 프레임 (초단문·발화 변형 불가 레코드용).
 # `{P}`=주어(저는/나는), `{C}`=category, `{CE}`=category+을/를, `{CG}`=category+과/와, `{CR}`=category+로/으로
+# v1.2.1 수정: `당신의 {C} …`, `…말씀을 통해…`, `…내용을 통해…`, `…건을 통해…`,
+# `…말씀을/말씀들을 전달드리는…` 처럼 기계적 삽입·어색한 결합이 남는 프레임은 제거하고,
+# 문법적으로 자연스러운 문어체/번역투 프레임만 남겼다.
 _FALLBACK_FRAMES: tuple[str, ...] = (
     "{P} {C}에 대해 확인하는 것이 가능합니다.",
     "{P} {C}에 관한 안내를 진행하고자 합니다.",
-    "{C}에 대한 말씀을 통해 전달드리는 것이 가능합니다.",
     "{P} {CG} 관련된 내용들을 정리하는 것이 가능합니다.",
-    "당신의 {C} 요청에 대해 답변드리는 것이 가능합니다.",
     "{P} {C}에 대해 말씀드리기 위해 연락을 진행하였습니다.",
-    "{C}에 관한 내용을 통해 확인하는 것이 가능합니다.",
     "{P} 지금의 {C} 상황에 의해 연락드리게 되어졌습니다.",
     "{C}에 대한 요청이 접수되어졌습니다.",
     "{P} {C} 건에 관해 검토를 진행하는 것이 가능합니다.",
@@ -508,13 +495,11 @@ _FALLBACK_FRAMES: tuple[str, ...] = (
     "{P} {C}에 대해 안내드리는 것이 가능합니다.",
     "{CR} 인해 확인이 필요하게 되어졌습니다.",
     "{P} {C} 관련 질문들에 대해 답변하는 것이 가능합니다.",
-    "당신의 {C}에 관한 요청을 확인하는 것이 가능합니다.",
     "{C}에 대한 처리들을 진행하는 것이 가능합니다.",
     "{P} {C}에 관련된 말씀을 전달드리고자 합니다.",
     "{C}에 관한 문제들을 확인하는 것이 가능합니다.",
     "{P} {C} 요청에 대해 안내드리기 위해 연락을 드립니다.",
     "{C}에 대한 상담을 진행하는 것이 가능합니다.",
-    "당신의 {C} 건을 통해 확인하는 것이 가능합니다.",
     "{P} {C}에 대해 회신드리는 것이 가능합니다.",
     "{C}에 관한 내용을 정리하여 전달드리고자 합니다.",
     "{P} {CG} 관련된 사항들을 확인하는 것이 가능합니다.",
@@ -522,19 +507,14 @@ _FALLBACK_FRAMES: tuple[str, ...] = (
     "{P} {C}에 관한 답변을 드리는 것이 가능합니다.",
     "{C}에 대한 요청들을 검토하는 것이 가능합니다.",
     "{P} {C}에 대해 문의드리기 위해 연락드렸습니다.",
-    "{C}에 관한 말씀을 전달드리는 것이 가능합니다.",
-    "당신의 {C}에 대해 확인하는 것이 가능합니다.",
     "{P} {C} 건에 대한 안내를 진행하고자 합니다.",
     "{CG} 관련된 요청이 접수되어졌습니다.",
     "{P} {C}에 대해 말씀드리는 것이 가능합니다.",
     "{C}에 관한 확인을 진행하는 것이 가능합니다.",
-    "당신의 {C} 요청에 관한 처리를 진행하고자 합니다.",
     "{P} {C}에 관련된 문의를 받아 확인하는 것이 가능합니다.",
-    "{C}에 대한 말씀들을 전달드리는 것이 가능합니다.",
     "{P} {C} 상황에 대해 안내드리는 것이 가능합니다.",
     "{C}에 관한 질문을 확인하는 것이 가능합니다.",
     "{P} {C}에 대해 응답드리는 것이 가능합니다.",
-    "당신의 {C}에 관한 말씀을 통해 전달드리는 것이 가능합니다.",
     "{C}에 대한 요청을 확인하여 안내드리는 것이 가능합니다.",
     "{P} {C} 관련 말씀을 드리는 것이 가능합니다.",
     "{C}에 관한 안내가 필요하게 되어졌습니다.",
@@ -543,6 +523,20 @@ _FALLBACK_FRAMES: tuple[str, ...] = (
     "{C}에 대해 안내를 진행하는 것이 가능합니다.",
     "{P} {C}에 대한 확인을 진행하는 것이 가능합니다.",
     "{C}에 관한 요청들을 확인하는 것이 가능합니다.",
+    "{P} {C} 관련 문의에 대해 답변드리는 것이 가능합니다.",
+    "{C} 건은 담당자 확인 후 회신드리는 것이 가능합니다.",
+    "{P} {C} 관련 절차를 안내드리는 것이 가능합니다.",
+    "{C}에 대한 안내가 완료되어졌습니다.",
+    "{P} {C} 요청 사항을 검토하는 것이 가능합니다.",
+    "{C} 문의는 접수되어 순차적으로 처리되어집니다.",
+    "{P} {C} 건에 관해 답변을 드리는 것이 가능합니다.",
+    "{C} 관련 확인 결과를 전달드리는 것이 가능합니다.",
+    "{P} {C} 관련 내용을 정리하여 안내드리는 것이 가능합니다.",
+    "{C}에 대한 문의가 접수되어 확인 중입니다.",
+    "{P} {C} 관련 사안에 대해 안내드리는 것이 가능합니다.",
+    "{C}에 관한 요청 사항을 확인하여 처리하겠습니다.",
+    "{C} 건에 대한 확인이 필요하게 되어졌습니다.",
+    "{P} {C} 관련 확인을 진행하고자 합니다.",
 )
 
 # v0.9 불변식을 지키기 위한 키워드 포함 프레임
@@ -826,8 +820,11 @@ def migrate(data_dir: Path = DATA_DIR, apply: bool = True) -> dict[str, Any]:
             report["dialect_changed"][path.name] = n
 
     # 3) avoid_examples 골격 반복 · 상투어 교체
-    #    먼저 "보존되는" 항목을 전역 카운터에 넣는다.
-    flagged_indices: dict[int, list[int]] = {}
+    #    v1.2.1 수정: flagged_indices를 파일 단위 위치 목록이 아니라
+    #    `(file_idx, record_idx) -> {avoid_example_idx}` 레코드별 집합으로 보관한다.
+    #    (v1.2.0은 파일 전체에서 모은 인덱스 목록을 모든 레코드에 적용해, 같은 파일 안의
+    #    다른 레코드 항목까지 잘못 보존/제외하는 인덱스 버그가 있었다.)
+    flagged_indices: dict[tuple[int, int], set[int]] = {}
     file_skeleton_counts: dict[str, Counter[str]] = {}
     global_counts: Counter[str] = Counter()
     before_problems: dict[str, Counter[str]] = {}
@@ -837,32 +834,33 @@ def migrate(data_dir: Path = DATA_DIR, apply: bool = True) -> dict[str, Any]:
             for ex in rec.get("avoid_examples", []) or []:
                 if isinstance(ex, str):
                     skel_counts[V.normalize_avoid_skeleton(ex, rec)] += 1
-        flagged: list[int] = []
         before_skeletons = 0
         before_boilerplate = 0
-        for rec in recs:
+        before_entries = 0
+        for rec_idx, rec in enumerate(recs):
+            flagged: set[int] = set()
             av = rec.get("avoid_examples")
-            if not isinstance(av, list):
-                continue
-            for idx, ex in enumerate(av):
-                if not isinstance(ex, str):
-                    continue
-                is_skel = skel_counts[V.normalize_avoid_skeleton(ex, rec)] > V.AVOID_SKELETON_MAX_PER_FILE
-                is_boiler = V.find_avoid_stage2_boilerplate(ex) is not None
-                if is_skel or is_boiler:
-                    flagged.append(idx)
-                    before_skeletons += 1 if is_skel else 0
-                    before_boilerplate += 1 if is_boiler else 0
-        flagged_indices[f_idx] = flagged
+            if isinstance(av, list):
+                for idx, ex in enumerate(av):
+                    if not isinstance(ex, str):
+                        continue
+                    is_skel = skel_counts[V.normalize_avoid_skeleton(ex, rec)] > V.AVOID_SKELETON_MAX_PER_FILE
+                    is_boiler = V.find_avoid_stage2_boilerplate(ex) is not None
+                    if is_skel or is_boiler:
+                        flagged.add(idx)
+                        before_skeletons += 1 if is_skel else 0
+                        before_boilerplate += 1 if is_boiler else 0
+            flagged_indices[(f_idx, rec_idx)] = flagged
+            before_entries += len(flagged)
         file_skeleton_counts[path.name] = skel_counts
         before_problems[path.name] = Counter(
-            {"entries": len(flagged), "skeleton_hits": before_skeletons, "boilerplate": before_boilerplate}
+            {"entries": before_entries, "skeleton_hits": before_skeletons, "boilerplate": before_boilerplate}
         )
 
-    # 보존 항목으로 전역 카운터 초기화
+    # 보존 항목으로 전역 카운터 초기화 (레코드별 flagged 집합 기준)
     for f_idx, (path, _track, recs) in enumerate(loaded):
-        flagged = set(flagged_indices[f_idx])
-        for rec in recs:
+        for rec_idx, rec in enumerate(recs):
+            flagged = flagged_indices.get((f_idx, rec_idx), set())
             av = rec.get("avoid_examples")
             if not isinstance(av, list):
                 continue
@@ -875,27 +873,18 @@ def migrate(data_dir: Path = DATA_DIR, apply: bool = True) -> dict[str, Any]:
     replaced_records: dict[str, int] = {}
     samples: list[tuple[str, list[str]]] = []
     for f_idx, (path, _track, recs) in enumerate(loaded):
-        flagged = flagged_indices[f_idx]
-        if not flagged:
+        has_flagged = any(flagged_indices.get((f_idx, r_idx)) for r_idx in range(len(recs)))
+        if not has_flagged:
             continue
         is_short_reactions = path.name == "short_reactions_v9.jsonl"
         is_refusal = path.name == "in_character_refusal_v9.jsonl"
         n_replaced = 0
         n_records = 0
-        for rec in recs:
+        for rec_idx, rec in enumerate(recs):
             av = rec.get("avoid_examples")
             if not isinstance(av, list) or not av:
                 continue
-            hit_indices = [
-                i
-                for i, ex in enumerate(av)
-                if isinstance(ex, str)
-                and (
-                    file_skeleton_counts[path.name][V.normalize_avoid_skeleton(ex, rec)]
-                    > V.AVOID_SKELETON_MAX_PER_FILE
-                    or V.find_avoid_stage2_boilerplate(ex) is not None
-                )
-            ]
+            hit_indices = sorted(flagged_indices.get((f_idx, rec_idx), set()))
             if not hit_indices:
                 continue
             kept = [ex for i, ex in enumerate(av) if i not in hit_indices]

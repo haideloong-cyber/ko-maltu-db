@@ -48,13 +48,25 @@ abstract: >-
   noise_oof_defense_v11.
   All records are honestly tagged with provenance (human / synthetic_edited /
   synthetic_raw); all 10,866 records and 100 sheets are synthetic_edited.
+  v1.2.1 is a splice-cleanup release: the v1.2.0 generator had mechanically
+  prefixed or spliced clauses such as "저는 ...", "당신의 {category}에 대해
+  말씀드리면", "...을 통해 말씀드리면" and "이 연락을 통해 전달드리면", double-
+  spliced "저는/나는" onto already-spliced sentences, and overwrote wrong
+  indices inside a file. Those three root causes were fixed in
+  scripts/migrate_v1_2_0.py; all 3,375 spliced or boilerplate avoid_examples
+  across 2,920 records were rewritten as clean grammatical stiff/translationese
+  sentences using only real syntax transforms; three prevention rules were
+  added to scripts/validate.py (category/contact splice, subject-only prefix,
+  long_horizon self-call); and the exact text fixes for lh0003 turn 1,
+  g0203_polite_warm, em0002_playful and g4201_polite_neutral were applied.
+  All 10,866 records remain synthetic_edited (human stays 0).
 authors:
   - family-names: Kim
     given-names: Jaehyeon
     alias: haideloong-cyber
     website: "https://github.com/haideloong-cyber"
 license: CC-BY-4.0
-version: 1.2.0
+version: 1.2.1
 date-released: 2026-12-24
 url: "https://github.com/haideloong-cyber/ko-maltu-db"
 repository-code: "https://github.com/haideloong-cyber/ko-maltu-db"

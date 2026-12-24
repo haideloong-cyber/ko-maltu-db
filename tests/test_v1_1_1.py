@@ -349,7 +349,8 @@ class DataFixRegressionTests(unittest.TestCase):
             "이사 도와주셔서 고맙긴 한데, 그렇게 무리하시면 저는 화가 나요. 다치시면 어떡해요?",
         )
         self.assertIn("빵집", idx["em0002_playful"]["text"])
-        self.assertIn("도와드릴게요", idx["em0002_playful"]["text"])
+        self.assertIn("갓 구운 빵", idx["em0002_playful"]["text"])
+        self.assertNotIn("일손", idx["em0002_playful"]["text"])
         self.assertTrue(idx["em0002_playful"]["text"].startswith("단골님"))
         self.assertNotIn("사장님", idx["em0002_playful"]["text"])
         # em0001: '가끔 연락하는 지인' 관계에 맞게 톤을 낮춤
@@ -469,23 +470,23 @@ class ReleaseV111Tests(unittest.TestCase):
 
     def test_version_bumped_to_1_1_1_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.2.0", citation)
+        self.assertIn("version: 1.2.1", citation)
         self.assertIn("date-released: 2026-12-24", citation)
-        self.assertIn('version = "1.2.0"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.2.1"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.2.0")
+        self.assertEqual(ko_maltu.__version__, "1.2.1")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.2.0")
+        self.assertEqual(GP.DATA_VERSION, "v1.2.1")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.2.0")
+        self.assertEqual(sample["data_version"], "v1.2.1")
 
     def test_docs_mention_v111(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         for needle in (
             "v1.1.1",
-            "version-v1.2.0-blue",
+            "version-v1.2.1-blue",
             "eval/release_diff_v1.1.1.md",
             "migrate_v1_1_1.py",
             "밤사이",

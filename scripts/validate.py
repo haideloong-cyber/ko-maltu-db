@@ -91,6 +91,7 @@ import os
 import re
 import sys
 from collections import Counter, defaultdict
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -1667,6 +1668,149 @@ def validate_avoid_example_skeletons(all_pairs: Iterable[tuple[str, str, Any]]) 
     return errors
 
 
+# ---------------------------------------------------------------------------
+# v1.2.1 교차 검증 규칙: 기계적 스플라이스 3종 차단
+# ---------------------------------------------------------------------------
+# ① 카테고리/연락 스플라이스: avoid_examples에 record.category 원문과 기계적 삽입
+#    문구("에 대해 말씀드리면"·"을 통해 말씀드리면"·"이 연락을 통해" 등)가 결합되면 하드 오류.
+AVOID_SPLICE_PHRASES: tuple[str, ...] = (
+    "에 대해 말씀드리면",
+    "에 관한 말씀을 드리면",
+    "에 대한 이야기를 통해 말씀드리면",
+    "이 메시지를 통해 말씀드리면",
+    "이 연락을 통해",
+    "이 메시지를 통해",
+    "에 대해 전달드리면",
+    "을 통해 말씀드리면",
+    "를 통해 말씀드리면",
+    "을 통해 전달드리면",
+    "를 통해 전달드리면",
+    "에 대한 말씀을 통해",
+    "에 관한 내용을 통해",
+    "에 관한 말씀을 통해",
+    "건을 통해 확인하는",
+    "말씀들을 전달드리는",
+    "말씀을 전달드리는",
+)
+# ② 주어만 덧붙이기: text 본문 80% 이상을 그대로 두고 저는/나는/당신은만 앞에 붙인 항목
+AVOID_SUBJECT_PREFIX_RE = re.compile(r"^(저는|나는|당신은|너는)\s+")
+AVOID_SUBJECT_PREFIX_RATIO = 0.8
+
+
+def find_category_splice_error(rec: Any, example: str) -> str | None:
+    """v1.2.1 규칙 ①: category 원문 + 기계적 삽입문(또는 삽입문 자체)이면 그 문구를 돌려준다."""
+    if not isinstance(example, str) or not example:
+        return None
+    for phrase in AVOID_SPLICE_PHRASES:
+        if phrase in example:
+            return phrase
+    if isinstance(rec, dict):
+        category = rec.get("category")
+        if isinstance(category, str) and category.strip() and category.strip() in example:
+            if "드리면" in example or "를 통해" in example or "을 통해" in example:
+                return "category+splice"
+    return None
+
+
+def find_subject_only_prefix_error(track: str, rec: Any, example: str) -> str | None:
+    """v1.2.1 규칙 ②: text 본문 80% 이상을 그대로 두고 주어(저는/나는/당신은)만 앞에 붙였는지.
+
+    붙으면 그 원문 text(발화)를 돌려준다.
+    """
+    if not isinstance(example, str) or not isinstance(rec, dict):
+        return None
+    m = AVOID_SUBJECT_PREFIX_RE.match(example.strip())
+    if not m:
+        return None
+    rest = example.strip()[m.end() :].strip()
+    if not rest:
+        return None
+    for gold in _record_texts(track, rec):
+        if not isinstance(gold, str):
+            continue
+        gold = gold.strip()
+        if not gold:
+            continue
+        if rest == gold:
+            return gold
+        if rest in gold and len(gold) - len(rest) <= max(4, int(len(gold) * 0.2)):
+            return gold
+        if len(rest) >= AVOID_SUBJECT_PREFIX_RATIO * len(gold) and len(rest) <= (2 - AVOID_SUBJECT_PREFIX_RATIO) * len(gold):
+            try:
+                if SequenceMatcher(None, rest, gold).ratio() >= AVOID_SUBJECT_PREFIX_RATIO:
+                    return gold
+            except Exception:  # pragma: no cover - defensive
+                pass
+    return None
+
+
+def validate_avoid_example_splices(all_pairs: Iterable[tuple[str, str, Any]]) -> list[str]:
+    """v1.2.1 교차 검증 규칙 ①②: 전 트랙 `avoid_examples`의 기계적 스플라이스·주어 덧붙이기 차단."""
+    errors: list[str] = []
+    for track, where, rec in all_pairs:
+        if not isinstance(rec, dict):
+            continue
+        examples = rec.get("avoid_examples")
+        if not isinstance(examples, list):
+            continue
+        for idx, example in enumerate(examples):
+            if not isinstance(example, str):
+                continue
+            phrase = find_category_splice_error(rec, example)
+            if phrase:
+                errors.append(
+                    f"{where}: 'avoid_examples[{idx}]' uses mechanical splice {phrase!r}: {example!r}"
+                )
+            leaked = find_subject_only_prefix_error(track, rec, example)
+            if leaked is not None:
+                errors.append(
+                    f"{where}: 'avoid_examples[{idx}]' only prepends a subject pronoun to the gold utterance: {example!r}"
+                )
+    return errors
+
+
+# ③ long_horizon 자기 호출 방지: 화자 A의 대사가 participants[0] 자기 이름으로 시작하면 오류.
+LONG_HORIZON_SELF_CALL_NOTE = "long_horizon speaker A starts with participants[0] own name"
+
+
+def _participant_given_name(participant: str) -> str:
+    parts = participant.split()
+    return parts[-1] if parts else participant
+
+
+def find_long_horizon_self_call_matches(rec: Any) -> list[tuple[int, str, str]]:
+    """v1.2.1 규칙 ③: long_horizon에서 화자 A가 자기 이름(participants[0])을 부르는 턴을 찾는다."""
+    if not isinstance(rec, dict):
+        return []
+    participants = rec.get("participants")
+    turns = rec.get("turns")
+    if not isinstance(participants, list) or not participants or not isinstance(turns, list):
+        return []
+    name_a = _participant_given_name(str(participants[0]))
+    if not name_a:
+        return []
+    pat = re.compile(rf"^{re.escape(name_a)}(?:\s*[,，!?…~]|\s*(?:아|야|씨|님))(?=\s|$)")
+    hits: list[tuple[int, str, str]] = []
+    for turn in turns:
+        if not isinstance(turn, dict) or turn.get("speaker") != "A":
+            continue
+        text = turn.get("text")
+        if isinstance(text, str) and pat.match(text.strip()):
+            hits.append((turn.get("turn") if isinstance(turn.get("turn"), int) else 0, name_a, text))
+    return hits
+
+
+def validate_long_horizon_self_call(pairs: Iterable[tuple[str, Any]]) -> list[str]:
+    """v1.2.1 규칙 ③: long_horizon 자기 호출(self-call) 하드 오류."""
+    errors: list[str] = []
+    for where, rec in pairs:
+        for turn_no, name_a, text in find_long_horizon_self_call_matches(rec):
+            errors.append(
+                f"{where}: {LONG_HORIZON_SELF_CALL_NOTE} ({name_a!r}) in turn {turn_no}: {text!r}"
+            )
+    return errors
+
+
 # c) v1.2.0 과장된 사투리 밈 남용 검사 — 밈 종결과 기대 방언 스타일.
 DIALECT_MEME_SUFFIX_STYLES: dict[str, str] = {
     "당게요": "dialect_jeolla",
@@ -2190,6 +2334,9 @@ def validate_dataset(data_dir: Path = DATA_DIR) -> tuple[list[str], dict[str, li
     # v1.2.0 교차 검증 규칙 — avoid_examples 골격 반복·상투어(하드 오류), 방언 밈 교차/남용(하드 오류)
     errors.extend(validate_avoid_example_skeletons(all_pairs))
     errors.extend(validate_dialect_meme_cross(all_pairs))
+    # v1.2.1 교차 검증 규칙 — 기계적 스플라이스 3종(카테고리/연락 삽입 · 주어만 덧붙이기 · 자기 호출) 차단
+    errors.extend(validate_avoid_example_splices(all_pairs))
+    errors.extend(validate_long_horizon_self_call(lh))
     if human_regression_pairs:
         errors.extend(validate_human_regression_records(human_regression_pairs))
         pairs_by_track["human_regression"] = human_regression_pairs

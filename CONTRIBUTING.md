@@ -118,6 +118,13 @@
 - **마이그레이션**: `scripts/migrate_v1_2_0.py`(`--check`로 변경 예정 확인, idempotent) — v1.1.1 골격 반복 항목을 하드 네거티브로 교체하고 Track E 47레코드·방언 밈 정리를 재현합니다.
 - **추가 검증**: `python3 scripts/validate.py`(6트랙 + human 회귀셋) · `python3 -m unittest discover -s tests -v` · `python3 scripts/eval_placeholders.py --scan-all` · `sha256sum -c data/SHA256SUMS`.
 
+## v1.2.1 스플라이스 금지 규칙 · 지정 문구 정리
+
+- **기계적 스플라이스 금지 (`scripts/validate.py` v1.2.1 규칙)**: `avoid_examples`에 ① `category` 원문 + `에 대해 말씀드리면`·`에 관한 말씀을 드리면`·`을 통해 말씀드리면`·`를 통해 말씀드리면`·`이 연락을 통해`·`이 메시지를 통해` 같은 기계적 삽입문을 붙이거나, ② `text` 본문 80% 이상을 그대로 두고 앞에 `저는`·`나는`·`당신은`만 덧붙이면 **하드 오류**입니다. 오답 예시는 원문을 복사해 접두·삽입하지 말고, 실제 구문 변환(`~하는 것이 가능하다`·`~되어졌다`·`~에 의해`·`-들`·`~을 진행하다`·`~에 관한`)으로만 자연스럽게 만드세요.
+- **`long_horizon` 자기 호출 금지**: 화자 A의 대사가 `participants[0]`(A 자기 이름)로 시작하면 하드 오류입니다. 상대(B) 이름을 불러야 합니다(`lh0003` Turn 1: `도현아, 오늘은 같이…`).
+- **마이그레이션**: `scripts/migrate_v1_2_1.py`(`--check`로 변경 예정 확인, idempotent) — v1.2.0 기계적 스플라이스 `avoid_examples` 3,375항목(2,920레코드 · 28개 파일)을 실제 구문 변환·깨끗한 문어체 프레임으로 재작성하고 `…대응이 필요하다고 판단됩니다` 상투어를 제거합니다. `scripts/migrate_v1_2_0.py`의 접두·삽입 버그 3개도 v1.2.1에서 수정했습니다.
+- **추가 검증**: `python3 scripts/validate.py`(6트랙 + human 회귀셋) · `python3 -m unittest discover -s tests -v` · `python3 scripts/eval_placeholders.py --scan-all` · `sha256sum -c data/SHA256SUMS`.
+
 ## v1.1.0 신규 트랙(D·E·F) · 검수 폼 · Python 래퍼
 
 - **JSONL을 직접 편집하지 않아도 제보 가능**: 어색한 문장을 발견하면 [검수·수정 제보 Issue Form](../../issues/new?template=review-fix.yml) (`.github/ISSUE_TEMPLATE/review-fix.yml`)을 쓰세요. 대상 스타일 선택(36종 + 기타)·선택 레코드 ID·어색한 문장·고친 문장·선택 사유만 채우면 됩니다. 관리자가 확인 후 데이터에 반영합니다.
@@ -156,7 +163,7 @@
 - 스키마: `schema/maltu.schema.json`(트랙 A), `schema/generative.schema.json`(트랙 B), `schema/multiturn.schema.json`(트랙 C), `schema/long_horizon.schema.json`(트랙 D, v1.1.0), `schema/emotion_matrix.schema.json`(트랙 E, v1.1.0), `schema/adversarial.schema.json`(트랙 F, v1.1.0), `schema/character_sheet.schema.json`(v0.7.0 캐릭터 시트) — 공통 JSON Schema draft 2020-12
 - v1.2.0 회귀셋 스키마: `schema/human_regression.schema.json` (`data/human_regression/*.jsonl` — 현재 0건, `provenance: "human"` 전용 · `eval/HUMAN_REGRESSION_GUIDE.md`)
 - 검증기: `scripts/validate.py` — `data/` 하위 폴더를 보고 6트랙으로 자동 라우팅해 `type`, `required`, `enum`, `minLength`, `maxLength`, `pattern`, `items`, `minItems`, `maxItems`, `uniqueItems`, `additionalProperties`를 모두 검사합니다. 트랙 A는 `id == {group_id}_{style}`, `base_text != text`, 중복 `id`·`(group_id, style)`·`text`, 그룹 내 `domain`/`category` 일관성(및 예외 그룹 제외 `situation`/`base_text` 일관성)을 확인합니다. 트랙 B·C는 중복 `id`·중복 `text`(트랙 C는 턴별), 번역투 금지어, `verified: true`, 턴 번호 연속성·화자 A/B 교대를 검사하고, 트랙을 넘어 `id`·발화 `text`가 겹치지 않는지도 확인합니다. `relationship`(화자 관계)은 페르소나·아키타입·말투에 따라 그룹 안에서 달라지는 것이 허용됩니다.
-- 단위 테스트: `tests/test_validate.py`, `tests/test_eval_style.py`, `tests/test_v04_tracks.py`, `tests/test_v07_sheets_dpo.py`, `tests/test_v08_quality.py`, `tests/test_v09_practical.py`, `tests/test_v1_0_0.py`, `tests/test_v1_0_1.py`, `tests/test_v1_1_0.py`, `tests/test_v1_1_1.py`, `tests/test_v1_2_0.py` (표준 `unittest`, `pytest`에서도 실행 가능 · v1.2.0 기준 전체 342건)
+- 단위 테스트: `tests/test_validate.py`, `tests/test_eval_style.py`, `tests/test_v04_tracks.py`, `tests/test_v07_sheets_dpo.py`, `tests/test_v08_quality.py`, `tests/test_v09_practical.py`, `tests/test_v1_0_0.py`, `tests/test_v1_0_1.py`, `tests/test_v1_1_0.py`, `tests/test_v1_1_1.py`, `tests/test_v1_2_0.py`, `tests/test_v1_2_1.py` (표준 `unittest`, `pytest`에서도 실행 가능 · v1.2.1 기준)
 - 통계: `python3 scripts/stats.py` (3트랙 요약·tension 분포·style_shift 비율)
 - 경량 평가 하네스: `python3 scripts/eval_style.py --self-test` / `--predictions preds.jsonl` (리라이트 트랙 5,000건 대상 · `avoid_examples` 회피율·스타일 어미 적합도·`base_text` 복사 회피율)
 - LoRA SFT 변환: `python3 scripts/export_sft.py --format openai|sharegpt --tracks rewrite,generative,multiturn --out dist/sft_openai.jsonl`
