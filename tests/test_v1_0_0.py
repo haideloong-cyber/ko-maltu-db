@@ -826,7 +826,7 @@ class DocsChecksumsV1Tests(unittest.TestCase):
             self.assertEqual(rec.get("provenance"), "synthetic_edited", rel)
 
     def test_docs_mention_v100_improvements_and_track_a_policy(self):
-        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8") + "\n" + (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         for needle in (
             "v1.0.0",
             "provenance",

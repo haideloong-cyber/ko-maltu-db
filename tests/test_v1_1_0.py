@@ -358,7 +358,7 @@ class PythonWrapperTests(unittest.TestCase):
         self.assertTrue(pp.exists())
         text = pp.read_text(encoding="utf-8")
         self.assertIn('name = "ko-maltu"', text)
-        self.assertIn('version = "1.3.1"', text)
+        self.assertIn('version = "1.3.2"', text)
         self.assertIn("ko-maltu = \"ko_maltu.cli:main\"", text)
         self.assertIn("dependencies = []", text)
         try:
@@ -678,9 +678,9 @@ class ReleaseV110Tests(unittest.TestCase):
 
     def test_docs_and_citation_mention_v110(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.3.1", citation)
-        self.assertIn("date-released: 2026-12-24", citation)
-        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("version: 1.3.2", citation)
+        self.assertIn("date-released: 2026-12-28", citation)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8") + "\n" + (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         for needle in (
             "v1.1.0", "long_horizon_v11.jsonl", "emotion_matrix_v11.jsonl",
             "noise_oof_defense_v11.jsonl", "review-fix.yml", "ko_maltu",

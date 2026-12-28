@@ -9,7 +9,7 @@
    - `synthetic_edited`: AI가 초안을 생성한 뒤 파이프라인 검수·수정(스키마 검증, 중복 제거, 번역투·규칙 기반 교정, `avoid_examples` 작성, QA 통과)을 거쳐 채택한 레코드
    - `synthetic_raw`: AI 생성 원문을 수정 없이 그대로 수록한 레코드
    - AI가 만든 문장을 절대 `human`으로 표기하지 마세요. `reviewed_by_native`(원어민·구어 사용자 검수 여부)는 provenance와 별개 필드로 유지됩니다.
-   - 현재 저장소의 10,640건 + 캐릭터 시트 100종은 모두 `synthetic_edited`이며 `human`·`synthetic_raw`는 0건입니다.
+   - 현재 저장소의 10,866건(데이터 JSONL 39개) + 캐릭터 시트 100종은 모두 `synthetic_edited`이며 `human`·`synthetic_raw`는 0건입니다.
 1. `taxonomy.md`에서 말투 코드(`style`)를 확인합니다.
 2. `taxonomy.md`의 도메인 표에서 상위 `domain`(16종 enum)을 고르고, 세부 `category`를 정합니다.
    - `category`는 슬래시(`/`) 없이 공백과 가운뎃점(`·`)만으로 씁니다. 예: `약속 시간 변경`, `계산·결제 확인`
@@ -118,6 +118,12 @@
 - **마이그레이션**: `scripts/migrate_v1_2_0.py`(`--check`로 변경 예정 확인, idempotent) — v1.1.1 골격 반복 항목을 하드 네거티브로 교체하고 Track E 47레코드·방언 밈 정리를 재현합니다.
 - **추가 검증**: `python3 scripts/validate.py`(6트랙 + human 회귀셋) · `python3 -m unittest discover -s tests -v` · `python3 scripts/eval_placeholders.py --scan-all` · `sha256sum -c data/SHA256SUMS`.
 
+## v1.3.2 문서·감사·검수 시트 규칙 (데이터 무변경)
+
+- **문서 위치**: 저장소 첫 안내는 `README.md`(개요·퀵스타트), 버전별 패치노트는 `CHANGELOG.md`, 상세 데이터 레퍼런스는 `docs/DATA_REFERENCE.md`, 상세 도구 사용법은 `docs/TOOLS.md`입니다. 패치노트·구버전 수치를 README에 다시 쌓지 말고 해당 문서에 추가하세요.
+- **빠른 검수 시트**: `eval/human_golden_quick30.csv`·`.md` — 핵심 말투 10종 × 3건 = 30건. 108건 시트와 같은 열 구성을 가지므로 `python3 scripts/apply_human_golden.py --input eval/human_golden_quick30.csv --dry-run`으로 승인 가드부터 확인하세요. `approved`가 빈칸인 행은 절대 반영되지 않습니다. 재생성은 `python3 scripts/build_human_golden_quick30.py`(`--check`로 최신 확인).
+- **감사 기준선**: `eval/QUALITY_AUDIT_v1.3.2.md`의 `email` 인사·맺음말(204/313 둘 다 없음) · `style_shift` 998/1,040(96.0%) · 텍스트 단위 `polite_warm` 1,075 vs `casual_blunt` 307 수치는 v1.3.2 고정 기준선입니다. 데이터를 고칠 때는 이 수치 변화를 함께 기록하세요.
+
 ## v1.3.1 반말·존댓말·사투리 자연스러움 규칙
 
 - **반말 말투 턴의 존댓말 종결 금지 (`scripts/validate.py` 규칙 12a)**: 멀티턴·긴 호흡 `turns`에서 `casual_friend`·`casual_playful`·`casual_blunt` 턴은 반말이어야 합니다. `입니다`·`습니다`·`세요`·`요`·`네요`·`할게요`·`드릴게요`·`감사합니다`·`죄송합니다`·`주세요`·`주십시오` 등 존댓말로 끝나면 **하드 오류**입니다(`ㅋㅋ`·`ㅎㅎ`·`~`·문장부호는 떼고 판정). 동료·이웃·회원·고객·업체처럼 정중한 말이 자연스러운 상대라면 문장을 그대로 두고 턴 `style`을 `polite_warm`·`polite_neutral`·`formal_soft`로 바로잡으세요. relabel 뒤 대화 전체가 한 스타일이 되면 `style_shift:false`로 맞춥니다.
@@ -180,7 +186,7 @@
 - 스키마: `schema/maltu.schema.json`(트랙 A), `schema/generative.schema.json`(트랙 B), `schema/multiturn.schema.json`(트랙 C), `schema/long_horizon.schema.json`(트랙 D, v1.1.0), `schema/emotion_matrix.schema.json`(트랙 E, v1.1.0), `schema/adversarial.schema.json`(트랙 F, v1.1.0), `schema/character_sheet.schema.json`(v0.7.0 캐릭터 시트) — 공통 JSON Schema draft 2020-12
 - v1.2.0 회귀셋 스키마: `schema/human_regression.schema.json` (`data/human_regression/*.jsonl` — 현재 0건, `provenance: "human"` 전용 · `eval/HUMAN_REGRESSION_GUIDE.md`)
 - 검증기: `scripts/validate.py` — `data/` 하위 폴더를 보고 6트랙으로 자동 라우팅해 `type`, `required`, `enum`, `minLength`, `maxLength`, `pattern`, `items`, `minItems`, `maxItems`, `uniqueItems`, `additionalProperties`를 모두 검사합니다. 트랙 A는 `id == {group_id}_{style}`, `base_text != text`, 중복 `id`·`(group_id, style)`·`text`, 그룹 내 `domain`/`category` 일관성(및 예외 그룹 제외 `situation`/`base_text` 일관성)을 확인합니다. 트랙 B·C는 중복 `id`·중복 `text`(트랙 C는 턴별), 번역투 금지어, `verified: true`, 턴 번호 연속성·화자 A/B 교대를 검사하고, 트랙을 넘어 `id`·발화 `text`가 겹치지 않는지도 확인합니다. `relationship`(화자 관계)은 페르소나·아키타입·말투에 따라 그룹 안에서 달라지는 것이 허용됩니다.
-- 단위 테스트: `tests/test_validate.py`, `tests/test_eval_style.py`, `tests/test_v04_tracks.py`, `tests/test_v07_sheets_dpo.py`, `tests/test_v08_quality.py`, `tests/test_v09_practical.py`, `tests/test_v1_0_0.py`, `tests/test_v1_0_1.py`, `tests/test_v1_1_0.py`, `tests/test_v1_1_1.py`, `tests/test_v1_2_0.py`, `tests/test_v1_2_1.py`, `tests/test_v1_3_0.py`, `tests/test_v1_3_1.py` (표준 `unittest`, `pytest`에서도 실행 가능 · v1.3.1 기준)
+- 단위 테스트: `tests/test_validate.py`, `tests/test_eval_style.py`, `tests/test_v04_tracks.py`, `tests/test_v07_sheets_dpo.py`, `tests/test_v08_quality.py`, `tests/test_v09_practical.py`, `tests/test_v1_0_0.py`, `tests/test_v1_0_1.py`, `tests/test_v1_1_0.py`, `tests/test_v1_1_1.py`, `tests/test_v1_2_0.py`, `tests/test_v1_2_1.py`, `tests/test_v1_3_0.py`, `tests/test_v1_3_1.py`, `tests/test_v1_3_2.py` (표준 `unittest`, `pytest`에서도 실행 가능 · v1.3.2 기준)
 - 통계: `python3 scripts/stats.py` (3트랙 요약·tension 분포·style_shift 비율)
 - 경량 평가 하네스: `python3 scripts/eval_style.py --self-test` / `--predictions preds.jsonl` (리라이트 트랙 5,000건 대상 · `avoid_examples` 회피율·스타일 어미 적합도·`base_text` 복사 회피율)
 - LoRA SFT 변환: `python3 scripts/export_sft.py --format openai|sharegpt --tracks rewrite,generative,multiturn --out dist/sft_openai.jsonl`

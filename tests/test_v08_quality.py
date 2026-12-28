@@ -467,7 +467,7 @@ class DocsChecksumsV08Tests(unittest.TestCase):
             self.assertEqual(h, digest, rel)
 
     def test_readme_fixes_track_a_count_and_documents_v08(self):
-        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8") + "\n" + (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         self.assertNotIn("17개 파일", readme)
         self.assertIn("15개 파일", readme)
         for needle in (

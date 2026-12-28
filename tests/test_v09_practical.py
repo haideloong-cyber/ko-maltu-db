@@ -409,7 +409,7 @@ class DocsChecksumsV09Tests(unittest.TestCase):
             self.assertEqual(entries[rel], digest, rel)
 
     def test_docs_mention_v09_and_benchmark_tbd(self):
-        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8") + "\n" + (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         for needle in (
             "v0.9.0",
             "10,640",

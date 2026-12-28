@@ -89,14 +89,25 @@ abstract: >-
   intra-turn register mixes were fixed, and validate.py gained rule 12
   (casual turn ending in polite Korean, object honorific, dialect greeting +
   casual clash). Stale v1.2.1/v1.3.0 heading and badge text was cleaned.
+  v1.3.2 is a documentation, quality-audit and human-review-sheet maintenance
+  release (record count, file count and provenance unchanged: 10,866 records,
+  39 data files, all synthetic_edited, human 0). README.md was dieted to a
+  quick-start overview with the old v0.1.0-v1.3.1 patch notes moved verbatim
+  to CHANGELOG.md, detailed data reference and tool docs moved to docs/, and
+  stale v1.0-era figures corrected (10,866 records, 39 data files). A new
+  eval/QUALITY_AUDIT_v1.3.2.md reports the email-channel greeting/closing
+  gap (204/313 records lack both) and the style_shift / style distribution
+  (998/1,040 = 96.0%; text-level polite_warm 1,075 vs casual_blunt 307).
+  eval/human_golden_quick30.csv and .md add a 10-style x 3-record = 30-item
+  quick human-review sheet (all approved blank, synthetic_edited preserved).
 authors:
   - family-names: Kim
     given-names: Jaehyeon
     alias: haideloong-cyber
     website: "https://github.com/haideloong-cyber"
 license: CC-BY-4.0
-version: 1.3.1
-date-released: 2026-12-24
+version: 1.3.2
+date-released: 2026-12-28
 url: "https://github.com/haideloong-cyber/ko-maltu-db"
 repository-code: "https://github.com/haideloong-cyber/ko-maltu-db"
 identifiers:

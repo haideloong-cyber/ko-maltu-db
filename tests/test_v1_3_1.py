@@ -499,31 +499,31 @@ class ReleaseV131Tests(unittest.TestCase):
 
     def test_version_bumped_to_1_3_1_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.3.1", citation)
+        self.assertIn("version: 1.3.2", citation)
         self.assertIn("v1.3.1 is a native-Korean phrasing, register and dialect-naturalness polish", citation)
         self.assertIn("v1.3.0 is a pure quality-upgrade release", citation)
         self.assertIn("v1.2.1 is a splice-cleanup release", citation)
-        self.assertIn('version = "1.3.1"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.3.2"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.3.1")
+        self.assertEqual(ko_maltu.__version__, "1.3.2")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.3.1")
+        self.assertEqual(GP.DATA_VERSION, "v1.3.2")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.3.1")
+        self.assertEqual(sample["data_version"], "v1.3.2")
         self.assertEqual(sample["prompt_count"], 12)
 
     def test_dataset_card_intro_heading_and_version_consistency(self):
         card = (ROOT / "dataset_card" / "README.md").read_text(encoding="utf-8")
         heading_lines = [ln for ln in card.splitlines() if ln.startswith("**한국어 사람 말투 데이터셋 (")]
         self.assertEqual(len(heading_lines), 1)
-        self.assertIn("(v1.3.1,", heading_lines[0])
+        self.assertIn("(v1.3.2,", heading_lines[0])
         self.assertNotIn("(v1.2.1,", card)
         self.assertNotIn("(v1.3.0,", card)
-        self.assertIn("버전 `v1.3.1`", card)
+        self.assertIn("버전 `v1.3.2`", card)
         self.assertNotIn("버전 `v1.3.0`", card)
-        self.assertIn("version = {v1.3.1}", card)
+        self.assertIn("version = {v1.3.2}", card)
         self.assertNotIn("version = {v1.2.0}", card)
         self.assertIn("998/1,040 (96.0%)", card)
         self.assertNotIn("98.5%", card)
@@ -534,10 +534,10 @@ class ReleaseV131Tests(unittest.TestCase):
         self.assertIn("ko_maltu_db", card)
 
     def test_docs_mention_v131_and_consistency(self):
-        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8") + "\n" + (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         for needle in (
             "v1.3.1",
-            "version-v1.3.1-blue",
+            "version-v1.3.2-blue",
             "eval/release_diff_v1.3.1.md",
             "migrate_v1_3_1.py",
             "test_v1_3_1.py",
