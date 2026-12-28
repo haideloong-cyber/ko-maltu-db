@@ -2443,6 +2443,45 @@ def validate_natural_korean_rules(all_pairs: Iterable[tuple[str, str, Any]]) -> 
     return errors
 
 
+# ---------------------------------------------------------------------------
+# v1.4.1 교차 검증 규칙: spoken 채널 메신저 자모·채팅 약어 금지
+# ---------------------------------------------------------------------------
+SPOKEN_CHAT_JAMO_RE = re.compile(r"[ㅋㅎㅠㅜ]+|ㅇㅋ|ㄹㅇ|ㄱㄱ")
+
+
+def find_spoken_chat_jamo_hits(rec: Any) -> list[tuple[str, str, str]]:
+    """spoken 채널 레코드의 발화에서 메신저 자모/약어를 (field, text, match)로 찾는다."""
+    if not isinstance(rec, dict) or rec.get("channel") != "spoken":
+        return []
+    hits: list[tuple[str, str, str]] = []
+    fields: list[tuple[str, str]] = []
+    for field in ("text", "response"):
+        value = rec.get(field)
+        if isinstance(value, str):
+            fields.append((field, value))
+    turns = rec.get("turns")
+    if isinstance(turns, list):
+        for idx, turn in enumerate(turns):
+            if isinstance(turn, dict) and isinstance(turn.get("text"), str):
+                fields.append((f"turns[{idx}].text", turn["text"]))
+    for field, text in fields:
+        for m in SPOKEN_CHAT_JAMO_RE.finditer(text):
+            hits.append((field, text, m.group(0)))
+    return hits
+
+
+def validate_spoken_channel_jamo(all_pairs: Iterable[tuple[str, str, Any]]) -> list[str]:
+    """v1.4.1 규칙 14: spoken 채널(대면·통화) 발화에 ㅋㅋ/ㅎㅎ/ㅠㅠ/ㅜㅜ·ㅇㅋ 같은 메신저 표기를 금지한다."""
+    errors: list[str] = []
+    for _track, where, rec in all_pairs:
+        for field, text, matched in find_spoken_chat_jamo_hits(rec):
+            errors.append(
+                f"{where}: {field} uses messenger jamo/abbreviation {matched!r} in a spoken-channel "
+                f"record (use chat channel or spoken wording): {text!r}"
+            )
+    return errors
+
+
 def validate_dataset(data_dir: Path = DATA_DIR) -> tuple[list[str], dict[str, list[tuple[str, dict]]], int]:
     """data 디렉터리의 모든 JSONL을 트랙별·시트별로 라우팅해 검증한다.
 
@@ -2590,6 +2629,8 @@ def validate_dataset(data_dir: Path = DATA_DIR) -> tuple[list[str], dict[str, li
     errors.extend(validate_korean_typo_rules(all_pairs))
     # v1.3.1 교차 검증 규칙 — 반말 턴의 존댓말 종결 · 사물 존칭 · 방언 인사 충돌
     errors.extend(validate_natural_korean_rules(all_pairs))
+    # v1.4.1 교차 검증 규칙 — spoken 채널 메신저 자모·채팅 약어 금지
+    errors.extend(validate_spoken_channel_jamo(all_pairs))
     if human_regression_pairs:
         errors.extend(validate_human_regression_records(human_regression_pairs))
         pairs_by_track["human_regression"] = human_regression_pairs

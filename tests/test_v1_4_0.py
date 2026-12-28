@@ -167,33 +167,40 @@ class StyleShiftTests(unittest.TestCase):
 class EmailGreetingClosingTests(unittest.TestCase):
     def test_email_channel_counts(self):
         emails = [rec for _t, _p, rec in _all_pairs() if rec.get("channel") == "email"]
-        self.assertEqual(len(emails), 295)
+        # v1.4.1: 메일 작성 상황 16건 email 편입 → 311건 (both 232 · none 64)
+        self.assertEqual(len(emails), 311)
         counts = Counter(_email_status(rec) for rec in emails)
-        self.assertEqual(counts, Counter({"both": 224, "none": 57, "closing_only": 8, "greeting_only": 6}))
+        self.assertEqual(counts, Counter({"both": 232, "none": 64, "closing_only": 9, "greeting_only": 6}))
 
     def test_all_formal_email_records_have_both(self):
         formal = [rec for _t, _p, rec in _all_pairs() if rec.get("channel") == "email" and _is_formal_email(rec)]
-        self.assertEqual(len(formal), 224)
+        # v1.4.1: 새로 email이 된 격식 4건(g0281·g0286·g0597·g0599) 포함 228건
+        self.assertEqual(len(formal), 228)
         bad = [rec["id"] for rec in formal if _email_status(rec) != "both"]
         self.assertEqual(bad, [])
-        # 단일 194 + 멀티턴 30
+        # 단일 198 + 멀티턴 30
         single = [r for r in formal if not r.get("turns")]
         multi = [r for r in formal if r.get("turns")]
-        self.assertEqual((len(single), len(multi)), (194, 30))
+        self.assertEqual((len(single), len(multi)), (198, 30))
 
     def test_remaining_none_are_non_formal_dialect_or_character(self):
         remaining = [
             rec for _t, _p, rec in _all_pairs()
             if rec.get("channel") == "email" and _email_status(rec) == "none"
         ]
-        self.assertEqual(len(remaining), 57)
+        # v1.4.1: email 311건 중 누락 64건 = 방언 46 + 캐릭터·비격식 18 (새 email 5건 포함)
+        self.assertEqual(len(remaining), 64)
         styles = Counter(rec.get("style") for rec in remaining)
         dialect = sum(v for k, v in styles.items() if k and k.startswith("dialect_"))
-        self.assertEqual(dialect, 44)
-        self.assertEqual(len(remaining) - dialect, 13)
+        self.assertEqual(dialect, 46)
+        self.assertEqual(len(remaining) - dialect, 18)
         for rec in remaining:
             self.assertNotIn(rec.get("style"), FORMAL, rec["id"])
-            self.assertTrue(rec.get("style", "").startswith("dialect_") or rec["id"].startswith(("s0127_", "s0138_")), rec["id"])
+            self.assertTrue(
+                rec.get("style", "").startswith("dialect_")
+                or rec["id"].startswith(("s0127_", "s0138_", "g0285_", "g0593_", "g0594_", "g0598_", "g0600_")),
+                rec["id"],
+            )
 
     def test_representative_edits(self):
         idx = _index()
@@ -241,7 +248,7 @@ class ChannelCleanupTests(unittest.TestCase):
         for track, _p, rec in _all_pairs():
             if rec.get("channel") == "email":
                 by_track[track] += 1
-        self.assertEqual(by_track, Counter({"generative": 217, "rewrite": 36, "multiturn": 32, "emotion_matrix": 10}))
+        self.assertEqual(by_track, Counter({"generative": 233, "rewrite": 36, "multiturn": 32, "emotion_matrix": 10}))
 
 
 class ValidatorRule13Tests(unittest.TestCase):
@@ -283,9 +290,9 @@ class ValidatorRule13Tests(unittest.TestCase):
             rc = V.main([])
         self.assertEqual(rc, 0)
         err = buf_err.getvalue()
-        self.assertIn("email channel greeting/closing warning: 57/295 email record(s) lack both", err)
+        self.assertIn("email channel greeting/closing warning: 64/311 email record(s) lack both", err)
         self.assertIn("(0 formal-style)", err)
-        self.assertIn("224 have both", err)
+        self.assertIn("232 have both", err)
         self.assertNotIn("style_shift consistency warning", err)
         self.assertIn("OK: 10866 records across 39 file(s)", buf_out.getvalue())
         self.assertIn("style_shift: 1011/1040 (97.2%)", buf_out.getvalue())
@@ -362,38 +369,39 @@ class AuditAndArtifactTests(unittest.TestCase):
 class ReleaseV140Tests(unittest.TestCase):
     def test_version_bumped_to_1_4_0_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.4.0", citation)
+        self.assertIn("version: 1.4.1", citation)
         self.assertIn("v1.4.0 is an audit-driven quality release", citation)
-        self.assertIn('version = "1.4.0"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.4.1"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.4.0")
+        self.assertEqual(ko_maltu.__version__, "1.4.1")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.4.0")
+        self.assertEqual(GP.DATA_VERSION, "v1.4.1")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.4.0")
+        self.assertEqual(sample["data_version"], "v1.4.1")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("version-v1.4.0-blue", readme)
-        self.assertIn("## 현재 규모 (v1.4.0)", readme)
+        self.assertIn("version-v1.4.1-blue", readme)
+        self.assertIn("## 현재 규모 (v1.4.1)", readme)
         self.assertIn("QUALITY_AUDIT_v1.4.0.md", readme)
-        self.assertIn("release_diff_v1.4.0.md", readme)
+        self.assertIn("release_diff_v1.4.1.md", readme)
+        self.assertIn("release_diff_v1.4.0.md", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))
 
     def test_docs_and_changelog_mention_v140(self):
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         headings = [ln for ln in changelog.splitlines() if ln.startswith("## ")]
-        self.assertTrue(headings[0].startswith("## v1.4.0"), headings[0])
-        self.assertIn("최신 데이터 버전: **v1.4.0**", changelog)
+        self.assertTrue(headings[0].startswith("## v1.4.1"), headings[0])
+        self.assertIn("최신 데이터 버전: **v1.4.1**", changelog)
         for needle in ("137", "80건", "209레코드", "1,011", "97.2%", "migrate_v1_4_0.py", "test_v1_4_0.py"):
             self.assertIn(needle, changelog, needle)
         for doc in ("README.md", "docs/DATA_REFERENCE.md", "docs/TOOLS.md"):
             text = (ROOT / doc).read_text(encoding="utf-8")
-            self.assertIn("v1.4.0", text, doc)
+            self.assertIn("v1.4.1", text, doc)
         card = (ROOT / "dataset_card" / "README.md").read_text(encoding="utf-8")
-        self.assertIn("(v1.4.0,", card)
-        self.assertIn("버전 `v1.4.0`", card)
+        self.assertIn("(v1.4.1,", card)
+        self.assertIn("버전 `v1.4.1`", card)
         self.assertIn("1,011/1,040 (97.2%)", card)
-        self.assertIn("version = {v1.4.0}", card)
+        self.assertIn("version = {v1.4.1}", card)
         self.assertIn("v1.4.0 감사 기반 품질 개선", card)
         taxonomy = (ROOT / "taxonomy.md").read_text(encoding="utf-8")
         self.assertIn("2종 이상이면 `true`", taxonomy)

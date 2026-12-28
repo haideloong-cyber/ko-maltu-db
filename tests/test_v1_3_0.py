@@ -229,7 +229,7 @@ class AvoidExamplesDeBoilerplateTests(unittest.TestCase):
                     exact[ex] += 1
                     cnt[V.normalize_avoid_skeleton(ex, rec)] += 1
         self.assertEqual(sum(exact.values()), 20476)
-        self.assertEqual(len(exact), 20187)
+        self.assertEqual(len(exact), 20189)
         self.assertLessEqual(max(exact.values()), 2)
         self.assertGreaterEqual(len(exact), 20000)
         self.assertLessEqual(max(max(c.values()) for c in per_file.values()), V.AVOID_SKELETON_MAX_PER_FILE)
@@ -387,24 +387,24 @@ class ReleaseV130Tests(unittest.TestCase):
 
     def test_version_bumped_to_1_3_0_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.4.0", citation)
+        self.assertIn("version: 1.4.1", citation)
         self.assertIn("v1.3.0 is a pure quality-upgrade release", citation)
         self.assertIn("v1.2.1 is a splice-cleanup release", citation)
-        self.assertIn('version = "1.4.0"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.4.1"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.4.0")
+        self.assertEqual(ko_maltu.__version__, "1.4.1")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.4.0")
+        self.assertEqual(GP.DATA_VERSION, "v1.4.1")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.4.0")
+        self.assertEqual(sample["data_version"], "v1.4.1")
 
     def test_docs_mention_v130_and_new_scripts(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8") + "\n" + (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         for needle in (
             "v1.3.0",
-            "version-v1.4.0-blue",
+            "version-v1.4.1-blue",
             "eval/release_diff_v1.3.0.md",
             "migrate_v1_3_0.py",
             "test_v1_3_0.py",

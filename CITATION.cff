@@ -116,13 +116,29 @@ abstract: >-
   artifacts were regenerated: leakage audit 32->30 flagged pairs at 0.92,
   DPO wrong_addressing 1,486->1,487 and ending_mismatch 2,181->2,180 (total
   28,605 and 30.00% unchanged).
+  v1.4.1 is a deep-audit defect-fix release (record count, file count and
+  provenance unchanged: 10,866 records, 39 data files, all synthetic_edited,
+  human 0). Spoken-channel messenger jamo (ㅋㅋ/ㅎㅎ/ㅠㅠ/ㅜㅜ, lone ㅠ, ㅇㅋ) in
+  196 records were cleaned: 68 records whose situation is a text/message
+  (including all 100 Track F noisy-message records) were reclassified to chat,
+  and 196 face-to-face/phone utterances were rewritten by hand into natural
+  spoken wording (laughter, sighs, exclamations, neutral endings); a new hard
+  validator rule 14 blocks messenger jamo/abbreviations in spoken-channel
+  records. Track F situation noun duplication ("'... 문의' 문의가") was fixed in
+  39 records, and situation/channel mismatches were resolved (16 mail-writing
+  situations -> email, with greetings/closings added for the new formal-style
+  records; 31 phone-call situations -> spoken). The top avoid_examples ending
+  frames (597/301/299/279/276 occurrences) were redistributed across ~50
+  translationese variants each, leaving 117/102/102/106/105 (every ending frame
+  otherwise capped at <=120, max 121 for a protected v0.9 keyword frame), with
+  uniqueness 20,189 and max duplicate 2 preserved.
 authors:
   - family-names: Kim
     given-names: Jaehyeon
     alias: haideloong-cyber
     website: "https://github.com/haideloong-cyber"
 license: CC-BY-4.0
-version: 1.4.0
+version: 1.4.1
 date-released: 2026-12-28
 url: "https://github.com/haideloong-cyber/ko-maltu-db"
 repository-code: "https://github.com/haideloong-cyber/ko-maltu-db"

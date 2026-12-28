@@ -152,10 +152,11 @@ class DpoRebalanceV08Tests(unittest.TestCase):
         by_type = self.summary["by_rejection_type"]
         # v0.7.0의 유형별 100쌍에서 대폭 증강
         # v1.4.0 이메일 인사·맺음말 정비로 wrong_addressing +1 · ending_mismatch -1 (합계 8,581 유지)
+        # v1.4.1 spoken 자모·Track F·channel·avoid_examples 정리로 taboo_word +2 · modern_slang +1 · ending_mismatch -3 (합계 8,581 유지)
         self.assertEqual(by_type["wrong_addressing"], 1487)
-        self.assertEqual(by_type["taboo_word"], 2457)
-        self.assertEqual(by_type["modern_slang"], 2457)
-        self.assertEqual(by_type["ending_mismatch"], 2180)
+        self.assertEqual(by_type["taboo_word"], 2459)
+        self.assertEqual(by_type["modern_slang"], 2458)
+        self.assertEqual(by_type["ending_mismatch"], 2177)
         self.assertEqual(sum(by_type[t] for t in DPO.SHEET_VIOLATION_TYPES), 8581)
 
     def test_all_pairs_contract_and_synthetic_detection_100pct(self):

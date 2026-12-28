@@ -2,8 +2,19 @@
 
 `ko-maltu-db`의 버전별 변경 기록입니다. v1.3.2에서 기존 `README.md` 상단·본문에 길게 쌓여 있던 v0.1.0~v1.3.1 패치노트와 로드맵 연혁을 원문 그대로 이 파일로 옮겼습니다. 현재 데이터 규모·사용법은 [README.md](README.md), 상세 데이터 레퍼런스는 [docs/DATA_REFERENCE.md](docs/DATA_REFERENCE.md), 도구 사용법은 [docs/TOOLS.md](docs/TOOLS.md)를 참고하세요.
 
-- 최신 데이터 버전: **v1.4.0** (10,866건 · 데이터 JSONL 39개 · 캐릭터 시트 100종 · 전부 `provenance: "synthetic_edited"` · `human` 0건)
+- 최신 데이터 버전: **v1.4.1** (10,866건 · 데이터 JSONL 39개 · 캐릭터 시트 100종 · 전부 `provenance: "synthetic_edited"` · `human` 0건)
 
+
+## v1.4.1 (2026-12-28) — 심층 감사 결함 1~4번 일괄 개선 (spoken 자모 · Track F · channel 정합성 · `avoid_examples` 끝맺음 분산)
+
+**레코드 수·파일 수·트랙 분포·`provenance`는 v1.4.0과 동일**합니다(10,866건 · 데이터 JSONL 39개 · 캐릭터 시트 100종 · 전부 `provenance: "synthetic_edited"`, `human` 0건). v1.4.0 원문 심층 감사에서 지목한 결함 4가지를 레코드 단위로 정비해 `data/` **32개 파일 · 1,702레코드**를 수정했습니다(`scripts/migrate_v1_4_1.py`).
+
+- **① `spoken` 채널 메신저 자모 정비**: `channel: spoken` 발화에 `ㅋㅋ/ㅎㅎ/ㅠㅠ/ㅜㅜ`가 들어 있던 **176레코드**(lone `ㅠ`·`ㅇㅋ`까지 넓히면 **196레코드**)를 전수 확인했습니다. Track F처럼 `situation`이 문자·메시지인 **68레코드**(Track F 45 + 생성형/멀티턴/시드 23)는 `channel: "chat"`으로 통일하고, 실제 대면·통화 상황 **196레코드**는 레코드마다 자모를 웃음(하하·후후·호호·히히·허허)·숨(아휴·으휴·하아)·감탄·자연스러운 종결로 손으로 다듬었습니다(의미·말투 보존 · 멀티턴 51턴 포함). `scripts/validate.py` **규칙 14**(`spoken` 채널의 메신저 자모·`ㅇㅋ` 금지, 하드 오류) 추가.
+- **② Track F(`noise_oof_defense_v11.jsonl`) 정비**: `"'세탁소 영업시간 문의' 문의가 온 상황"`처럼 명사가 겹치던 `situation` **39건**을 카테고리별로 자연스러운 상황 문장(`"오타가 잔뜩 섞인 메시지로 세탁소 영업시간을 묻는 상황"`)으로 재작성했습니다(`input`·`response`·`defense_strategy` 의미 보존). Track F는 `situation`이 모두 메시지로 온 상황이므로 **45건 → `channel: "chat"`으로 통일**(Track F `chat` 55→100 · `spoken` 0).
+- **③ `situation` ↔ `channel` 불일치 47건 정비**: 메일 작성 상황인데 `email`이 아니던 **16건**(`g0281~g0288` 첫 인사 메일 · `g0593~g0600` 사업 제안 거절 메일)을 `channel: "email"`로 정리하고, 새로 격식 6말투 이메일이 된 4건 중 인사·맺음말이 없던 `g0286_dry_logical`·`g0597_customer_support`·`g0599_polite_warm`에 인사·맺음말을 보완했습니다(`g0282`의 `ㅋㅋ` 제거). 전화·통화 상황인데 `chat`이던 **31건**(`g0340`·`g1002`·`g1004`·`g1008` 등)은 `channel: "spoken"`으로 정리(자모 있던 4건은 구두 표현으로 정리). 결과: 메일·전화 불일치 0건, `email` 295→311건(격식 6말투 이메일 228건 전부 인사·맺음말 `both` 100% 유지 · `both` 224→232 · 누락 64건은 비격식).
+- **④ `avoid_examples` 상위 끝맺음 쏠림 분산**: 597·301·299·279·276건이던 상위 5개 종결 프레임(`드리는 것이 가능합니다`·`황이라서 연락드렸습니다`·`상황을 접수하였습니다`·`협조를 부탁드립니다`·`우시겠지만 부탁드립니다`)을 각각 100건(+v0.9 보호 샤드 0~17건)만 남기고, 레코드별 앞부분(상황·의도 맥락)은 그대로 둔 채 50여 종의 번역투·문어체 대체 종결 풀에서 결정적으로 골라 재작성했습니다 → **117/102/102/106/105건**. 120건을 넘던 나머지 14개 종결 프레임(`인하여 연락드렸습니다` 170 · `한 답변을 부탁드립니다` 170 · `개선을 부탁드립니다` 162 등)도 같은 방식으로 120건 이하로 낮춰 **120건 초과 프레임 14→1건**(최대 121 — `문의해 주시기 바랍니다`, `short_reactions_v9` 키워드 불변식 보호로 유지). 총 **1,473개 항목** 재작성. 고유 20,187→**20,189종** · 동일 문자열 최대 반복 2회 · 골격 ≤5/파일 · v0.9 샤드(AI 회귀·키워드) 불변식 유지.
+- **연동 산출물 재계산**: 누수 감사 0.92 기준 **30쌍 유지**(병렬 변이 7 · 문장부호 3 · 준중복 20, 완전 중복 0), DPO **28,605페어 · 시트 위반 8,581(30.00%)** 유지(`taboo_word` 2,457→2,459 · `modern_slang` 2,457→2,458 · `ending_mismatch` 2,180→2,177 · `wrong_addressing` 1,487 유지). `eval/leakage_report_v1.json`·`eval/LEAKAGE_REPORT.md`, `eval/human_golden_candidates_styles_108.csv`·`.md`, `eval/human_golden_quick30.csv`·`.md`(전 행 `approved` 빈칸·`synthetic_edited` 유지) 재생성.
+- **테스트·문서·릴리즈 산출물**: `eval/QUALITY_AUDIT_v1.4.1.md`(v1.4.0→v1.4.1 전후 비교), `eval/release_diff_v1.4.1.md`·`.json`(32개 파일 변경 · 1,702레코드), `data/SHA256SUMS`(41개 파일 중 32개 변경), `tests/test_v1_4_1.py` 추가, 기존 테스트 실측치 갱신. 버전 `1.4.1`(`CITATION.cff` `version: 1.4.1`·`date-released: 2026-12-28`, `pyproject.toml`, `ko_maltu/__init__.py`, `scripts/export_game_prompts.py`, `examples/game_prompts_sample.json`, README 배지, `dataset_card/README.md` 머리말). `.github/workflows/validate.yml` 미수정, `eval/BENCHMARK.md` TBD 유지, `human` 0건 유지.
 
 ## v1.4.0 (2026-12-28) — 감사 기반 품질 개선 (이메일 인사·맺음말 · `style_shift` 정합성 · `channel` 정리)
 

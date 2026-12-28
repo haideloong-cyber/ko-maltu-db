@@ -80,7 +80,7 @@ class ReadmeAndChangelogTests(unittest.TestCase):
         self.assertLess(len(readme.encode("utf-8")), 40_000, "README.md should stay a compact overview")
         self.assertLess(len(readme.splitlines()), 300)
         for needle in (
-            "version-v1.4.0-blue",
+            "version-v1.4.1-blue",
             "10,866건",
             "39개",
             "CHANGELOG.md",
@@ -112,7 +112,7 @@ class ReadmeAndChangelogTests(unittest.TestCase):
     def test_changelog_contains_v132_and_preserved_patch_notes(self):
         text = CHANGELOG.read_text(encoding="utf-8")
         headings = [ln for ln in text.splitlines() if ln.startswith("## ")]
-        self.assertTrue(headings[0].startswith("## v1.4.0"), headings[0])
+        self.assertTrue(headings[0].startswith("## v1.4.1"), headings[0])
         self.assertTrue(any(h.startswith("## v1.3.2") for h in headings))
         for needle in (
             "## v1.3.1",
@@ -149,10 +149,10 @@ class ReadmeAndChangelogTests(unittest.TestCase):
     def test_split_docs_exist(self):
         ref = (ROOT / "docs" / "DATA_REFERENCE.md").read_text(encoding="utf-8")
         tools = (ROOT / "docs" / "TOOLS.md").read_text(encoding="utf-8")
-        self.assertIn("v1.4.0", ref)
+        self.assertIn("v1.4.1", ref)
         self.assertIn("OK: 10866 records across 39 file(s)", ref)
         self.assertIn("10,866건", ref)
-        self.assertIn("v1.4.0", tools)
+        self.assertIn("v1.4.1", tools)
         self.assertIn("human_golden_quick30.csv", tools)
         self.assertIn("10,966건", tools)
         self.assertNotIn("10,740건", tools)
@@ -177,14 +177,14 @@ class QualityAuditTests(unittest.TestCase):
             self.assertIn(needle, audit, needle)
         # v1.4.0에서 데이터를 갱신한 뒤의 현재 수치 (상세 검증은 tests/test_v1_4_0.py)
         emails = [rec for _t, _p, rec in _all_pairs() if rec.get("channel") == "email"]
-        self.assertEqual(len(emails), 295)
+        self.assertEqual(len(emails), 311)
         counts = Counter()
         for rec in emails:
             st = V.email_channel_status(rec)
             self.assertIsNotNone(st)
             g, c = st["has_greeting"], st["has_closing"]
             counts["both" if g and c else "greeting_only" if g else "closing_only" if c else "none"] += 1
-        self.assertEqual(counts, Counter({"both": 224, "none": 57, "closing_only": 8, "greeting_only": 6}))
+        self.assertEqual(counts, Counter({"both": 232, "none": 64, "closing_only": 9, "greeting_only": 6}))
         # style_shift
         mt = [rec for track, _p, rec in _all_pairs() if track == "multiturn"]
         shift_true = sum(1 for rec in mt if rec.get("style_shift") is True)
@@ -269,28 +269,28 @@ class HumanGoldenQuick30Tests(unittest.TestCase):
 class ReleaseV132Tests(unittest.TestCase):
     def test_version_bumped_to_1_3_2_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.4.0", citation)
+        self.assertIn("version: 1.4.1", citation)
         self.assertIn("date-released: 2026-12-28", citation)
         self.assertIn("v1.3.2 is a documentation, quality-audit and human-review-sheet maintenance", citation)
         self.assertIn("v1.3.1 is a native-Korean phrasing, register and dialect-naturalness polish", citation)
-        self.assertIn('version = "1.4.0"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.4.1"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.4.0")
+        self.assertEqual(ko_maltu.__version__, "1.4.1")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.4.0")
+        self.assertEqual(GP.DATA_VERSION, "v1.4.1")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.4.0")
+        self.assertEqual(sample["data_version"], "v1.4.1")
         self.assertEqual(sample["prompt_count"], 12)
 
     def test_dataset_card_updated_and_stale_figures_fixed(self):
         card = (ROOT / "dataset_card" / "README.md").read_text(encoding="utf-8")
         heading_lines = [ln for ln in card.splitlines() if ln.startswith("**한국어 사람 말투 데이터셋 (")]
         self.assertEqual(len(heading_lines), 1)
-        self.assertIn("(v1.4.0,", heading_lines[0])
-        self.assertIn("버전 `v1.4.0`", card)
-        self.assertIn("version = {v1.4.0}", card)
+        self.assertIn("(v1.4.1,", heading_lines[0])
+        self.assertIn("버전 `v1.4.1`", card)
+        self.assertIn("version = {v1.4.1}", card)
         self.assertNotIn("버전 `v1.3.1`", card)
         self.assertNotIn("version = {v1.3.1}", card)
         for needle in (

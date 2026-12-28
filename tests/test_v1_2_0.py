@@ -281,10 +281,10 @@ class EmailChannelRuleTests(unittest.TestCase):
             elif not st["has_greeting"] and not st["has_closing"]:
                 missing_both += 1
         # v1.4.0: email 313→295 (비격식 10건 chat · 전화 상황 8건 spoken으로 정리),
-        # 격식 6말투 224건 전부 인사·맺음말 완비 → both 15→224 · 잔여 누락은 방언·캐릭터 말투 57건
-        self.assertEqual(total, 295)
-        self.assertEqual(both, 224)
-        self.assertEqual(missing_both, 57)
+        # v1.4.1: 메일 작성 상황 16건 email 편입 → email 311 · both 232 · 누락 64(방언 46 + 캐릭터 18)
+        self.assertEqual(total, 311)
+        self.assertEqual(both, 232)
+        self.assertEqual(missing_both, 64)
 
     def test_validator_main_reports_warnings_but_exits_zero(self):
         buf_err = io.StringIO()
@@ -623,23 +623,23 @@ class ReleaseV120Tests(unittest.TestCase):
 
     def test_version_bumped_to_1_2_0_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.4.0", citation)
+        self.assertIn("version: 1.4.1", citation)
         self.assertIn("v1.2.0 is a data-quality and regression-scaffolding release", citation)
-        self.assertIn('version = "1.4.0"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.4.1"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.4.0")
+        self.assertEqual(ko_maltu.__version__, "1.4.1")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.4.0")
+        self.assertEqual(GP.DATA_VERSION, "v1.4.1")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.4.0")
+        self.assertEqual(sample["data_version"], "v1.4.1")
 
     def test_docs_mention_v120(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8") + "\n" + (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         for needle in (
             "v1.2.0",
-            "version-v1.4.0-blue",
+            "version-v1.4.1-blue",
             "eval/release_diff_v1.2.0.md",
             "migrate_v1_2_0.py",
             "HUMAN_REGRESSION_GUIDE.md",

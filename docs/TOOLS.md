@@ -1,4 +1,4 @@
-# ko-maltu-db 도구 가이드 (v1.4.0)
+# ko-maltu-db 도구 가이드 (v1.4.1)
 
 이 문서는 `README.md`에서 분리한 상세 도구 사용법입니다. 현재 데이터 규모·빠른 시작은 [README.md](../README.md), 데이터 구성·포맷은 [DATA_REFERENCE.md](DATA_REFERENCE.md), 버전별 변경 기록은 [CHANGELOG.md](../CHANGELOG.md)를 참고하세요.
 
@@ -38,7 +38,7 @@ print(bundle["taboo_words"], bundle["avoid_words"])
 
 ```bash
 python3 scripts/validate.py              # 6트랙 자동 라우팅 검증 · 0 errors면 통계 출력 (v1.2.0 경고는 비치명)
-python3 -m unittest discover -s tests -v # 단위 테스트 전체 (v1.4.0 tests/test_v1_4_0.py 포함)
+python3 -m unittest discover -s tests -v # 단위 테스트 전체 (v1.4.1 tests/test_v1_4_1.py 포함)
 ```
 
 `validate.py`는 3개 스키마의 `type`, `required`, `enum`, `minLength`, `maxLength`, `pattern`, `items`, `minItems`, `maxItems`, `uniqueItems`, `additionalProperties`를 모두 실제로 검증합니다. 트랙 A는 추가로 중복 `id`·`(group_id, style)`·`text`, `base_text == text`, 그룹 내 `domain`/`category`/`situation`/`base_text` 일관성을 검사합니다(`relationship` 가변성은 의도된 설계로 제외). 트랙 B·C는 중복 `id`·중복 `text`, 번역투 금지어, `verified: true`, 트랙 C의 턴 번호 연속성·화자 A/B 교대까지 검사하며, 트랙을 넘어 `id`·발화 `text`가 겹치지 않는지도 확인합니다. `validate.py`는 폴더 구조를 보고 자동으로 라우팅합니다(`data/generative/`→생성형, `data/multiturn/`→멀티턴, 그 외→리라이트). v1.0.0부터는 **교차 검증 규칙 3종**(반말 어미+높임 호칭 충돌, 금기어·허용/금지 어미 불일치, `max_sentence_chars` 초과)도 함께 검사합니다. 함수 단위: `find_informal_honorific_conflicts(text, style=)` · `find_ending_rule_conflicts(sheet)` · `validate_constrained_text(...)` · `validate_record_against_sheet(rec, sheet)`.
@@ -119,10 +119,10 @@ python3 scripts/export_dpo.py --sheet-format json --out dist/dpo_all.jsonl --sho
 | `rejection_type` | 건수 | 생성 방식 |
 | --- | ---: | --- |
 | `avoid_example` | 20,024 | 3트랙 10,640건(트랙 D·E·F 제외)의 모든 `avoid_examples` 항목을 `rejected`로 승격, `chosen`은 정답 발화(멀티턴은 첫 응답자 B 턴) |
-| `wrong_addressing` | 1,486 | 시트 `sample_line` 100쌍 + 실제 레코드 기반 1,386쌍: 유효 호칭(`self_term`/`target_term`)을 `forbidden_terms`로 교체(없으면 삽입) |
-| `taboo_word` | 2,457 | 시트 `sample_line` 100쌍 + 실제 레코드 기반 2,357쌍: 세계관 금기어(슬랭 제외)를 문장에 삽입 |
-| `modern_slang` | 2,457 | 시트 `sample_line` 100쌍 + 실제 레코드 기반 2,357쌍: 현대 슬랭을 문장에 삽입 |
-| `ending_mismatch` | 2,181 | 시트 `sample_line` 100쌍 + 실제 레코드 기반 2,081쌍: `allowed_endings` 종결어미를 `forbidden_endings`로 교체 |
+| `wrong_addressing` | 1,487 | 시트 `sample_line` 100쌍 + 실제 레코드 기반 1,386쌍: 유효 호칭(`self_term`/`target_term`)을 `forbidden_terms`로 교체(없으면 삽입) |
+| `taboo_word` | 2,459 | 시트 `sample_line` 100쌍 + 실제 레코드 기반 2,357쌍: 세계관 금기어(슬랭 제외)를 문장에 삽입 |
+| `modern_slang` | 2,458 | 시트 `sample_line` 100쌍 + 실제 레코드 기반 2,357쌍: 현대 슬랭을 문장에 삽입 |
+| `ending_mismatch` | 2,177 | 시트 `sample_line` 100쌍 + 실제 레코드 기반 2,081쌍: `allowed_endings` 종결어미를 `forbidden_endings`로 교체 |
 | **합계** | **28,605** | **시트 위반 비중 30.00% (8,581/28,605)** · train 23,694(시트 위반 7,108 = 30.00%) · eval_unseen 4,911(1,473 = 29.99%) |
 
 - **리밸런싱 규칙**: 스플릿별 `target = round(avoid × 0.30 / 0.70)`로 시트 위반 반례 목표 수를 정하고, `sheet_id × rejection_type` 버킷을 라운드로빈으로 돌며 시트 100종과 위반 유형 4종에 고르게 배분합니다(결정적). 합성 반례는 `chosen`이 해당 지표에서 깨끗한 레코드만 고르고, `rejected`를 `sheet_lib.analyze_text`로 검사해 의도한 위반이 검출되는 것만 채택합니다.
@@ -247,7 +247,7 @@ python3 scripts/export_game_prompts.py --sheet-ids cs001,cs006,cs016,cs025,cs031
 
 - 캐릭터 시트 렌더링 + 같은 `style`의 실제 대사 예시 3~5개(기본 4개; rewrite 트랙 우선, 서로 다른 상황 `group_id`에서 결정적 선택) + 출력 규칙(호칭·허용/금지 종결어미·금기어·최대 길이)을 하나의 `system_prompt`로 묶습니다.
 - 출력 JSON: `schema: "ko-maltu-db-game-prompts"`, `prompts[]`에 `sheet_id`·`split`·`style`·`rules`·`few_shot_examples`·`system_prompt`. `--md-out`으로 Markdown 미리보기도 가능합니다. Unity/Unreal/Godot의 system prompt 또는 LLM API에 파인튜닝 없이 바로 사용합니다.
-- 추적 샘플 `examples/game_prompts_sample.json`: 12시트(train/eval_unseen 혼합) × 4예시, 약 52KB(`prompt_count: 12`, `data_version: v1.4.0`). `dist/`는 `.gitignore` 대상이므로 샘플은 `examples/`에 둡니다. `--out` 기본값은 하위 호환을 위해 `dist/game_prompts.json`을 유지합니다.
+- 추적 샘플 `examples/game_prompts_sample.json`: 12시트(train/eval_unseen 혼합) × 4예시, 약 52KB(`prompt_count: 12`, `data_version: v1.4.1`). `dist/`는 `.gitignore` 대상이므로 샘플은 `examples/`에 둡니다. `--out` 기본값은 하위 호환을 위해 `dist/game_prompts.json`을 유지합니다.
 
 ### 릴리즈 diff 자동화 (`scripts/release_diff.py`, v1.0.0)
 
@@ -291,7 +291,7 @@ sft = load_dataset("haideloong-cyber/ko-maltu-db", "sft_openai")        # sft_op
 rub = load_dataset("haideloong-cyber/ko-maltu-db", "unseen_60_rubric")   # unseen_60_rubric.jsonl (eval)
 ```
 
-- **HF `configs` 16종 (v1.2.0 갱신, v1.4.0 기준 유지)**: `default` · `generative` · `multiturn` · `long_horizon_v11`(26대화 · 240턴) · `emotion_matrix_v11`(100) · `noise_oof_defense_v11`(100) · `character_sheets_train` · `character_sheets_eval_unseen` · `sft_openai` · `sft_sharegpt` · `sft_sheet_train_openai` · `sft_sheet_eval_unseen_openai` · `dpo_stage1_translationese` · `dpo_stage2_sheet_compliance` · `dpo_eval_unseen_balanced` · `unseen_60_rubric`. 실제 HF 저장소 루트에 올라가 있는 JSONL 16개와 1:1입니다. 전체 표와 행 수는 `dataset_card/README.md`(→ `dist/README.md`)에 있습니다.
+- **HF `configs` 16종 (v1.2.0 갱신, v1.4.1 기준 유지)**: `default` · `generative` · `multiturn` · `long_horizon_v11`(26대화 · 240턴) · `emotion_matrix_v11`(100) · `noise_oof_defense_v11`(100) · `character_sheets_train` · `character_sheets_eval_unseen` · `sft_openai` · `sft_sharegpt` · `sft_sheet_train_openai` · `sft_sheet_eval_unseen_openai` · `dpo_stage1_translationese` · `dpo_stage2_sheet_compliance` · `dpo_eval_unseen_balanced` · `unseen_60_rubric`. 실제 HF 저장소 루트에 올라가 있는 JSONL 16개와 1:1입니다. 전체 표와 행 수는 `dataset_card/README.md`(→ `dist/README.md`)에 있습니다.
 
 ### 인간 검수 골든 시트 & `provenance: human` 반영 (v1.0.1)
 
