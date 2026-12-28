@@ -268,9 +268,10 @@ class CasualRegisterTests(unittest.TestCase):
             elif len(styles) == 1:
                 # v1.3.1에서 relabel 뒤 단일 스타일이 된 대화는 style_shift:false로 맞췄다
                 self.assertEqual(rec.get("style_shift"), False, rec["id"])
+        # v1.4.0: style_shift:false + 혼합 스타일 13대화를 true로 정합화 → 1,011/1,040 (97.2%)
         self.assertEqual(total, 1040)
-        self.assertEqual(true_count, 998)
-        self.assertEqual(round(true_count / total * 100, 1), 96.0)
+        self.assertEqual(true_count, 1011)
+        self.assertEqual(round(true_count / total * 100, 1), 97.2)
 
 
 # ---------------------------------------------------------------------------
@@ -499,33 +500,34 @@ class ReleaseV131Tests(unittest.TestCase):
 
     def test_version_bumped_to_1_3_1_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.3.2", citation)
+        self.assertIn("version: 1.4.0", citation)
         self.assertIn("v1.3.1 is a native-Korean phrasing, register and dialect-naturalness polish", citation)
         self.assertIn("v1.3.0 is a pure quality-upgrade release", citation)
         self.assertIn("v1.2.1 is a splice-cleanup release", citation)
-        self.assertIn('version = "1.3.2"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.4.0"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.3.2")
+        self.assertEqual(ko_maltu.__version__, "1.4.0")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.3.2")
+        self.assertEqual(GP.DATA_VERSION, "v1.4.0")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.3.2")
+        self.assertEqual(sample["data_version"], "v1.4.0")
         self.assertEqual(sample["prompt_count"], 12)
 
     def test_dataset_card_intro_heading_and_version_consistency(self):
         card = (ROOT / "dataset_card" / "README.md").read_text(encoding="utf-8")
         heading_lines = [ln for ln in card.splitlines() if ln.startswith("**한국어 사람 말투 데이터셋 (")]
         self.assertEqual(len(heading_lines), 1)
-        self.assertIn("(v1.3.2,", heading_lines[0])
+        self.assertIn("(v1.4.0,", heading_lines[0])
         self.assertNotIn("(v1.2.1,", card)
         self.assertNotIn("(v1.3.0,", card)
-        self.assertIn("버전 `v1.3.2`", card)
+        self.assertIn("버전 `v1.4.0`", card)
         self.assertNotIn("버전 `v1.3.0`", card)
-        self.assertIn("version = {v1.3.2}", card)
+        self.assertIn("version = {v1.4.0}", card)
         self.assertNotIn("version = {v1.2.0}", card)
-        self.assertIn("998/1,040 (96.0%)", card)
+        # v1.4.0에서 1,011/1,040 (97.2%)로 갱신 (v1.3.1 문단의 998/1,040, 96.0% 기록은 보존)
+        self.assertIn("1,011/1,040 (97.2%)", card)
         self.assertNotIn("98.5%", card)
         for needle in ("v1.3.1", "271개 발화", "release_diff_v1.3.1", "확인하셨나요", "규칙 12"):
             self.assertIn(needle, card, needle)
@@ -537,11 +539,10 @@ class ReleaseV131Tests(unittest.TestCase):
         readme = (ROOT / "README.md").read_text(encoding="utf-8") + "\n" + (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         for needle in (
             "v1.3.1",
-            "version-v1.3.2-blue",
+            "version-v1.4.0-blue",
             "eval/release_diff_v1.3.1.md",
             "migrate_v1_3_1.py",
             "test_v1_3_1.py",
-            "998/1,040 (96.0%)",
             "271개 발화",
             "확인하셨나요",
             "곁에서 끝까지 함께",
@@ -550,7 +551,8 @@ class ReleaseV131Tests(unittest.TestCase):
         ):
             self.assertIn(needle, readme, needle)
         self.assertNotIn("version-v1.3.0-blue", readme)
-        self.assertIn("**`style_shift: true` 998/1,040 (96.0%)**", readme)
+        # v1.4.0에서 README 현재 수치를 1,011/1,040 (97.2%)로 갱신 (v1.3.1 패치노트의 998/1,040, 96.0%는 CHANGELOG에 보존)
+        self.assertIn("**`style_shift: true` 1,011/1,040 (97.2%)**", (ROOT / "README.md").read_text(encoding="utf-8"))
         contrib = (ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
         for needle in ("v1.3.1", "migrate_v1_3_1.py", "test_v1_3_1.py", "규칙 12", "271발화", "확인되셨"):
             self.assertIn(needle, contrib, needle)

@@ -2,8 +2,18 @@
 
 `ko-maltu-db`의 버전별 변경 기록입니다. v1.3.2에서 기존 `README.md` 상단·본문에 길게 쌓여 있던 v0.1.0~v1.3.1 패치노트와 로드맵 연혁을 원문 그대로 이 파일로 옮겼습니다. 현재 데이터 규모·사용법은 [README.md](README.md), 상세 데이터 레퍼런스는 [docs/DATA_REFERENCE.md](docs/DATA_REFERENCE.md), 도구 사용법은 [docs/TOOLS.md](docs/TOOLS.md)를 참고하세요.
 
-- 최신 데이터 버전: **v1.3.2** (10,866건 · 데이터 JSONL 39개 · 캐릭터 시트 100종 · 전부 `provenance: "synthetic_edited"` · `human` 0건)
+- 최신 데이터 버전: **v1.4.0** (10,866건 · 데이터 JSONL 39개 · 캐릭터 시트 100종 · 전부 `provenance: "synthetic_edited"` · `human` 0건)
 
+
+## v1.4.0 (2026-12-28) — 감사 기반 품질 개선 (이메일 인사·맺음말 · `style_shift` 정합성 · `channel` 정리)
+
+**레코드 수·파일 수·트랙 분포·`provenance`는 v1.3.2와 동일**합니다(10,866건 · 데이터 JSONL 39개 · 캐릭터 시트 100종 · 전부 `provenance: "synthetic_edited"`, `human` 0건). `eval/QUALITY_AUDIT_v1.3.2.md` 감사에서 지목한 결함을 레코드 단위로 다듬어 `data/` **16개 파일 · 240레코드**(단일 183 + 멀티턴 26대화 41턴 본문 편집, 필드 정리 31)를 수정했습니다.
+
+- **격식 6말투 이메일 인사·맺음말 정비 (`scripts/migrate_v1_4_0.py`)**: `EMAIL_FORMAL_STYLES`(`formal_deferential`·`formal_soft`·`dry_logical`·`customer_support`·`polite_neutral`·`polite_warm`) `channel: email` 232건 중 인사·맺음말이 둘 다 없던 **137건**(단일 122 + 멀티턴 15)과 한쪽만 있던 **80건**(단일 69 + 멀티턴 11)을 전수 정비했습니다. 전화 문의 `situation` 8건(`g1001`·`g1006`·`g1042`·`g1258`·`g1289`·`g1294`·`g2019`·`g2020`)은 `spoken`으로 정리하고, 나머지 **209레코드**(단일 183 + 멀티턴 26)에 `situation`·`intent`·`domain`·관계·말투에 맞는 인사·맺음말을 직접 확정해 넣었습니다. 호칭 35종·맺음말 62종 변주(예: `안녕하세요, 담당자님. … 확인 부탁드립니다.` · `안녕하십니까. … 양해 부탁드립니다.` · `안녕하세요, 고객님. … 조금만 기다려 주세요.`). 결과: 격식 이메일 **224/224건 `both`(100%)**, 이메일 전체 `both` 15→224건·둘 다 없음 204→57건(남은 57건은 방언 44 + Track A 캐릭터 말투 13).
+- **`style_shift` 정의 통일 + 불일치 13대화 정합화**: `style_shift` = "대화 안 턴 `style`이 2종 이상이면 `true`, 모든 턴이 같은 `style`이면 `false`(화자별 말투 차이 포함)"으로 `taxonomy.md`·`dataset_card/README.md`·`scripts/validate.py` 규칙 13에 명시했습니다. `style_shift: false`인데 턴 `style`이 2종 이상이던 13대화(`m0004`·`m0008`·`m0010`·`m0015`·`m0019`·`m0024`·`m0029`·`m0031`·`m0036`·`m0044`·`m0054`·`m0057`·`m0059`)는 대사·턴 스타일은 그대로 두고 `style_shift`만 `true`로 바로잡아 **998→1,011/1,040 (96.0%→97.2%)**, `false`+혼합 스타일 0건이 되었습니다. `validate.py` 규칙 13은 이를 경고(비치명)로 집계합니다.
+- **`channel` 정리**: Track A `s0127`·`s0138`의 비격식 `casual_friend`·`casual_playful`·`casual_blunt`·`casual_shy`·`chat_short` 10건은 `email`→`chat`, 전화 문의 상황 격식 8건은 `email`→`spoken`으로 정리했습니다(`email` 313→295건: Track A 46→36 · B 225→217 · C 32 · E 10). 방언 5종 이메일 55건과 Track A 캐릭터 말투 14건, 혼합 멀티턴 2건(`m0192`·`m1012`)은 의도된 조합으로 두었습니다.
+- **연동 산출물 재계산**: 누수 감사 0.92 기준 **32→30쌍**(병렬 변이 7 · 문장부호 3 · 준중복 22→20; 0.95 13→12쌍, 완전 중복 0), DPO 28,605페어·시트 위반 8,581(30.00%) 유지(`wrong_addressing` 1,486→1,487 · `ending_mismatch` 2,181→2,180). `eval/leakage_report_v1.json`·`eval/LEAKAGE_REPORT.md`, `eval/human_golden_candidates_styles_108.csv`·`.md`, `eval/human_golden_quick30.csv`·`.md`(전 행 `approved` 빈칸·`synthetic_edited` 유지)를 재생성했습니다.
+- **테스트·문서·릴리즈 산출물**: `eval/QUALITY_AUDIT_v1.4.0.md`(v1.3.2→v1.4.0 전후 비교), `eval/release_diff_v1.4.0.md`·`.json`, `data/SHA256SUMS`(41개 파일 중 16개 변경), `tests/test_v1_4_0.py` 추가, 기존 테스트의 실측치 하드코딩을 새 수치로 갱신. 버전 `1.4.0`(`CITATION.cff` date-released `2026-12-28`, `pyproject.toml`, `ko_maltu/__init__.py`, `scripts/export_game_prompts.py`, `examples/game_prompts_sample.json`, README 배지, `dataset_card/README.md` 머리말). `.github/workflows/validate.yml` 미수정, `eval/BENCHMARK.md` TBD 유지, `human` 0건 유지.
 
 ## v1.3.2 (2026-12-28) — 문서·감사·검수 시트 정비 (데이터 무변경)
 

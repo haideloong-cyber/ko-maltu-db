@@ -151,10 +151,11 @@ class DpoRebalanceV08Tests(unittest.TestCase):
     def test_sheet_violation_types_augmented_beyond_100_each(self):
         by_type = self.summary["by_rejection_type"]
         # v0.7.0의 유형별 100쌍에서 대폭 증강
-        self.assertEqual(by_type["wrong_addressing"], 1486)
+        # v1.4.0 이메일 인사·맺음말 정비로 wrong_addressing +1 · ending_mismatch -1 (합계 8,581 유지)
+        self.assertEqual(by_type["wrong_addressing"], 1487)
         self.assertEqual(by_type["taboo_word"], 2457)
         self.assertEqual(by_type["modern_slang"], 2457)
-        self.assertEqual(by_type["ending_mismatch"], 2181)
+        self.assertEqual(by_type["ending_mismatch"], 2180)
         self.assertEqual(sum(by_type[t] for t in DPO.SHEET_VIOLATION_TYPES), 8581)
 
     def test_all_pairs_contract_and_synthetic_detection_100pct(self):
@@ -251,10 +252,11 @@ class AuditLeakageV08Tests(unittest.TestCase):
         self.assertEqual(r["threshold"], 0.92)
         self.assertTrue(r["threshold_exceeded"])
         self.assertEqual(r["sheets"]["flagged_count"], 0)
-        self.assertEqual(r["sft"]["flagged_count"], 32)
+        # v1.4.0 이메일 인사·맺음말 정비로 준중복 2쌍이 임계치 아래로 내려가 32→30쌍
+        self.assertEqual(r["sft"]["flagged_count"], 30)
         self.assertEqual(r["sft"]["classification_summary"]["parallel_style_variation"]["count"], 7)
         self.assertEqual(r["sft"]["classification_summary"]["punctuation_only_repetition"]["count"], 3)
-        self.assertEqual(r["sft"]["classification_summary"]["near_duplicate_template_repetition"]["count"], 22)
+        self.assertEqual(r["sft"]["classification_summary"]["near_duplicate_template_repetition"]["count"], 20)
         for name in ("sheets", "sft"):
             rep = r[name]
             self.assertEqual(rep["exact_overlap"]["count"], 0)

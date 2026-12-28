@@ -3,7 +3,7 @@
   "top_k": 5,
   "threshold_exceeded": true,
   "warnings": [
-    "sft: max_similarity 0.9863 > threshold 0.92 (32 flagged pair(s))"
+    "sft: max_similarity 0.9863 > threshold 0.92 (30 flagged pair(s))"
   ],
   "sheets": {
     "train_count": 80,
@@ -120,28 +120,28 @@
     },
     "ngram_overlap": {
       "char_3": {
-        "eval_ngrams": 53469,
-        "matched": 49192,
-        "containment_pct": 92.0,
-        "mean_eval_doc_containment_pct": 91.59
+        "eval_ngrams": 54004,
+        "matched": 49721,
+        "containment_pct": 92.07,
+        "mean_eval_doc_containment_pct": 91.63
       },
       "char_4": {
-        "eval_ngrams": 51967,
-        "matched": 41396,
-        "containment_pct": 79.66,
-        "mean_eval_doc_containment_pct": 78.91
+        "eval_ngrams": 52528,
+        "matched": 41943,
+        "containment_pct": 79.85,
+        "mean_eval_doc_containment_pct": 79.01
       },
       "word_3": {
-        "eval_ngrams": 11109,
-        "matched": 2226,
-        "containment_pct": 20.04,
-        "mean_eval_doc_containment_pct": 18.15
+        "eval_ngrams": 11212,
+        "matched": 2245,
+        "containment_pct": 20.02,
+        "mean_eval_doc_containment_pct": 18.14
       },
       "word_4": {
-        "eval_ngrams": 9310,
-        "matched": 971,
-        "containment_pct": 10.43,
-        "mean_eval_doc_containment_pct": 8.74
+        "eval_ngrams": 9413,
+        "matched": 975,
+        "containment_pct": 10.36,
+        "mean_eval_doc_containment_pct": 8.69
       }
     },
     "top_pairs": [
@@ -176,16 +176,6 @@
         "train_preview": "시금치 한 단의 단가와 원산지 확인 부탁드립니다."
       },
       {
-        "similarity": 0.973,
-        "sequence_matcher": 0.973,
-        "word3_jaccard": 0.4,
-        "char3_jaccard": 0.8333,
-        "eval_id": "s0029_formal_deferential@cs083",
-        "train_id": "g1325_formal_deferential@cs039",
-        "eval_preview": "초안을 잘 보았습니다. 몇 가지 부분만 보완하시면 더 좋겠습니다.",
-        "train_preview": "초안을 잘 살펴보았습니다. 몇 가지 부분만 보완하시면 더 좋겠습니다."
-      },
-      {
         "similarity": 0.9706,
         "sequence_matcher": 0.9706,
         "word3_jaccard": 0.4545,
@@ -194,9 +184,19 @@
         "train_id": "g0742_casual_friend@cs074",
         "eval_preview": "택배 대신 받아줘서 진짜 고마워, 다음에 맛있는 거 사 줄게.",
         "train_preview": "택배 대신 받아줘서 진짜 고마워! 다음에 맛있는 거 사 줄게."
+      },
+      {
+        "similarity": 0.9667,
+        "sequence_matcher": 0.9667,
+        "word3_jaccard": 0.1111,
+        "char3_jaccard": 0.8065,
+        "eval_id": "s0079_energetic_extrovert@cs090",
+        "train_id": "g1722_casual_playful@cs006",
+        "eval_preview": "안전결제로 거래할 수 있나요?! 안전하게 사고 싶어요!!",
+        "train_preview": "안전결제로 거래할 수 있나요? 안전하게 사고 싶어요!"
       }
     ],
-    "flagged_count": 32,
+    "flagged_count": 30,
     "flagged_pairs": [
       {
         "similarity": 0.9863,
@@ -239,20 +239,6 @@
         "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
         "eval_text": "시금치 한 단 단가와 원산지 확인 부탁드립니다.",
         "train_text": "시금치 한 단의 단가와 원산지 확인 부탁드립니다."
-      },
-      {
-        "similarity": 0.973,
-        "sequence_matcher": 0.973,
-        "word3_jaccard": 0.4,
-        "char3_jaccard": 0.8333,
-        "eval_id": "s0029_formal_deferential@cs083",
-        "train_id": "g1325_formal_deferential@cs039",
-        "eval_preview": "초안을 잘 보았습니다. 몇 가지 부분만 보완하시면 더 좋겠습니다.",
-        "train_preview": "초안을 잘 살펴보았습니다. 몇 가지 부분만 보완하시면 더 좋겠습니다.",
-        "category": "near_duplicate_template_repetition",
-        "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
-        "eval_text": "초안을 잘 보았습니다. 몇 가지 부분만 보완하시면 더 좋겠습니다.",
-        "train_text": "초안을 잘 살펴보았습니다. 몇 가지 부분만 보완하시면 더 좋겠습니다."
       },
       {
         "similarity": 0.9706,
@@ -451,20 +437,6 @@
         "train_text": "이번 주 토요일에 생일 파티 하는데 꼭 와!"
       },
       {
-        "similarity": 0.9383,
-        "sequence_matcher": 0.9383,
-        "word3_jaccard": 0.4545,
-        "char3_jaccard": 0.6667,
-        "eval_id": "g0353_formal_deferential@cs083",
-        "train_id": "g0677_formal_deferential@cs039",
-        "eval_preview": "갑작스러운 일이 생겨 오늘 약속을 취소해야 할 것 같습니다. 죄송합니다.",
-        "train_preview": "갑작스러운 사정이 생겨 오늘 약속을 취소해야 할 것 같습니다. 송구합니다.",
-        "category": "near_duplicate_template_repetition",
-        "category_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
-        "eval_text": "갑작스러운 일이 생겨 오늘 약속을 취소해야 할 것 같습니다. 죄송합니다.",
-        "train_text": "갑작스러운 사정이 생겨 오늘 약속을 취소해야 할 것 같습니다. 송구합니다."
-      },
-      {
         "similarity": 0.9362,
         "sequence_matcher": 0.9362,
         "word3_jaccard": 0.8,
@@ -659,7 +631,7 @@
         "note": "서로 다른 group·트랙이지만 문장부호만 다르고 어절은 같은 문장. 같은 상황 템플릿에서 나온 반복이다."
       },
       "near_duplicate_template_repetition": {
-        "count": 22,
+        "count": 20,
         "label_ko": "미세 어휘·조사 변형 준중복 (상황 템플릿 반복)",
         "note": "서로 다른 group·트랙에서 같은 상황 템플릿을 조사·어휘만 살짝 바꿔 쓴 준중복 문장. 완전 중복은 아니다."
       }
@@ -667,7 +639,7 @@
     "max_similarity": 0.9863,
     "source": "reconstructed_from_data (sheet sample_line + assigned chosen texts)",
     "source_detail": {
-      "data_dir": "/workspace/ko-maltu-db-repo/data"
+      "data_dir": "/workspace/tmp/ko-maltu-db/data"
     }
   }
 }

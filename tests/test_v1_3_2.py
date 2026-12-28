@@ -80,7 +80,7 @@ class ReadmeAndChangelogTests(unittest.TestCase):
         self.assertLess(len(readme.encode("utf-8")), 40_000, "README.md should stay a compact overview")
         self.assertLess(len(readme.splitlines()), 300)
         for needle in (
-            "version-v1.3.2-blue",
+            "version-v1.4.0-blue",
             "10,866건",
             "39개",
             "CHANGELOG.md",
@@ -90,7 +90,7 @@ class ReadmeAndChangelogTests(unittest.TestCase):
             "eval/human_golden_quick30.csv",
             "examples/game_prompts_sample.json",
             "CITATION.cff",
-            "**`style_shift: true` 998/1,040 (96.0%)**",
+            "**`style_shift: true` 1,011/1,040 (97.2%)**",
             "## 퀵스타트",
             "## 라이선스 & 인용",
         ):
@@ -112,7 +112,8 @@ class ReadmeAndChangelogTests(unittest.TestCase):
     def test_changelog_contains_v132_and_preserved_patch_notes(self):
         text = CHANGELOG.read_text(encoding="utf-8")
         headings = [ln for ln in text.splitlines() if ln.startswith("## ")]
-        self.assertTrue(headings[0].startswith("## v1.3.2"), headings[0])
+        self.assertTrue(headings[0].startswith("## v1.4.0"), headings[0])
+        self.assertTrue(any(h.startswith("## v1.3.2") for h in headings))
         for needle in (
             "## v1.3.1",
             "## v1.3.0",
@@ -148,10 +149,10 @@ class ReadmeAndChangelogTests(unittest.TestCase):
     def test_split_docs_exist(self):
         ref = (ROOT / "docs" / "DATA_REFERENCE.md").read_text(encoding="utf-8")
         tools = (ROOT / "docs" / "TOOLS.md").read_text(encoding="utf-8")
-        self.assertIn("v1.3.2", ref)
+        self.assertIn("v1.4.0", ref)
         self.assertIn("OK: 10866 records across 39 file(s)", ref)
         self.assertIn("10,866건", ref)
-        self.assertIn("v1.3.2", tools)
+        self.assertIn("v1.4.0", tools)
         self.assertIn("human_golden_quick30.csv", tools)
         self.assertIn("10,966건", tools)
         self.assertNotIn("10,740건", tools)
@@ -159,32 +160,8 @@ class ReadmeAndChangelogTests(unittest.TestCase):
 
 class QualityAuditTests(unittest.TestCase):
     def test_email_and_style_audit_numbers_match_data(self):
+        # v1.3.2 감사 리포트는 v1.3.2 시점의 기준선(313 · 204 · 998)을 역사적 문서로 그대로 보존한다.
         audit = AUDIT_MD.read_text(encoding="utf-8")
-        emails = [rec for _t, _p, rec in _all_pairs() if rec.get("channel") == "email"]
-        self.assertEqual(len(emails), 313)
-        counts = Counter()
-        for rec in emails:
-            st = V.email_channel_status(rec)
-            self.assertIsNotNone(st)
-            g, c = st["has_greeting"], st["has_closing"]
-            counts["both" if g and c else "greeting_only" if g else "closing_only" if c else "none"] += 1
-        self.assertEqual(counts, Counter({"none": 204, "closing_only": 65, "greeting_only": 29, "both": 15}))
-        # style_shift
-        mt = [rec for track, _p, rec in _all_pairs() if track == "multiturn"]
-        shift_true = sum(1 for rec in mt if rec.get("style_shift") is True)
-        self.assertEqual(len(mt), 1040)
-        self.assertEqual(shift_true, 998)
-        # 텍스트 단위 style 슬롯
-        slots: Counter[str] = Counter()
-        for track, _p, rec in _all_pairs():
-            if track in ("multiturn", "long_horizon"):
-                for turn in rec["turns"]:
-                    slots[turn["style"]] += 1
-            else:
-                slots[rec["style"]] += 1
-        self.assertEqual(sum(slots.values()), 13352)
-        self.assertEqual(slots["polite_warm"], 1075)
-        self.assertEqual(slots["casual_blunt"], 307)
         for needle in (
             "313건",
             "204건 (65.2%)",
@@ -198,6 +175,32 @@ class QualityAuditTests(unittest.TestCase):
             "v1.4.0 권장 조치",
         ):
             self.assertIn(needle, audit, needle)
+        # v1.4.0에서 데이터를 갱신한 뒤의 현재 수치 (상세 검증은 tests/test_v1_4_0.py)
+        emails = [rec for _t, _p, rec in _all_pairs() if rec.get("channel") == "email"]
+        self.assertEqual(len(emails), 295)
+        counts = Counter()
+        for rec in emails:
+            st = V.email_channel_status(rec)
+            self.assertIsNotNone(st)
+            g, c = st["has_greeting"], st["has_closing"]
+            counts["both" if g and c else "greeting_only" if g else "closing_only" if c else "none"] += 1
+        self.assertEqual(counts, Counter({"both": 224, "none": 57, "closing_only": 8, "greeting_only": 6}))
+        # style_shift
+        mt = [rec for track, _p, rec in _all_pairs() if track == "multiturn"]
+        shift_true = sum(1 for rec in mt if rec.get("style_shift") is True)
+        self.assertEqual(len(mt), 1040)
+        self.assertEqual(shift_true, 1011)
+        # 텍스트 단위 style 슬롯
+        slots: Counter[str] = Counter()
+        for track, _p, rec in _all_pairs():
+            if track in ("multiturn", "long_horizon"):
+                for turn in rec["turns"]:
+                    slots[turn["style"]] += 1
+            else:
+                slots[rec["style"]] += 1
+        self.assertEqual(sum(slots.values()), 13352)
+        self.assertEqual(slots["polite_warm"], 1075)
+        self.assertEqual(slots["casual_blunt"], 307)
 
     def test_audit_flags_style_shift_false_with_multiple_styles(self):
         audit = AUDIT_MD.read_text(encoding="utf-8")
@@ -206,9 +209,12 @@ class QualityAuditTests(unittest.TestCase):
             rec for rec in mt
             if rec.get("style_shift") is False and len({t["style"] for t in rec["turns"]}) > 1
         ]
-        self.assertEqual(len(mixed_false), 13)
-        for rec in mixed_false:
-            self.assertIn(rec["id"], audit)
+        # v1.3.2 감사가 지적한 13건은 감사 문서에 근거로 남기고, v1.4.0에서 모두 true로 정합화해 현재 0건
+        self.assertEqual(len(mixed_false), 0)
+        for rid in ("m0004", "m0008", "m0010", "m0015", "m0019", "m0024", "m0029", "m0031", "m0036", "m0044", "m0054", "m0057", "m0059"):
+            self.assertIn(rid, audit)
+            rec = next(r for r in mt if r["id"] == rid)
+            self.assertIs(rec.get("style_shift"), True)
 
 
 class HumanGoldenQuick30Tests(unittest.TestCase):
@@ -263,28 +269,28 @@ class HumanGoldenQuick30Tests(unittest.TestCase):
 class ReleaseV132Tests(unittest.TestCase):
     def test_version_bumped_to_1_3_2_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.3.2", citation)
+        self.assertIn("version: 1.4.0", citation)
         self.assertIn("date-released: 2026-12-28", citation)
         self.assertIn("v1.3.2 is a documentation, quality-audit and human-review-sheet maintenance", citation)
         self.assertIn("v1.3.1 is a native-Korean phrasing, register and dialect-naturalness polish", citation)
-        self.assertIn('version = "1.3.2"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.4.0"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.3.2")
+        self.assertEqual(ko_maltu.__version__, "1.4.0")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.3.2")
+        self.assertEqual(GP.DATA_VERSION, "v1.4.0")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.3.2")
+        self.assertEqual(sample["data_version"], "v1.4.0")
         self.assertEqual(sample["prompt_count"], 12)
 
     def test_dataset_card_updated_and_stale_figures_fixed(self):
         card = (ROOT / "dataset_card" / "README.md").read_text(encoding="utf-8")
         heading_lines = [ln for ln in card.splitlines() if ln.startswith("**한국어 사람 말투 데이터셋 (")]
         self.assertEqual(len(heading_lines), 1)
-        self.assertIn("(v1.3.2,", heading_lines[0])
-        self.assertIn("버전 `v1.3.2`", card)
-        self.assertIn("version = {v1.3.2}", card)
+        self.assertIn("(v1.4.0,", heading_lines[0])
+        self.assertIn("버전 `v1.4.0`", card)
+        self.assertIn("version = {v1.4.0}", card)
         self.assertNotIn("버전 `v1.3.1`", card)
         self.assertNotIn("version = {v1.3.1}", card)
         for needle in (
@@ -330,12 +336,11 @@ class ReleaseV132Tests(unittest.TestCase):
         prov = Counter(rec.get("provenance") for _t, _p, rec in _all_pairs())
         self.assertEqual(prov, Counter({"synthetic_edited": 10866}))
         self.assertEqual(list((DATA / "human_regression").glob("*.jsonl")), [])
-        old_sha = _git_show("v1.3.1:data/SHA256SUMS")
+        # v1.4.0에서 데이터는 갱신됐지만 워크플로와 BENCHMARK는 그대로 둔다.
         old_wf = _git_show("v1.3.1:.github/workflows/validate.yml")
         old_bench = _git_show("v1.3.1:eval/BENCHMARK.md")
-        if old_sha is None or old_wf is None or old_bench is None:
+        if old_wf is None or old_bench is None:
             self.skipTest("git v1.3.1 ref unavailable")
-        self.assertEqual(old_sha, (DATA / "SHA256SUMS").read_text(encoding="utf-8"))
         self.assertEqual(old_wf, (ROOT / ".github" / "workflows" / "validate.yml").read_text(encoding="utf-8"))
         self.assertEqual(old_bench, (EVAL / "BENCHMARK.md").read_text(encoding="utf-8"))
         self.assertIn("TBD", (EVAL / "BENCHMARK.md").read_text(encoding="utf-8"))

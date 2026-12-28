@@ -1,5 +1,7 @@
 # ko-maltu-db 품질 감사 리포트 (v1.3.2)
 
+> **v1.4.0 반영**: 이 감사의 권장 조치(격식 6말투 `email` 인사·맺음말, `style_shift` 13대화, `channel` 정리)는 `v1.4.0`에서 반영되었습니다. 전후 비교는 [`eval/QUALITY_AUDIT_v1.4.0.md`](QUALITY_AUDIT_v1.4.0.md)를 참고하세요. 이 문서는 v1.3.2 시점의 기준선으로 그대로 보존합니다.
+
 - 대상 데이터: **v1.3.2** = v1.3.1과 동일한 데이터 스냅샷(**10,866건 · 데이터 JSONL 39개 · 캐릭터 시트 100종 · 전부 `provenance: "synthetic_edited"` · `human` 0건**)
 - 감사일: 2026-12-28
 - 방법: `data/` 39개 JSONL 전체를 표준 라이브러리로 스캔. `email` 인사·맺음말 판정은 `scripts/validate.py`의 `email_channel_status()`(규칙 10d, `EMAIL_GREETING_RE`/`EMAIL_CLOSING_RE`)를 그대로 사용했고, `style` 분포는 텍스트 발화 1건마다 붙은 `style` 표기를 모두 센 **텍스트 단위(style 슬롯)** 기준입니다.

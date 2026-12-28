@@ -100,13 +100,29 @@ abstract: >-
   (998/1,040 = 96.0%; text-level polite_warm 1,075 vs casual_blunt 307).
   eval/human_golden_quick30.csv and .md add a 10-style x 3-record = 30-item
   quick human-review sheet (all approved blank, synthetic_edited preserved).
+  v1.4.0 is an audit-driven quality release (record count, file count and
+  provenance unchanged: 10,866 records, 39 data files, all synthetic_edited,
+  human 0). All 209 formal-style email records that lacked a greeting and/or
+  closing (137 with neither, 80 with only one) were rewritten one by one with
+  situation-appropriate greetings and closings (35 vocative forms, 62 closing
+  forms), and 8 phone-call-situation records were reclassified from email to
+  spoken; formal-style email records now all have both a greeting and a closing
+  (224/224), email total 313->295. style_shift is now defined as "2+ distinct
+  turn styles in a conversation => true" and the 13 conversations flagged as
+  false with mixed styles were set to true (998->1,011/1,040, 97.2%), with a new
+  non-fatal validator rule 13 warning. Ten casual/chat_short Track A email
+  records were reclassified to chat. Remaining non-both email records (57) are
+  non-formal dialect and character-style email records. Related derived
+  artifacts were regenerated: leakage audit 32->30 flagged pairs at 0.92,
+  DPO wrong_addressing 1,486->1,487 and ending_mismatch 2,181->2,180 (total
+  28,605 and 30.00% unchanged).
 authors:
   - family-names: Kim
     given-names: Jaehyeon
     alias: haideloong-cyber
     website: "https://github.com/haideloong-cyber"
 license: CC-BY-4.0
-version: 1.3.2
+version: 1.4.0
 date-released: 2026-12-28
 url: "https://github.com/haideloong-cyber/ko-maltu-db"
 repository-code: "https://github.com/haideloong-cyber/ko-maltu-db"

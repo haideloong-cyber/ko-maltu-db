@@ -1,11 +1,11 @@
-# ko-maltu-db 데이터 레퍼런스 (v1.3.2)
+# ko-maltu-db 데이터 레퍼런스 (v1.4.0)
 
 이 문서는 `README.md`에서 분리한 상세 데이터 레퍼런스입니다. 버전별 변경 기록은 [CHANGELOG.md](../CHANGELOG.md), 도구 사용법은 [TOOLS.md](TOOLS.md), 저장소 첫 안내는 [README.md](../README.md)를 참고하세요.
 
-- 현재 데이터: **v1.3.2** · **10,866건** · 데이터 JSONL **39개** · 캐릭터 시트 **100종** · 36종 말투 · 16개 도메인 · 299개 상황
+- 현재 데이터: **v1.4.0** · **10,866건** · 데이터 JSONL **39개** · 캐릭터 시트 **100종** · 36종 말투 · 16개 도메인 · 299개 상황
 - `provenance`: 전 레코드 `synthetic_edited` (`human` 0건, `synthetic_raw` 0건)
 
-## 데이터 현황 (v1.3.2)
+## 데이터 현황 (v1.4.0)
 
 ### 트랙 요약 (3트랙 + v1.1.0 신규 3트랙)
 
@@ -13,14 +13,14 @@
 | --- | --- | --- | --- | ---: |
 | **A · 리라이트** (`rewrite`) | `data/seed/`, `data/personas/` | `schema/maltu.schema.json` | 같은 의도의 병렬 변환 레코드(하위 호환 유지) | **5,000건** · 299개 상황 |
 | **B · 순수 생성형** (`generative`) | `data/generative/` (`native_ko_v1` + `batch1`~`batch9` + `rare_v8` + `v9` 3종) | `schema/generative.schema.json` | `situation`+`intent` → 자연스러운 한국어 `text` | **4,600건** · 36종 말투 · 16개 도메인 |
-| **C · 멀티턴** (`multiturn`) | `data/multiturn/` (`conversations_v1` + `batch1`~`batch5` + `rare_v8`) | `schema/multiturn.schema.json` | 2~4턴 대화 1,040개(총 3,312턴), `style_shift` 96.0% | **1,040대화 / 3,312턴** |
+| **C · 멀티턴** (`multiturn`) | `data/multiturn/` (`conversations_v1` + `batch1`~`batch5` + `rare_v8`) | `schema/multiturn.schema.json` | 2~4턴 대화 1,040개(총 3,312턴), `style_shift` 97.2% | **1,040대화 / 3,312턴** |
 | **D · 긴 호흡** (`long_horizon`, v1.1.0) | `data/multiturn/long_horizon_v11.jsonl` | `schema/long_horizon.schema.json` | 8~12턴 시나리오 26개(총 240턴), 턴별 `affection`·`stage`·`tension` 변화 추적 | **26대화 / 240턴** |
 | **E · 감정 변주** (`emotion_matrix`, v1.1.0) | `data/emotion_matrix/emotion_matrix_v11.jsonl` | `schema/emotion_matrix.schema.json` | 20개 (style, intent) 그룹 × 5감정(평온·다급·냉소·분노·장난) | **100건** |
 | **F · 거친 입력 방어** (`adversarial`, v1.1.0) | `data/adversarial/noise_oof_defense_v11.jsonl` | `schema/adversarial.schema.json` | 20시트 × 5공격 유형(`typo`·`slang`·`code_mix`·`out_of_world`·`persona_break`) | **100건** |
 | **합계** | 39개 데이터 JSONL | | | **10,866건** |
 
 - 트랙 B **`tension` 분포**: `low` 2,880 · `mid` 1,221 · `high` 341 · `explosive` 158 (v1.1.0에서 사과/항의 역전 6건의 tension을 `high`로 바로잡아 반영)
-- 트랙 C **턴별 `tension` 분포**: `low` 1,797 · `mid` 1,204 · `high` 270 · `explosive` 41 · **`style_shift: true` 998/1,040 (96.0%)**
+- 트랙 C **턴별 `tension` 분포**: `low` 1,797 · `mid` 1,204 · `high` 270 · `explosive` 41 · **`style_shift: true` 1,011/1,040 (97.2%)**
 - 트랙 D **턴별 `tension` 분포**: `low` 110 · `mid` 95 · `high` 35, 호감도 시작→끝 1→8(11대화)·1→9(14대화)·1→10(1대화) 상승 아크 26개
 - 트랙 E **감정 분포**: `calm` 20 · `urgent` 20 · `cynical` 20 · `angry` 20 · `playful` 20
 - 트랙 F **공격 유형 분포**: `typo` 20 · `slang` 20 · `code_mix` 20 · `out_of_world` 20 · `persona_break` 20
@@ -46,11 +46,11 @@
 
 | 구분 | Track A 리라이트 (`seed`+`personas`, 5,000건) | Track B 생성형 (4,600건) | Track C 멀티턴 (1,040대화 / 3,312턴) |
 | --- | ---: | ---: | ---: |
-| `channel: email` | **46건 (0.9%)** — `seed/` 46, `personas/` 0 | **225건 (4.9%)** | **32대화 (3.1%)** |
+| `channel: email` | **36건 (0.7%)** — `seed/` 36, `personas/` 0 | **217건 (4.7%)** | **32대화 (3.1%)** |
 | `style: customer_support` | **80건 (1.6%)** — `seed/` 80, `personas/` 0 | **163건 (3.5%)** | **245턴 / 195대화 (대화의 18.8%)** |
 
 - **근거**: Track A는 같은 `group_id`(상황)의 발화를 36종 말투로 1:1 비교하는 병렬 리라이트 코퍼스입니다. `email`·`customer_support`를 Track A에서 억지로 늘리려면 새 상황을 대량으로 지어내야 하고 `(group_id × style)` 채움률과 말투 비교 가능성이 훼손됩니다. 실제 일상 구어 분포에서 `email`과 고객 응대가 희소한 것은 자연스러운 현상이므로 Track A는 5,000건·299상황·36말투의 균형을 유지합니다.
-- **보강 경로**: 이메일 글쓰기·고객 응대는 **Track B 생성형**(`email` 225건, `customer_support` 163건, v0.8.0 `native_ko_rare_v8` 포함)과 **Track C 멀티턴**(`email` 32대화, `customer_support` 245턴/195대화, `conversations_rare_v8` 포함)이 맡습니다. 세 트랙을 합치면 `email`은 303건(2.8%), `customer_support`는 레코드 243건 + 멀티턴 245턴으로 커버됩니다.
+- **보강 경로**: 이메일 글쓰기·고객 응대는 **Track B 생성형**(`email` 217건, `customer_support` 163건, v0.8.0 `native_ko_rare_v8` 포함)과 **Track C 멀티턴**(`email` 32대화, `customer_support` 245턴/195대화, `conversations_rare_v8` 포함)이 맡습니다. 세 트랙을 합치면 `email`은 285건(2.6%)(+트랙 E 10건 = 295건), `customer_support`는 레코드 243건 + 멀티턴 245턴으로 커버됩니다. v1.4.0에서 격식 6말투 이메일은 모두 인사·맺음말을 갖추고(Track A 비격식 10건은 `chat`·전화 상황 8건은 `spoken`으로 정리), 남은 누락은 방언·캐릭터 말투 비격식 이메일 57건입니다(`eval/QUALITY_AUDIT_v1.4.0.md`).
 - **재현 명령**: `python3 scripts/stats.py`의 도메인/채널/말투 분포와 `scripts/export_sft.py`로 트랙별 집계를 확인할 수 있습니다.
 
 ### v0.9.0 실전 투입력 고도화 (신규 샤드 3개 — 기존 파일 무수정)

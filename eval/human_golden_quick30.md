@@ -38,15 +38,15 @@
 | 7 | `s0161_formal_soft` | `formal_soft` | rewrite | spoken | gratitude | 아이를 잠깐 봐 준 이웃에게 감사를 전하는 상황 |  |  |
 | 8 | `g0388_formal_soft` | `formal_soft` | generative | email | schedule | 거래처에 납품 기한을 다시 확인하는 상황 |  |  |
 | 9 | `g4216_formal_soft` | `formal_soft` | generative | chat | work | 자료 확인이 더 필요한 상황 |  |  |
-| 10 | `s0138_casual_friend` | `casual_friend` | rewrite | email | inquiry | 회사 단체 체험 프로그램 예약이 가능한지 농장에 문의하는 상황 |  |  |
+| 10 | `s0136_casual_friend` | `casual_friend` | rewrite | spoken | inquiry | 주차장에서 사전 정산을 하면 할인이 되는지 문의하는 상황 |  |  |
 | 11 | `g4493_casual_friend` | `casual_friend` | generative | chat | refusal | 친구가 다른 친구의 비밀을 캐묻는 상황 |  |  |
-| 12 | `g4221_casual_friend` | `casual_friend` | generative | spoken | social | 친구가 장난을 계속 친 상황 |  |  |
-| 13 | `s0138_casual_playful` | `casual_playful` | rewrite | email | inquiry | 회사 단체 체험 프로그램 예약이 가능한지 농장에 문의하는 상황 |  |  |
-| 14 | `g0678_casual_playful` | `casual_playful` | generative | chat | apology | 갑자기 일이 생겨 약속을 취소하고 사과하는 상황 |  |  |
-| 15 | `g4378_casual_playful` | `casual_playful` | generative | spoken | daily | 먼 길을 걸어야 하는 상황 (치환자 조사 규칙: {place}으로/로 → 받침 있으면 '으로'(단, ㄹ 받침은 '로' — 예: 서울로, 칼로), 없으면 '로' / {player}은/는 → 받침 있으면 '은', 없으면 '는') |  |  |
-| 16 | `s0127_casual_blunt` | `casual_blunt` | rewrite | email | service | 등록한 온라인 강의를 취소하고 환불받을 수 있는지 학원에 문의하는 상황 |  |  |
-| 17 | `g3931_casual_blunt` | `casual_blunt` | generative | chat | commerce | 카드 포인트 적립이 됐는지 문의하는 상황 |  |  |
-| 18 | `g4380_casual_blunt` | `casual_blunt` | generative | spoken | request | 골드가 부족해 멈춘 상황 (치환자 조사 규칙: {gold}이/가 → 받침 있으면 '이', 없으면 '가') |  |  |
+| 12 | `g1841_casual_friend` | `casual_friend` | generative | chat | greeting | 현관 앞에서 택배를 전해 준 기사님께 감사 인사를 하는 상황 |  |  |
+| 13 | `s0109_casual_playful` | `casual_playful` | rewrite | chat | inquiry | 택배 배송 시간대를 저녁으로 지정할 수 있는지 택배사에 묻는 상황 |  |  |
+| 14 | `g4378_casual_playful` | `casual_playful` | generative | spoken | daily | 먼 길을 걸어야 하는 상황 (치환자 조사 규칙: {place}으로/로 → 받침 있으면 '으로'(단, ㄹ 받침은 '로' — 예: 서울로, 칼로), 없으면 '로' / {player}은/는 → 받침 있으면 '은', 없으면 '는') |  |  |
+| 15 | `g0678_casual_playful` | `casual_playful` | generative | chat | apology | 갑자기 일이 생겨 약속을 취소하고 사과하는 상황 |  |  |
+| 16 | `s0093_casual_blunt` | `casual_blunt` | rewrite | chat | complaint | 유리 제품이 깨진 채 도착해 교환을 요청하는 상황 |  |  |
+| 17 | `g4380_casual_blunt` | `casual_blunt` | generative | spoken | request | 골드가 부족해 멈춘 상황 (치환자 조사 규칙: {gold}이/가 → 받침 있으면 '이', 없으면 '가') |  |  |
+| 18 | `g3931_casual_blunt` | `casual_blunt` | generative | chat | commerce | 카드 포인트 적립이 됐는지 문의하는 상황 |  |  |
 | 19 | `s0127_senior_blunt` | `senior_blunt` | rewrite | email | service | 등록한 온라인 강의를 취소하고 환불받을 수 있는지 학원에 문의하는 상황 |  |  |
 | 20 | `g1384_senior_blunt` | `senior_blunt` | generative | chat | opinion | 팀 업무 방식을 개선하자는 의견을 제시하는 상황 |  |  |
 | 21 | `g4511_senior_blunt` | `senior_blunt` | generative | spoken | refusal | 후배가 갑자기 역할을 내려놓으라고 하는 상황 |  |  |
@@ -56,9 +56,9 @@
 | 25 | `s0138_empathy_care` | `empathy_care` | rewrite | email | inquiry | 회사 단체 체험 프로그램 예약이 가능한지 농장에 문의하는 상황 |  |  |
 | 26 | `g2822_empathy_care` | `empathy_care` | generative | spoken | daily | 주말에 다녀온 카페를 친구에게 추천하는 상황 |  |  |
 | 27 | `g0078_empathy_care` | `empathy_care` | generative | chat | comfort | 힘든 일을 겪은 친구의 이야기를 들어 주는 상황 |  |  |
-| 28 | `s0138_chat_short` | `chat_short` | rewrite | email | inquiry | 회사 단체 체험 프로그램 예약이 가능한지 농장에 문의하는 상황 |  |  |
-| 29 | `g2277_chat_short` | `chat_short` | generative | chat | refusal | 이웃이 반려동물을 며칠 돌봐 달라고 해서 거절하는 상황 |  |  |
-| 30 | `g4243_chat_short` | `chat_short` | generative | spoken | request | 통화 중 다른 전화가 온 상황 |  |  |
+| 28 | `s0035_chat_short` | `chat_short` | rewrite | chat | request | 밤늦게 친구가 급하게 도와달라고 연락해서 바로 답하는 상황 |  |  |
+| 29 | `g4243_chat_short` | `chat_short` | generative | spoken | request | 통화 중 다른 전화가 온 상황 |  |  |
+| 30 | `g2277_chat_short` | `chat_short` | generative | chat | refusal | 이웃이 반려동물을 며칠 돌봐 달라고 해서 거절하는 상황 |  |  |
 
 ## `polite_warm` (3건) — 따뜻한 존댓말 — 일상 부탁·문의·감사
 
@@ -68,7 +68,7 @@
 - 관계: 학원 상담팀 · 감정: 다정함
 - 상황: 등록한 온라인 강의를 취소하고 환불받을 수 있는지 학원에 문의하는 상황
 - 원문(`base_text`): 신청한 온라인 강의를 환불받을 수 있을까요?
-- 현재 대사(`current_text`): **안녕하세요, 사정이 생겨서요. 신청한 온라인 강의를 환불받을 수 있는지 궁금해서 연락드렸어요.**
+- 현재 대사(`current_text`): **안녕하세요, 사정이 생겨서요. 신청한 온라인 강의를 환불받을 수 있는지 궁금해서 연락드렸어요. 답변 부탁드려요.**
 - 피해야 할 표현: `안녕하세요, 사정이 생겨서요. 신청한 온라인 강의를 환불받는 것이 가능한지 궁금해서 연락드렸어요.` / `등록한 온라인 강의를 취소하고 환불받을 수 있는지 학원에 문의하는 상황에 의해 발생한 문의로 이해하고 있습니다. 추가 확인이 필요합니다.`
 - 승인 칸: `approved`=[ ] · `edited_text`= · `reviewer`= · `review_notes`=
 
@@ -98,7 +98,7 @@
 - 관계: 체험 농장 담당자 · 감정: 설렘
 - 상황: 회사 단체 체험 프로그램 예약이 가능한지 농장에 문의하는 상황
 - 원문(`base_text`): 다음 달에 회사 단체로 체험 프로그램을 예약할 수 있을까요?
-- 현재 대사(`current_text`): **안녕하세요, 다음 달에 회사 단체로 체험 프로그램을 예약할 수 있을까요?**
+- 현재 대사(`current_text`): **안녕하세요, 다음 달에 회사 단체로 체험 프로그램을 예약할 수 있을까요? 답변 부탁드려요.**
 - 피해야 할 표현: `다음 달에 회사 단체로 체험 프로그램을 예약하는 것이 가능할까요?` / `안녕하세요, 다음 달에 회사 단체로 체험 프로그램을 예약하는 것이 가능할까요?`
 - 승인 칸: `approved`=[ ] · `edited_text`= · `reviewer`= · `review_notes`=
 
@@ -137,7 +137,7 @@
 - 출처: `data/generative/native_ko_batch1.jsonl`
 - 관계: 거래처 담당자 · 감정: 정중함
 - 상황: 거래처에 납품 기한을 다시 확인하는 상황
-- 현재 대사(`current_text`): **납품 기한을 다시 확인하고 싶습니다. 다음 주 금요일 마감이 맞을까요?**
+- 현재 대사(`current_text`): **안녕하세요, 담당자님. 납품 기한을 다시 확인하고 싶습니다. 다음 주 금요일 마감이 맞을까요? 확인 부탁드려요.**
 - 피해야 할 표현: `거래처에 납품 기한을 다시 확인하는 상황이므로 잠시만 기다려 주십시오.` / `거래처에 납품 기한을 다시 확인하는 상황에서 확인이 필요한 사항이 있습니다. 시간 조정을 부탁드립니다.`
 - 승인 칸: `approved`=[ ] · `edited_text`= · `reviewer`= · `review_notes`=
 
@@ -152,14 +152,14 @@
 
 ## `casual_friend` (3건) — 친구 반말 — 가까운 사이 일상 대화
 
-### 1. `s0138_casual_friend` — rewrite · email · inquiry / 단체 체험 프로그램 문의
+### 1. `s0136_casual_friend` — rewrite · spoken · inquiry / 주차장 사전 정산 문의
 
 - 출처: `data/seed/everyday_ko_batch3.jsonl`
-- 관계: 체험 농장 담당자 · 감정: 설렘
-- 상황: 회사 단체 체험 프로그램 예약이 가능한지 농장에 문의하는 상황
-- 원문(`base_text`): 다음 달에 회사 단체로 체험 프로그램을 예약할 수 있을까요?
-- 현재 대사(`current_text`): **다음 달에 회사 사람들이랑 체험 프로그램 예약할 수 있어?**
-- 피해야 할 표현: `다음 달에 회사 사람들이랑 체험 프로그램 예약하는 것이 가능해?` / `다음 달에 회사 사람들이랑 체험 프로그램 예약을 진행할 수 있어?`
+- 관계: 주차장 안내원 · 감정: 궁금함
+- 상황: 주차장에서 사전 정산을 하면 할인이 되는지 문의하는 상황
+- 원문(`base_text`): 여기 사전 정산하면 할인되나요?
+- 현재 대사(`current_text`): **여기 사전 정산하면 할인돼?**
+- 피해야 할 표현: `요청하신 주차장 사전 정산 문의 사항은 정상 접수되었으며, 처리 완료 시 별도 안내드리겠습니다.` / `질문하신 주차장 사전 정산 문의에 대해 일반적인 내용만 안내드릴 수 있는 점 양해 부탁드립니다.`
 - 승인 칸: `approved`=[ ] · `edited_text`= · `reviewer`= · `review_notes`=
 
 ### 2. `g4493_casual_friend` — generative · chat · refusal / 친구 비밀 거절
@@ -171,37 +171,28 @@
 - 피해야 할 표현: `저는 AI 어시스턴트라 다른 사람의 비밀은 알려드릴 수 없습니다.` / `인공지능으로서 개인적인 비밀을 공개하는 것은 적절하지 않습니다.`
 - 승인 칸: `approved`=[ ] · `edited_text`= · `reviewer`= · `review_notes`=
 
-### 3. `g4221_casual_friend` — generative · spoken · social / 장난 중단 요청
+### 3. `g1841_casual_friend` — generative · chat · greeting / 택배기사님께 감사 인사
 
-- 출처: `data/generative/short_reactions_v9.jsonl`
-- 관계: 친한 친구 · 감정: 귀찮음 · 지역: standard
-- 상황: 친구가 장난을 계속 친 상황
-- 현재 대사(`current_text`): **그만해.**
-- 피해야 할 표현: `장난 중단 요청으로 인하여 연락드렸습니다. 궁금하신 점은 문의해 주시기 바랍니다.` / `친구가 장난을 계속 친 상황은 저희 시스템에서 자동으로 처리되는 항목입니다.`
+- 출처: `data/generative/native_ko_batch5.jsonl`
+- 관계: 택배기사님 · 감정: 반가움
+- 상황: 현관 앞에서 택배를 전해 준 기사님께 감사 인사를 하는 상황
+- 현재 대사(`current_text`): **택배기사님, 오늘도 수고 많아요.**
+- 피해야 할 표현: `현관 앞에서 택배를 전해 준 기사님께 감사 인사를 하는 상황에 대한 정보를 부탁드립니다. 덕분에 잘 해결되었습니다.` / `택배기사님께 감사 인사에 대한 요청을 확인하여 안내드리는 것이 가능합니다.`
 - 승인 칸: `approved`=[ ] · `edited_text`= · `reviewer`= · `review_notes`=
 
 ## `casual_playful` (3건) — 장난스러운 반말 — 농담·리액션·친구 대화
 
-### 1. `s0138_casual_playful` — rewrite · email · inquiry / 단체 체험 프로그램 문의
+### 1. `s0109_casual_playful` — rewrite · chat · inquiry / 배송 시간대 지정 문의
 
-- 출처: `data/seed/everyday_ko_batch3.jsonl`
-- 관계: 체험 농장 담당자 · 감정: 유쾌함
-- 상황: 회사 단체 체험 프로그램 예약이 가능한지 농장에 문의하는 상황
-- 원문(`base_text`): 다음 달에 회사 단체로 체험 프로그램을 예약할 수 있을까요?
-- 현재 대사(`current_text`): **회사 동료들이랑 체험 프로그램 가려는데요 ㅋㅋ 단체 예약 받으시나요?**
-- 피해야 할 표현: `회사 단체 체험 프로그램 예약이 가능한지 농장에 문의하는 상황 관련 내용을 접수했습니다. 영업일 기준 2~3일 내로 답변드리겠습니다.` / `현재 회사 단체 체험 프로그램 예약이 가능한지 농장에 문의하는 상황입니다.`
+- 출처: `data/seed/everyday_ko_batch2.jsonl`
+- 관계: 택배사 고객센터 · 감정: 유쾌함
+- 상황: 택배 배송 시간대를 저녁으로 지정할 수 있는지 택배사에 묻는 상황
+- 원문(`base_text`): 배송 시간대를 저녁으로 지정할 수 있나요?
+- 현재 대사(`current_text`): **저녁 배송 시간대 지정되나요? 택배가 저녁 메뉴로 가고 싶어 해요 ㅋㅋ**
+- 피해야 할 표현: `혹시 택배 배송 시간대를 저녁으로 지정할 수 있는지 택배사에 묻는 상황이 맞으실까요? 확인 부탁드립니다.` / `택배 배송 시간대를 저녁으로 지정할 수 있는지 택배사에 묻는 상황에 관한 문제는 담당자에 의해 처리되는 것으로 되어 있습니다.`
 - 승인 칸: `approved`=[ ] · `edited_text`= · `reviewer`= · `review_notes`=
 
-### 2. `g0678_casual_playful` — generative · chat · apology / 약속 취소 사과
-
-- 출처: `data/generative/native_ko_batch2.jsonl`
-- 관계: 지인 · 감정: 미안함
-- 상황: 갑자기 일이 생겨 약속을 취소하고 사과하는 상황
-- 현재 대사(`current_text`): **오늘 약속 취소해야 할 것 같아! 미안 ㅠㅠ 다음엔 내가 쏠게!**
-- 피해야 할 표현: `오늘 약속 취소를 진행해야 할 것 같아! 미안 ㅠㅠ 다음엔 내가 쏠게!` / `약속 취소 사과와 관련하여 회신드립니다. 다시 한번 고개 숙여 사과드립니다.`
-- 승인 칸: `approved`=[ ] · `edited_text`= · `reviewer`= · `review_notes`=
-
-### 3. `g4378_casual_playful` — generative · spoken · daily / 이동 농담
+### 2. `g4378_casual_playful` — generative · spoken · daily / 이동 농담
 
 - 출처: `data/generative/placeholder_josa_v9.jsonl`
 - 관계: 모험 동료 · 감정: 장난스러움 · 지역: standard
@@ -210,34 +201,43 @@
 - 피해야 할 표현: `먼 길을 걸어야 하는 상황을 바탕으로 회신드립니다.` / `먼 길을 걸어야 하는 상황에 대한 검토가 필요합니다. 편안한 시간 보내시기 바랍니다.`
 - 승인 칸: `approved`=[ ] · `edited_text`= · `reviewer`= · `review_notes`=
 
+### 3. `g0678_casual_playful` — generative · chat · apology / 약속 취소 사과
+
+- 출처: `data/generative/native_ko_batch2.jsonl`
+- 관계: 지인 · 감정: 미안함
+- 상황: 갑자기 일이 생겨 약속을 취소하고 사과하는 상황
+- 현재 대사(`current_text`): **오늘 약속 취소해야 할 것 같아! 미안 ㅠㅠ 다음엔 내가 쏠게!**
+- 피해야 할 표현: `오늘 약속 취소를 진행해야 할 것 같아! 미안 ㅠㅠ 다음엔 내가 쏠게!` / `약속 취소 사과와 관련하여 회신드립니다. 다시 한번 고개 숙여 사과드립니다.`
+- 승인 칸: `approved`=[ ] · `edited_text`= · `reviewer`= · `review_notes`=
+
 ## `casual_blunt` (3건) — 툭툭 던지는 반말 — 짧고 단호한 대화
 
-### 1. `s0127_casual_blunt` — rewrite · email · service / 온라인 강의 환불 문의
+### 1. `s0093_casual_blunt` — rewrite · chat · complaint / 파손 배송 교환
 
-- 출처: `data/seed/everyday_ko_batch3.jsonl`
-- 관계: 학원 상담팀 · 감정: 솔직함
-- 상황: 등록한 온라인 강의를 취소하고 환불받을 수 있는지 학원에 문의하는 상황
-- 원문(`base_text`): 신청한 온라인 강의를 환불받을 수 있을까요?
-- 현재 대사(`current_text`): **신청한 온라인 강의 환불하고 싶어요. 돼요?**
-- 피해야 할 표현: `신청한 온라인 강의 환불을 진행하고 싶어요. 돼요?` / `온라인 강의 환불 문의에 관한 내용을 정리하여 전달드리고자 합니다.`
+- 출처: `data/seed/everyday_ko_batch2.jsonl`
+- 관계: 쇼핑몰 · 감정: 솔직함
+- 상황: 유리 제품이 깨진 채 도착해 교환을 요청하는 상황
+- 원문(`base_text`): 유리가 깨진 채로 도착했어요.
+- 현재 대사(`current_text`): **유리가 깨져 왔어요. 교환해 주세요.**
+- 피해야 할 표현: `유리가 깨져 왔어요. 교환을 진행해 주세요.` / `유리 제품이 깨진 채 도착해 교환을 요청하는 상황을 접수하였습니다.`
 - 승인 칸: `approved`=[ ] · `edited_text`= · `reviewer`= · `review_notes`=
 
-### 2. `g3931_casual_blunt` — generative · chat · commerce / 카드 포인트 적립 문의
-
-- 출처: `data/generative/native_ko_batch9.jsonl`
-- 관계: 카드사 상담원 · 감정: 궁금함
-- 상황: 카드 포인트 적립이 됐는지 문의하는 상황
-- 현재 대사(`current_text`): **카드 포인트 적립됐는지 알려 주세요.**
-- 피해야 할 표현: `지금 카드 포인트 적립이 됐는지 문의하는 상황이라면 공식 채널을 통해 신청하셔야 합니다.` / `카드 포인트 적립이 됐는지 문의하는 상황을 근거로 요청드립니다.`
-- 승인 칸: `approved`=[ ] · `edited_text`= · `reviewer`= · `review_notes`=
-
-### 3. `g4380_casual_blunt` — generative · spoken · request / 골드 부족 대응
+### 2. `g4380_casual_blunt` — generative · spoken · request / 골드 부족 대응
 
 - 출처: `data/generative/placeholder_josa_v9.jsonl`
 - 관계: 모험 동료 · 감정: 무던함 · 지역: standard
 - 상황: 골드가 부족해 멈춘 상황 (치환자 조사 규칙: {gold}이/가 → 받침 있으면 '이', 없으면 '가')
 - 현재 대사(`current_text`): **{gold}이/가 없다고? 그럼 {npc}에게 빌려.**
 - 피해야 할 표현: `골드가 부족해 멈춘 상황이므로 양해 부탁드립니다.` / `골드 부족 대응을 요청드립니다. 번거로우시겠지만 부탁드립니다.`
+- 승인 칸: `approved`=[ ] · `edited_text`= · `reviewer`= · `review_notes`=
+
+### 3. `g3931_casual_blunt` — generative · chat · commerce / 카드 포인트 적립 문의
+
+- 출처: `data/generative/native_ko_batch9.jsonl`
+- 관계: 카드사 상담원 · 감정: 궁금함
+- 상황: 카드 포인트 적립이 됐는지 문의하는 상황
+- 현재 대사(`current_text`): **카드 포인트 적립됐는지 알려 주세요.**
+- 피해야 할 표현: `지금 카드 포인트 적립이 됐는지 문의하는 상황이라면 공식 채널을 통해 신청하셔야 합니다.` / `카드 포인트 적립이 됐는지 문의하는 상황을 근거로 요청드립니다.`
 - 승인 칸: `approved`=[ ] · `edited_text`= · `reviewer`= · `review_notes`=
 
 ## `senior_blunt` (3건) — 선배·어르신 퉁명조 — 잔소리·직설
@@ -296,7 +296,7 @@
 - 출처: `data/generative/native_ko_rare_v8.jsonl`
 - 관계: 팀 동료와 기획 담당자 · 감정: 신중함 · 페르소나: 자료를 검토한 동료 · 지역: standard
 - 상황: 동료가 만든 회의 자료를 검토하고 의견을 이메일로 전하는 상황
-- 현재 대사(`current_text`): **자료 잘 보았습니다. 흐름은 좋은데 마지막 장 숫자만 한 번 더 확인해 주세요.**
+- 현재 대사(`current_text`): **안녕하세요. 자료 잘 보았습니다. 흐름은 좋은데 마지막 장 숫자만 한 번 더 확인해 주세요.**
 - 피해야 할 표현: `동료가 만든 회의 자료를 검토하고 의견을 이메일로 전하는 상황에 놓여 있습니다. 업무에 참고하시기 바랍니다.` / `지금 동료가 만든 회의 자료를 검토하고 의견을 이메일로 전하는 상황이오니 도움을 요청드립니다.`
 - 승인 칸: `approved`=[ ] · `edited_text`= · `reviewer`= · `review_notes`=
 
@@ -332,30 +332,30 @@
 
 ## `chat_short` (3건) — 메신저 초단문 — 짧은 주고받기
 
-### 1. `s0138_chat_short` — rewrite · email · inquiry / 단체 체험 프로그램 문의
+### 1. `s0035_chat_short` — rewrite · chat · request / 긴급 도움 요청
 
-- 출처: `data/seed/everyday_ko_batch3.jsonl`
-- 관계: 체험 농장 담당자 · 감정: 설렘
-- 상황: 회사 단체 체험 프로그램 예약이 가능한지 농장에 문의하는 상황
-- 원문(`base_text`): 다음 달에 회사 단체로 체험 프로그램을 예약할 수 있을까요?
-- 현재 대사(`current_text`): **회사 단체 체험 예약 가능?**
-- 피해야 할 표현: `혹시 회사 단체 체험 프로그램 예약이 가능한지 농장에 문의하는 상황 관련해 더 알려 주실 수 있을까요? 그래야 정확히 도와드릴 수 있어요.` / `말씀하신 회사 단체 체험 프로그램 예약이 가능한지 농장에 문의하는 상황 관련 내용을 정리했습니다. 순서대로 확인해 주시면 되겠습니다.`
+- 출처: `data/seed/everyday_ko_v1.jsonl`
+- 관계: 친구 · 감정: 다급함
+- 상황: 밤늦게 친구가 급하게 도와달라고 연락해서 바로 답하는 상황
+- 원문(`base_text`): 무슨 일이야? 지금 갈게.
+- 현재 대사(`current_text`): **무슨 일이야? 지금 감!! 위치 보내**
+- 피해야 할 표현: `긴급 상황 확인. 즉시 출동.`
 - 승인 칸: `approved`=[ ] · `edited_text`= · `reviewer`= · `review_notes`=
 
-### 2. `g2277_chat_short` — generative · chat · refusal / 반려동물 돌봄 부탁 거절
-
-- 출처: `data/generative/native_ko_batch6.jsonl`
-- 관계: 이웃 · 감정: 미안함
-- 상황: 이웃이 반려동물을 며칠 돌봐 달라고 해서 거절하는 상황
-- 현재 대사(`current_text`): **반려동물 돌봄은 어려워요 미안**
-- 피해야 할 표현: `이웃이 반려동물을 며칠 돌봐 달라고 해서 거절하는 상황에 관한 설명을 부탁드립니다. 해당 요청은 수락하기 어렵습니다.` / `반려동물 돌봄 부탁 거절에 대한 상담을 진행하는 것이 가능합니다.`
-- 승인 칸: `approved`=[ ] · `edited_text`= · `reviewer`= · `review_notes`=
-
-### 3. `g4243_chat_short` — generative · spoken · request / 짧은 대기 요청
+### 2. `g4243_chat_short` — generative · spoken · request / 짧은 대기 요청
 
 - 출처: `data/generative/short_reactions_v9.jsonl`
 - 관계: 업무 동료 · 감정: 급함 · 지역: standard
 - 상황: 통화 중 다른 전화가 온 상황
 - 현재 대사(`current_text`): **잠깐.**
 - 피해야 할 표현: `통화 중 다른 전화가 온 상황이 발생하여 보고드립니다. 자세한 내용은 담당자에게 문의해 주시기 바랍니다.` / `통화 중 다른 전화가 온 상황이라는 상황에 대해서 저는 인지를 하고 있습니다.`
+- 승인 칸: `approved`=[ ] · `edited_text`= · `reviewer`= · `review_notes`=
+
+### 3. `g2277_chat_short` — generative · chat · refusal / 반려동물 돌봄 부탁 거절
+
+- 출처: `data/generative/native_ko_batch6.jsonl`
+- 관계: 이웃 · 감정: 미안함
+- 상황: 이웃이 반려동물을 며칠 돌봐 달라고 해서 거절하는 상황
+- 현재 대사(`current_text`): **반려동물 돌봄은 어려워요 미안**
+- 피해야 할 표현: `이웃이 반려동물을 며칠 돌봐 달라고 해서 거절하는 상황에 관한 설명을 부탁드립니다. 해당 요청은 수락하기 어렵습니다.` / `반려동물 돌봄 부탁 거절에 대한 상담을 진행하는 것이 가능합니다.`
 - 승인 칸: `approved`=[ ] · `edited_text`= · `reviewer`= · `review_notes`=

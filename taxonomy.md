@@ -123,7 +123,7 @@ v0.4.0부터는 같은 16개 `domain`·36종 `style`을 공유하는 **3트랙**
 
 - **구조**: `id`(`^m[0-9]{4}$`), `domain`·`category`·`situation`·`channel`, `participants`(역할명 2개), `style_shift`(boolean), `turns`(2~4개), `avoid_examples`(필수).
 - **`turns`**: 각 턴은 `turn`(1부터 연속), `speaker`(`A`→`B`→`A`→`B` 교대), `style`(36종), `emotion`, `tension`, `text`.
-- **`style_shift`**: 대화 중 감정·상황에 따라 어미·톤이 바뀌면 `true`. 예) `polite_warm`(미안) → `casual_blunt`(짜증) → `casual_shy`(화해).
+- **`style_shift`**: 대화 안 턴 `style`이 2종 이상이면 `true`, 모든 턴이 같은 `style`이면 `false`(v1.4.0 정의 — 화자별 말투 차이도 포함). 예) `polite_warm`(미안) → `casual_blunt`(짜증) → `casual_shy`(화해).
 - **긴장 전이**: `low → mid → high → low`(화해), `mid → explosive → low`, `high → low` 같은 자연스러운 변화를 담습니다. 모든 대화가 같은 패턴으로 끝나지 않게 합니다.
 - **`avoid_examples`**: 전체 대화에서 흔히 나오는 번역투/어미 깨짐 예시를 1개 이상 적습니다.
 - 턴 `text`는 다른 레코드·다른 턴과 중복되면 안 되고, 리라이트·생성형 트랙의 `text`와도 겹치면 검증에 실패합니다.

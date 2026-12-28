@@ -98,6 +98,10 @@
       (adversarial 제외).
    c) 방언 인사 충돌: `dialect_*` 발화가 `안녕하세요,`로 시작하거나 포함하면서 문장 끝이
       반말(`한다` · `겠다` · `해` · `가` · `돼` 등)이면 하드 오류.
+13. v1.4.0 `style_shift` 정합성 경고 (비치명)
+   - `style_shift` 정의: 대화 안 턴 `style`이 2종 이상이면 `true`, 모든 턴이 같은 `style`이면
+     `false`(화자별 말투 차이 포함). `style_shift: false`인데 턴 `style`이 2종 이상인 대화는
+     경고로 집계한다(하드 오류 아님).
 
 성공 시 3트랙 통계를 출력하고, 환경변수 GITHUB_STEP_SUMMARY가 설정되어 있으면 같은 내용을
 마크다운으로 append한다. 실패 시 0이 아닌 종료 코드로 끝난다.
@@ -2023,12 +2027,47 @@ def _iter_all_data_pairs(pairs_by_track: dict[str, list[tuple[str, dict]]]) -> I
             yield track, where, rec
 
 
+def collect_style_shift_warnings(all_pairs: Iterable[tuple[str, str, Any]]) -> list[str]:
+    """v1.4.0 규칙 13 경고: `style_shift: false`인데 턴 `style`이 2종 이상인 대화를 집계한다.
+
+    v1.4.0 정의는 "대화 안 턴 style이 2종 이상이면 true, 모든 턴이 같은 style이면 false"
+    (화자별 말투 차이 포함). 현재 데이터는 이 정의와 일치하므로 정상 상태에서는 경고가 0건이다.
+    """
+    bad: list[tuple[str, str, list[str]]] = []
+    for _track, where, rec in all_pairs:
+        if not isinstance(rec, dict) or rec.get("style_shift") is not False:
+            continue
+        turns = rec.get("turns")
+        if not isinstance(turns, list):
+            continue
+        styles = sorted({
+            t.get("style") for t in turns
+            if isinstance(t, dict) and isinstance(t.get("style"), str)
+        })
+        if len(styles) > 1:
+            bad.append((where, str(rec.get("id")), styles))
+    if not bad:
+        return []
+    warnings = [
+        f"style_shift consistency warning: {len(bad)} conversation(s) have style_shift=false "
+        f"but 2+ turn styles (v1.4.0 definition: 2+ turn styles => true)"
+    ]
+    for where, rid, styles in bad[:10]:
+        warnings.append(
+            f"style_shift false/mixed: id={rid} styles={','.join(styles)} at {where}"
+        )
+    if len(bad) > 10:
+        warnings.append(f"style_shift false/mixed: ... and {len(bad) - 10} more conversation(s)")
+    return warnings
+
+
 def collect_validator_warnings(pairs_by_track: dict[str, list[tuple[str, dict]]]) -> list[str]:
-    """v1.2.0 경고 전용 검사(하드 오류 아님): 방언 밈 남용·email 채널 인사/맺음말."""
+    """v1.2.0·v1.4.0 경고 전용 검사(하드 오류 아님): 방언 밈 남용·email 채널 인사/맺음말·style_shift 정합성."""
     all_pairs = list(_iter_all_data_pairs(pairs_by_track))
     warnings: list[str] = []
     warnings.extend(collect_dialect_meme_warnings(all_pairs))
     warnings.extend(collect_email_channel_warnings(all_pairs))
+    warnings.extend(collect_style_shift_warnings(all_pairs))
     return warnings
 
 
