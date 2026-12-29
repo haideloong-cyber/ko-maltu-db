@@ -131,6 +131,7 @@ EMOTION_MATRIX_SCHEMA_PATH = SCHEMA_DIR / "emotion_matrix.schema.json"
 ADVERSARIAL_SCHEMA_PATH = SCHEMA_DIR / "adversarial.schema.json"
 CHARACTER_SHEET_SCHEMA_PATH = SCHEMA_DIR / "character_sheet.schema.json"
 HUMAN_REGRESSION_SCHEMA_PATH = SCHEMA_DIR / "human_regression.schema.json"
+HUMAN_GOLDEN_SCHEMA_PATH = SCHEMA_DIR / "human_golden_regression.schema.json"
 DATA_DIR = ROOT / "data"
 HUMAN_REGRESSION_DIRNAME = "human_regression"
 SHEETS_SUBDIR = sheetlib.SHEETS_DIRNAME
@@ -2097,6 +2098,60 @@ def validate_human_regression_record(rec: Any, schema: dict, where: str = "") ->
     return errors
 
 
+def validate_human_golden_record(rec: Any, schema: dict, where: str = "") -> list[str]:
+    """v1.5.1 사람 검수 108건 골든 회귀 스냅샷(`data/human_regression/golden_108_*.jsonl`) 1건 검증."""
+    prefix = f"{where}: " if where else ""
+    errors: list[str] = []
+    if not isinstance(rec, dict):
+        return [f"{prefix}record must be a JSON object"]
+    _validate_object_fields(rec, schema, prefix, errors)
+    if rec.get("record_type") != "human_golden":
+        errors.append(f"{prefix}'record_type' must be 'human_golden', got {rec.get('record_type')!r}")
+    if rec.get("provenance") != "human":
+        errors.append(f"{prefix}'provenance' must be 'human' for human_golden records, got {rec.get('provenance')!r}")
+    if rec.get("verified") is not True:
+        errors.append(f"{prefix}'verified' must be true for human_golden records")
+    if rec.get("reviewed_by_native") is not True:
+        errors.append(f"{prefix}'reviewed_by_native' must be true for human_golden records")
+    return errors
+
+
+def validate_human_golden_records(
+    pairs: Iterable[tuple[str, Any]], dataset_index: dict[str, dict[str, Any]]
+) -> list[str]:
+    """v1.5.1 골든 회귀 108건: id·source_record_id 중복 검사 + 정규 데이터와 text/style/channel 일치 대조."""
+    errors: list[str] = []
+    seen_ids: dict[str, str] = {}
+    seen_sources: dict[str, str] = {}
+    for where, rec in pairs:
+        if not isinstance(rec, dict):
+            continue
+        gid = rec.get("id")
+        if isinstance(gid, str):
+            if gid in seen_ids:
+                errors.append(f"{where}: duplicate human_golden id '{gid}' (first seen at {seen_ids[gid]})")
+            else:
+                seen_ids[gid] = where
+        sid = rec.get("source_record_id")
+        if isinstance(sid, str):
+            if sid in seen_sources:
+                errors.append(f"{where}: duplicate source_record_id '{sid}' (first seen at {seen_sources[sid]})")
+            else:
+                seen_sources[sid] = where
+            src = dataset_index.get(sid)
+            if src is None:
+                errors.append(f"{where}: source_record_id '{sid}' not found in the 10,866-record dataset")
+                continue
+            if src.get("text") != rec.get("text"):
+                errors.append(f"{where}: text differs from source record '{sid}' (golden snapshot is stale)")
+            for field in ("style", "channel", "domain", "situation"):
+                if src.get(field) != rec.get(field):
+                    errors.append(f"{where}: {field} differs from source record '{sid}'")
+            if src.get("provenance") != "human" or src.get("reviewed_by_native") is not True:
+                errors.append(f"{where}: source record '{sid}' is not provenance=human / reviewed_by_native=true")
+    return errors
+
+
 def validate_human_regression_records(pairs: Iterable[tuple[str, Any]]) -> list[str]:
     """v1.2.0 회귀쌍 파일들의 id·(ai_text, human_text) 중복을 검증한다."""
     errors: list[str] = []
@@ -2512,6 +2567,10 @@ def validate_dataset(data_dir: Path = DATA_DIR) -> tuple[list[str], dict[str, li
     if human_schema is not None:
         for unknown in check_schema_keywords(human_schema):
             print(f"WARNING: unsupported schema keyword (not validated): {unknown}", file=sys.stderr)
+    human_golden_schema = load_schema(HUMAN_GOLDEN_SCHEMA_PATH) if HUMAN_GOLDEN_SCHEMA_PATH.exists() else None
+    if human_golden_schema is not None:
+        for unknown in check_schema_keywords(human_golden_schema):
+            print(f"WARNING: unsupported schema keyword (not validated): {unknown}", file=sys.stderr)
 
     files = sorted(data_dir.rglob("*.jsonl"))
     dataset_files = 0
@@ -2521,6 +2580,7 @@ def validate_dataset(data_dir: Path = DATA_DIR) -> tuple[list[str], dict[str, li
         "unknown": [],
     }
     human_regression_pairs: list[tuple[str, Any]] = []
+    human_golden_pairs: list[tuple[str, Any]] = []
     for path in files:
         try:
             rel_parts = path.resolve().relative_to(data_dir.resolve()).parts
@@ -2540,6 +2600,13 @@ def validate_dataset(data_dir: Path = DATA_DIR) -> tuple[list[str], dict[str, li
                         rec = json.loads(line)
                     except json.JSONDecodeError as e:
                         errors.append(f"{where}: invalid JSON ({e})")
+                        continue
+                    if isinstance(rec, dict) and rec.get("record_type") == "human_golden":
+                        if human_golden_schema is None:
+                            errors.append(f"{where}: schema/human_golden_regression.schema.json is missing")
+                            continue
+                        errors.extend(validate_human_golden_record(rec, human_golden_schema, where))
+                        human_golden_pairs.append((where, rec))
                         continue
                     errors.extend(validate_human_regression_record(rec, human_schema, where))
                     human_regression_pairs.append((where, rec))
@@ -2634,6 +2701,14 @@ def validate_dataset(data_dir: Path = DATA_DIR) -> tuple[list[str], dict[str, li
     if human_regression_pairs:
         errors.extend(validate_human_regression_records(human_regression_pairs))
         pairs_by_track["human_regression"] = human_regression_pairs
+    if human_golden_pairs:
+        dataset_index: dict[str, dict[str, Any]] = {}
+        for _tr in ("rewrite", "generative", "multiturn", "long_horizon", "emotion_matrix", "adversarial"):
+            for _w, _rec in pairs_by_track[_tr]:
+                if isinstance(_rec, dict) and isinstance(_rec.get("id"), str):
+                    dataset_index[_rec["id"]] = _rec
+        errors.extend(validate_human_golden_records(human_golden_pairs, dataset_index))
+        pairs_by_track["human_golden"] = human_golden_pairs
 
     for split_key in ("train", "eval_unseen"):
         errors.extend(validate_sheet_records(sheet_pairs_by_split[split_key], expected_split=split_key))
@@ -2739,6 +2814,13 @@ def _print_stats(
     human_pairs = pairs_by_track.get("human_regression", [])
     if human_pairs:
         print(f"  human_regression {len(human_pairs)} pair(s) — separate from the 10,866-record dataset")
+    golden_pairs = pairs_by_track.get("human_golden", [])
+    if golden_pairs:
+        golden_styles = {rec.get("style") for _, rec in golden_pairs if isinstance(rec, dict)}
+        print(
+            f"  human_golden {len(golden_pairs)} record(s) · styles {len(golden_styles)} "
+            "— reviewed-108 regression snapshot, separate from the 10,866-record dataset"
+        )
 
     lines = [
         "## ko-maltu-db validation",

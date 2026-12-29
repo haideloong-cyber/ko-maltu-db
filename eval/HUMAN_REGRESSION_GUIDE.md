@@ -3,7 +3,7 @@
 `ko-maltu-db`는 지금까지 **AI가 생성·수정하고 파이프라인 검수를 거친 합성 데이터**(`provenance: "synthetic_edited"`)만 담고 있습니다. v1.2.0에서 만든 **회귀셋 스캐폴드**는, 게임·소설·대화 작성에 이 데이터셋을 실제로 써 보다가 **사람이 직접 고친 "AI가 어색하게 쓴 문장 → 내가 고친 문장" 쌍**을 모아 두는 자리입니다.
 
 - 스키마: `schema/human_regression.schema.json`
-- 폴더: `data/human_regression/` (`README.md` 참고, 현재 **0건**)
+- 폴더: `data/human_regression/` (`README.md` 참고 — 회귀쌍 0건, v1.5.1부터 검수 108건 골든 스냅샷 `golden_108_v1.5.1.jsonl`(record_type `human_golden`, 별도 스키마)이 같은 폴더에 있음)
 - 형식 템플릿(데이터 아님): `examples/human_regression_template.jsonl`
 - 검증: `python3 scripts/validate.py` (자동 발견·검사) / `python3 scripts/stats.py` (건수 표시)
 
@@ -70,7 +70,7 @@ python3 scripts/stats.py           # human_regression 건수 별도 표시
 python3 -m unittest discover -s tests
 ```
 
-`scripts/validate.py`는 이 폴더의 레코드에 대해 아래를 **하드 오류**로 막습니다.
+`scripts/validate.py`는 이 폴더의 레코드 중 `record_type: "human_regression"`인 쌍에 대해 아래를 **하드 오류**로 막습니다(`record_type: "human_golden"` 골든 스냅샷은 `schema/human_golden_regression.schema.json`으로 별도 검증 + 정규 데이터 108건 `text`·`style`·`channel`·`domain`·`situation` 일치 교차 검증).
 
 - 스키마 위반(필수 필드·enum·길이·패턴)
 - `provenance`가 `"human"`이 아닌 경우

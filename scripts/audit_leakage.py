@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ko-maltu-db v1.5.0 Train vs Eval Unseen 누수 감사 (표준 라이브러리만 사용).
+"""ko-maltu-db v1.5.1 Train vs Eval Unseen 누수 감사 (표준 라이브러리만 사용).
 
 두 가지 범위를 감사합니다.
 1. `sheets` — `data/sheets/virtual_sheets_train.jsonl`(80종) vs
@@ -524,7 +524,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
     """누수 감사 결과를 사람이 읽는 Markdown 리포트로 만든다 (--md)."""
     lines: list[str] = []
     add = lines.append
-    add("# ko-maltu-db v1.5.0 Train vs Eval Unseen 누수 감사 리포트")
+    add("# ko-maltu-db v1.5.1 Train vs Eval Unseen 누수 감사 리포트")
     add("")
     add(
         f"- 임계치(threshold): **{report['threshold']}** (기본값 0.99 → 0.92 하향, v1.0.0)"
@@ -592,6 +592,11 @@ def render_markdown_report(report: dict[str, Any]) -> str:
             " 변형 준중복 20)은 어휘 변주가 아니라 실제 상황 디테일이 담긴 다른 표현으로 재작성해 임계치 0.92"
             " 아래로 낮췄다(이전 30쌍 → 7쌍). 평가 시에는 남은 병렬 변이 쌍의 스플릿 분리 여부를 고려한다."
         )
+        add(
+            "- v1.5.1 역할 반전 수정(978건 text 교정, Track C participants 3건) 이후에도 같은 7쌍(최고 0.9630)·"
+            "0.95 2쌍·0.90 18쌍을 유지한다(신규 임계치 이상 쌍 0). 재작성 과정에서 새로 생긴 0.90 이상 근접 쌍은 "
+            "표현을 다양화해 다시 0.90 미만으로 낮췄다."
+        )
     add("")
     add("## 4. 임계치 이상 전체 쌍 목록")
     add("")
@@ -621,7 +626,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="ko-maltu-db v1.5.0 Train vs Eval Unseen 누수 감사")
+    ap = argparse.ArgumentParser(description="ko-maltu-db v1.5.1 Train vs Eval Unseen 누수 감사")
     ap.add_argument("--data-dir", type=Path, default=DATA_DIR)
     ap.add_argument(
         "--sft-train",

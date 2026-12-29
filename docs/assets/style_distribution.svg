@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 920" width="1000" height="920" role="img" aria-label="ko-maltu-db 36개 말투 분포">
+<title>ko-maltu-db 36개 말투 분포</title>
+<rect x="0" y="0" width="1000" height="920" fill="#ffffff"/>
+<g font-family="'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', 'NanumGothic', sans-serif" fill="#1f2933">
+<text x="32.0" y="40.0" font-size="24" fill="#1f2933" font-weight="700" text-anchor="start">36개 말투 분포</text>
+<text x="32.0" y="64.0" font-size="13" fill="#5b6770" font-weight="400" text-anchor="start">발화 수 기준 — 레코드 text 9,800 + 멀티턴·긴호흡 턴 3,552 = 13,352건 (v1.5.1)</text>
+<text x="32.0" y="84.0" font-size="12" fill="#5b6770" font-weight="400" text-anchor="start">막대 길이 = 해당 말투의 발화 수(레코드+턴). 막대 끝 숫자가 실제 건수.</text>
+<line x1="384.5" y1="114" x2="384.5" y2="874" stroke="#e3e8ee" stroke-width="1"/>
+<text x="384.5" y="108.0" font-size="10" fill="#5b6770" font-weight="400" text-anchor="middle">269</text>
+<line x1="537.0" y1="114" x2="537.0" y2="874" stroke="#e3e8ee" stroke-width="1"/>
+<text x="537.0" y="108.0" font-size="10" fill="#5b6770" font-weight="400" text-anchor="middle">538</text>
+<line x1="689.5" y1="114" x2="689.5" y2="874" stroke="#e3e8ee" stroke-width="1"/>
+<text x="689.5" y="108.0" font-size="10" fill="#5b6770" font-weight="400" text-anchor="middle">806</text>
+<line x1="842.0" y1="114" x2="842.0" y2="874" stroke="#e3e8ee" stroke-width="1"/>
+<text x="842.0" y="108.0" font-size="10" fill="#5b6770" font-weight="400" text-anchor="middle">1,075</text>
+<text x="222.0" y="133.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end"> 1. polite_warm</text>
+<rect x="232.0" y="121.0" width="610.0" height="14.0" fill="#2f8f83" rx="2.5" opacity="1.0"/>
+<text x="848.0" y="133.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">1,075</text>
+<text x="222.0" y="154.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end"> 2. polite_neutral</text>
+<rect x="232.0" y="142.0" width="532.8" height="14.0" fill="#2f8f83" rx="2.5" opacity="1.0"/>
+<text x="770.8" y="154.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">939</text>
+<text x="222.0" y="175.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end"> 3. casual_friend</text>
+<rect x="232.0" y="163.0" width="413.1" height="14.0" fill="#2f8f83" rx="2.5" opacity="1.0"/>
+<text x="651.1" y="175.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">728</text>
+<text x="222.0" y="196.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end"> 4. customer_support</text>
+<rect x="232.0" y="184.0" width="285.4" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="523.4" y="196.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">503</text>
+<text x="222.0" y="217.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end"> 5. casual_shy</text>
+<rect x="232.0" y="205.0" width="258.8" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="496.8" y="217.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">456</text>
+<text x="222.0" y="238.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end"> 6. casual_playful</text>
+<rect x="232.0" y="226.0" width="253.6" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="491.6" y="238.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">447</text>
+<text x="222.0" y="259.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end"> 7. parttime_clerk</text>
+<rect x="232.0" y="247.0" width="229.2" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="467.2" y="259.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">404</text>
+<text x="222.0" y="280.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end"> 8. empathy_care</text>
+<rect x="232.0" y="268.0" width="204.3" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="442.3" y="280.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">360</text>
+<text x="222.0" y="301.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end"> 9. senior_warm</text>
+<rect x="232.0" y="289.0" width="197.5" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="435.5" y="301.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">348</text>
+<text x="222.0" y="322.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end">10. energetic_extrovert</text>
+<rect x="232.0" y="310.0" width="196.3" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="434.3" y="322.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">346</text>
+<text x="222.0" y="343.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end">11. formal_deferential</text>
+<rect x="232.0" y="331.0" width="193.5" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="431.5" y="343.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">341</text>
+<text x="222.0" y="364.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end">12. boss_oldschool</text>
+<rect x="232.0" y="352.0" width="189.0" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="427.0" y="364.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">333</text>
+<text x="222.0" y="385.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end">13. chat_short</text>
+<rect x="232.0" y="373.0" width="185.6" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="423.6" y="385.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">327</text>
+<text x="222.0" y="406.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end">14. elder_grandma</text>
+<rect x="232.0" y="394.0" width="182.7" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="420.7" y="406.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">322</text>
+<text x="222.0" y="427.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end">15. teen_casual</text>
+<rect x="232.0" y="415.0" width="178.7" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="416.7" y="427.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">315</text>
+<text x="222.0" y="448.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end">16. office_meme</text>
+<rect x="232.0" y="436.0" width="178.2" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="416.2" y="448.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">314</text>
+<text x="222.0" y="469.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end">17. casual_blunt</text>
+<rect x="232.0" y="457.0" width="174.2" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="412.2" y="469.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">307</text>
+<text x="222.0" y="490.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end">18. developer_slang</text>
+<rect x="232.0" y="478.0" width="173.6" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="411.6" y="490.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">306</text>
+<text x="222.0" y="511.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end">19. historical_gentle</text>
+<rect x="232.0" y="499.0" width="173.6" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="411.6" y="511.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">306</text>
+<text x="222.0" y="532.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end">20. formal_soft</text>
+<rect x="232.0" y="520.0" width="173.1" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="411.1" y="532.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">305</text>
+<text x="222.0" y="553.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end">21. market_merchant</text>
+<rect x="232.0" y="541.0" width="173.1" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="411.1" y="553.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">305</text>
+<text x="222.0" y="574.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end">22. dialect_gyeongsang</text>
+<rect x="232.0" y="562.0" width="171.9" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="409.9" y="574.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">303</text>
+<text x="222.0" y="595.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end">23. dialect_jeolla</text>
+<rect x="232.0" y="583.0" width="171.4" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="409.4" y="595.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">302</text>
+<text x="222.0" y="616.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end">24. dialect_jeju</text>
+<rect x="232.0" y="604.0" width="170.8" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="408.8" y="616.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">301</text>
+<text x="222.0" y="637.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end">25. witty_deadpan</text>
+<rect x="232.0" y="625.0" width="170.8" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="408.8" y="637.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">301</text>
+<text x="222.0" y="658.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end">26. dialect_chungcheong</text>
+<rect x="232.0" y="646.0" width="170.2" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="408.2" y="658.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">300</text>
+<text x="222.0" y="679.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end">27. dry_logical</text>
+<rect x="232.0" y="667.0" width="169.7" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="407.7" y="679.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">299</text>
+<text x="222.0" y="700.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end">28. dialect_gangwon</text>
+<rect x="232.0" y="688.0" width="168.0" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="406.0" y="700.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">296</text>
+<text x="222.0" y="721.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end">29. senior_blunt</text>
+<rect x="232.0" y="709.0" width="164.0" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="402.0" y="721.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">289</text>
+<text x="222.0" y="742.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end">30. elder_grandpa</text>
+<rect x="232.0" y="730.0" width="158.3" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="396.3" y="742.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">279</text>
+<text x="222.0" y="763.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end">31. robot_concise</text>
+<rect x="232.0" y="751.0" width="153.8" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="391.8" y="763.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">271</text>
+<text x="222.0" y="784.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end">32. taxi_driver</text>
+<rect x="232.0" y="772.0" width="153.2" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="391.2" y="784.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">270</text>
+<text x="222.0" y="805.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end">33. sports_caster</text>
+<rect x="232.0" y="793.0" width="151.5" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="389.5" y="805.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">267</text>
+<text x="222.0" y="826.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end">34. historical_king</text>
+<rect x="232.0" y="814.0" width="150.4" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="388.4" y="826.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">265</text>
+<text x="222.0" y="847.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end">35. historical_scholar</text>
+<rect x="232.0" y="835.0" width="148.7" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="386.7" y="847.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">262</text>
+<text x="222.0" y="868.0" font-size="12" fill="#1f2933" font-weight="400" text-anchor="end">36. chuuni_dramatic</text>
+<rect x="232.0" y="856.0" width="147.5" height="14.0" fill="#3f6fb5" rx="2.5" opacity="1.0"/>
+<text x="385.5" y="868.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">260</text>
+<text x="32.0" y="904.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">데이터: data/ (v1.5.1) · 생성: scripts/generate_charts.py (순수 SVG, 표준 라이브러리만)</text>
+</g>
+</svg>

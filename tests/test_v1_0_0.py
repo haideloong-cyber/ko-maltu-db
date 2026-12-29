@@ -63,6 +63,8 @@ def _load_jsonl(path: Path) -> list[dict]:
 def _all_data_records() -> list[tuple[Path, dict]]:
     out: list[tuple[Path, dict]] = []
     for path in sorted(DATA.rglob("*.jsonl")):
+        if path.parts and "human_regression" in path.parts:  # v1.5.1: 골든 회귀 스냅샷(108)은 본 데이터 카운트 제외
+            continue
         for line in path.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 out.append((path, json.loads(line)))
@@ -164,7 +166,7 @@ class ProvenanceV1Tests(unittest.TestCase):
         pairs = _all_data_records()
         self.assertEqual(len(pairs), 10966)
         counts = Counter(rec.get("provenance") for _, rec in pairs)
-        # v1.5.0: 36개 전 스타일 108건 사람 검수 골든셋만 human, 나머지·시트 100종은 synthetic_edited
+        # v1.5.1: 36개 전 스타일 108건 사람 검수 골든셋만 human, 나머지·시트 100종은 synthetic_edited
         self.assertEqual(counts, Counter({"human": 108, "synthetic_edited": 10858}))
         self.assertEqual(counts.get("synthetic_raw", 0), 0)
         data_records = [(p, r) for p, r in pairs if "sheets" not in p.parts]
@@ -329,7 +331,7 @@ class ValidateCrossRulesV1Tests(unittest.TestCase):
                     unflagged_hits += 1
             if "sample_line" in rec and V.find_informal_honorific_conflicts(rec["sample_line"], style=None):
                 unflagged_hits += 1
-        self.assertEqual(unflagged_hits, 21)  # v1.3.1: dialect_jeolla 정중한 '~했어여/~잖여' 변이 1건 순증(예외 스타일 dialect_*라 validator 통과)
+        self.assertEqual(unflagged_hits, 24)  # v1.5.1: 역할 반전 교정 재작성으로 dialect_* 예외 3건 순증(예외 스타일 dialect_*라 validator 통과)
 
     def test_ending_rule_conflicts_detected_and_sheets_clean(self):
         sheets = L.load_sheets(DATA, "all")

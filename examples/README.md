@@ -4,8 +4,8 @@
 | --- | --- | --- |
 | [`quickstart_colab.ipynb`](quickstart_colab.ipynb) | **Open in Colab 원클릭 노트북** — HF 데이터 다운로드 → `dpo_train_balanced.part1~3` 병합·SHA256 검증 → 통계·말투별 분포 미리보기 → `scripts/eval_sheet.py` 규칙 채점 데모 → (선택) `Qwen/Qwen2.5-7B-Instruct` LoRA SFT | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/haideloong-cyber/ko-maltu-db/blob/main/examples/quickstart_colab.ipynb) (①~④ CPU OK, ⑤ GPU 필요) |
 | [`python_style_prompt.py`](python_style_prompt.py) | `game_prompts_sample.json`에서 말투별 캐릭터 system prompt를 꺼내 OpenAI 호환 `/chat/completions` 페이로드로 구성하는 최소 예제 (10줄 핵심 + CLI) | `python3 examples/python_style_prompt.py --style polite_neutral --dry-run` |
-| [`game_prompts_sample.json`](game_prompts_sample.json) | 게임 엔진·LLM API에 그대로 붙여넣는 **드롭인 system prompt 프리셋 12개**(캐릭터 시트 12종 × few-shot 예시 4개 · 9개 말투, `data_version: v1.5.0`) | `scripts/export_game_prompts.py`로 재생성 · `dist/game_prompts.json`에 전체 시트 버전 |
-| [`human_regression_template.jsonl`](human_regression_template.jsonl) | 실제 대사 실패 회귀쌍(`ai_text → human_text`)을 남기는 빈 템플릿 (현재 `data/human_regression/` 0건) | [`eval/HUMAN_REGRESSION_GUIDE.md`](../eval/HUMAN_REGRESSION_GUIDE.md) |
+| [`game_prompts_sample.json`](game_prompts_sample.json) | 게임 엔진·LLM API에 그대로 붙여넣는 **드롭인 system prompt 프리셋 12개**(캐릭터 시트 12종 × few-shot 예시 4개 · 9개 말투, `data_version: v1.5.1`) | `scripts/export_game_prompts.py`로 재생성 · `dist/game_prompts.json`에 전체 시트 버전 |
+| [`human_regression_template.jsonl`](human_regression_template.jsonl) | 실제 대사 실패 회귀쌍(`ai_text → human_text`)을 남기는 빈 템플릿 (회귀쌍 0건 유지 · 검수 108건 골든 스냅샷 `golden_108_v1.5.1.jsonl` 별도) | [`eval/HUMAN_REGRESSION_GUIDE.md`](../eval/HUMAN_REGRESSION_GUIDE.md) |
 
 ## python_style_prompt.py 빠른 사용
 

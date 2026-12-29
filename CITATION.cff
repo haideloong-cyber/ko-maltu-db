@@ -192,13 +192,26 @@ abstract: >-
   line-boundary parts concatenate to the same new SHA256. Leakage stays at 7
   intended parallel pairs (max 0.9630); SFT char3/char4/word3/word4
   containment 91.97/79.64/19.49/9.89%.
+  v1.5.1 is a role-reversal cleanup, regression-snapshot and chart release
+  (record count, file count, sheet count and provenance unchanged: human 108 /
+  synthetic_edited 10,758). 978 texts (Track A 892 + Track B 86) and 3 Track C
+  participants arrays (turns untouched) whose speaker and counterpart were
+  swapped relative to the situation were rewritten to the speaker's own voice
+  (981 records across 13 files; 8 of them are human-reviewed records with the
+  reason recorded in review_notes). The 108 human-reviewed records are now
+  tracked as a golden regression snapshot (data/human_regression/
+  golden_108_v1.5.1.jsonl, 36 styles x 3) validated against the main dataset,
+  and four pure-SVG charts were added under docs/assets/. Leakage stays at 7
+  intended parallel pairs (max 0.9630, 0.95: 2, 0.90: 18); SFT
+  char3/char4/word3/word4 containment 92.07/79.99/21.17/11.23%;
+  dpo_train_balanced.jsonl SHA256 is now 0db57664... (23,694 pairs).
 authors:
   - family-names: Kim
     given-names: Jaehyeon
     alias: haideloong-cyber
     website: "https://github.com/haideloong-cyber"
 license: CC-BY-4.0
-version: 1.5.0
+version: 1.5.1
 date-released: 2026-12-29
 url: "https://github.com/haideloong-cyber/ko-maltu-db"
 repository-code: "https://github.com/haideloong-cyber/ko-maltu-db"

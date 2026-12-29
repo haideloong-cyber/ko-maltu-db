@@ -55,7 +55,7 @@ EDITED_TEXT: dict[str, str] = {
     "g2379_formal_deferential": "회신이 늦어진 점 깊이 사과드립니다. 검토 후 빠르게 회신드리겠습니다.",
     "g0862_dry_logical": "야근이 많아 피로가 누적된 상태 같아요. 충분히 쉬셔야 할 것 같아요.",
     "g2929_dry_logical": "안녕하세요. 주차장 요금 체계가 어떻게 되죠? 시간당 요금 및 일일 최대 요금 알려주세요.",
-    "p0100_boss_oldschool": "식어서 왔어? 가게에 연락해봐.",
+    "p0100_boss_oldschool": "음식이 다 식어서 왔어? 이건 좀 아니지. 가게에 연락해라.",
     "g0301_parttime_clerk": "죄송한데 약속을 삼십 분만 늦춰도 될까요?",
     "g3943_elder_grandma": "송금했다고 하면, 조금만 기다려 보렴.",
 }
@@ -72,7 +72,7 @@ REVIEW_NOTES: dict[str, str] = {
     "g2379_formal_deferential": "답신 → 회신",
     "g0862_dry_logical": "자연스러운 구어체 수정 (오타 쉬셔얄→쉬셔야 할 교정)",
     "g2929_dry_logical": "자연스러운 문의형 수정",
-    "p0100_boss_oldschool": "제대로 말해라 → 연락해봐.",
+    "p0100_boss_oldschool": "v1.5.1 역할 반전 수정: 배달 음식이 식어 항의하는 상황인데 상대에게 조언하는 말투로 뒤집혀 있어 고객 항의 화자 말투로 교정 (human_kimjaehyeon 승인 원문 유지 후 화자 방향만 수정)",  # v1.5.1 역할 반전 수정 사유
     "g0301_parttime_clerk": "아직 퇴근 전이에요. 삭제",
     "g3943_elder_grandma": "송금했으면 얼마 안 가서 도착할 거다. → 송금했다고 하면,",
 }
@@ -179,6 +179,17 @@ APPROVED_ONLY: tuple[str, ...] = (
 
 ALL_REVIEWED: frozenset[str] = frozenset(EDITED_TEXT) | frozenset(APPROVED_ONLY)
 
+# v1.5.1: 사람 승인 108건 중 역할 반전 수정으로 text·review_notes가 바뀐 승인(원문 통과) 레코드
+V151_REVIEW_NOTES: dict[str, str] = {
+    "g3113_historical_gentle": "v1.5.1 역할 반전 수정: 이물질 항의 상황인데 사장님(식당) 사과 말투로 뒤집혀 있어 고객 항의·환불 요청 말투로 교정 (human_kimjaehyeon 승인 원문 유지 후 화자 방향만 수정)",
+    "g2184_boss_oldschool": "v1.5.1 역할 반전 수정: 택배 부탁 상황인데 '내가 맡아 볼 테니'로 화자가 뒤집혀 있어 부탁하는 쪽 말투로 교정 (human_kimjaehyeon 승인 원문 유지 후 화자 방향만 수정)",
+    "p0068_elder_grandpa": "v1.5.1 역할 반전 수정: 급한 서류 결재 부탁 상황인데 '결재는 내가 했으니 도장 가져가보게' 부장님 응대 말투로 뒤집혀 있어 부탁하는 화자 말투로 교정 (human_kimjaehyeon 승인 원문 유지 후 화자 방향만 수정)",
+    "p0068_dialect_jeju": "v1.5.1 역할 반전 수정: 급한 서류 결재 부탁 상황인데 결재를 대신 말씀드리겠다는 응대 말투로 뒤집혀 있어 부탁하는 화자 말투로 교정 (human_kimjaehyeon 승인 원문 유지 후 화자 방향만 수정)",
+    "p0100_historical_scholar": "v1.5.1 역할 반전 수정: 배달 음식이 식어 항의하는 상황인데 상대를 안타까워하는 말투로 뒤집혀 있어 고객 항의 화자 말투로 교정 (human_kimjaehyeon 승인 원문 유지 후 화자 방향만 수정)",
+    "p0105_historical_king": "v1.5.1 역할 반전 수정: 미용실 펌 예약 문의 상황인데 예약을 명하는 말투로 뒤집혀 있어 예약을 묻는 화자 말투로 교정 (human_kimjaehyeon 승인 원문 유지 후 화자 방향만 수정)",
+    "p0120_taxi_driver": "v1.5.1 역할 반전 수정: 가족 외식 제안 상황인데 택시 운전사 응대 말투여서 제안하는 화자 말투로 교정 (human_kimjaehyeon 승인 원문 유지 후 화자 방향만 수정)",
+}
+
 
 def _load_jsonl(path: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -269,7 +280,7 @@ def apply_review_to_rows(rows: list[dict[str, str]]) -> int:
             row["review_notes"] = REVIEW_NOTES[rid]
         else:
             row["edited_text"] = ""
-            row["review_notes"] = ""
+            row["review_notes"] = V151_REVIEW_NOTES.get(rid, "")  # v1.5.1 수정 사유 보존
         row["approved"] = "TRUE"
         row["reviewer"] = REVIEWER
         row["current_provenance"] = "human"

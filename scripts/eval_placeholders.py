@@ -597,6 +597,13 @@ def scan_all_records(data_dir: Path | None = None) -> dict[str, Any]:
     texts_scanned = 0
     files_scanned = 0
     for path in sorted(root.rglob("*.jsonl")):
+        try:
+            _rel_parts = path.resolve().relative_to(root.resolve()).parts
+        except ValueError:
+            _rel_parts = path.parts
+        if _rel_parts and _rel_parts[0] == "human_regression":
+            # v1.5.1: human_regression(108건 골든 스냅샷·회귀쌍)은 정규 데이터 복사본·별도 회귀셋이라 중복 스캔하지 않는다.
+            continue
         files_scanned += 1
         allow_placeholders = path.name == DEFAULT_DATASET.name
         with path.open(encoding="utf-8") as f:

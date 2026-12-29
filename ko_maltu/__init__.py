@@ -21,7 +21,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Iterable
 
-__version__ = "1.5.0"
+__version__ = "1.5.1"
 
 STYLES: tuple[str, ...] = (
     "polite_neutral", "polite_warm", "formal_deferential", "formal_soft",
@@ -153,7 +153,8 @@ def _iter_dataset_records(root: Path) -> Iterable[tuple[str, dict[str, Any]]]:
         return
     for path in sorted(root.rglob("*.jsonl")):
         rel = path.relative_to(root).parts
-        if rel and rel[0] == "sheets":
+        if rel and rel[0] in ("sheets", "human_regression"):
+            # v1.5.1: 캐릭터 시트·human 회귀 폴더(골든 스냅샷 108건 포함)는 3트랙 데이터가 아니다.
             continue
         split = rel[0] if rel else ""
         if split == "multiturn" and path.name.startswith("long_horizon"):
@@ -434,7 +435,7 @@ def get_stats(*, data_dir_path: str | os.PathLike[str] | None = None) -> dict[st
                 multiturn_turns += len(rec["turns"])
     for path in sorted(root.rglob("*.jsonl")):
         rel = path.relative_to(root).parts
-        if rel and rel[0] == "sheets":
+        if rel and rel[0] in ("sheets", "human_regression"):
             continue
         files += 1
     sheets = _load_sheets(root)

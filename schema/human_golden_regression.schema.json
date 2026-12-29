@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/haideloong-cyber/ko-maltu-db/schema/human_golden_regression.schema.json",
+  "title": "ko-maltu-db human golden regression snapshot (v1.5.1)",
+  "description": "사람 검수 108건(provenance: human, 36개 말투 × 3건)을 정규 데이터와 대조해 회귀 검증하기 위한 스냅샷 레코드. 각 레코드는 정규 데이터(source_record_id)의 최종 text·style·channel·situation과 정확히 일치해야 한다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "record_type",
+    "source_record_id",
+    "track",
+    "style",
+    "domain",
+    "channel",
+    "situation",
+    "text",
+    "provenance",
+    "reviewed_by_native",
+    "review_status",
+    "reviewer",
+    "verified"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^hg[0-9]{3}$",
+      "description": "골든 회귀 레코드 ID (hg001~hg108)"
+    },
+    "record_type": {
+      "type": "string",
+      "enum": [
+        "human_golden"
+      ]
+    },
+    "source_record_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "정규 데이터 레코드 id"
+    },
+    "track": {
+      "type": "string",
+      "enum": [
+        "rewrite",
+        "generative"
+      ]
+    },
+    "style": {
+      "type": "string",
+      "enum": [
+        "polite_neutral",
+        "polite_warm",
+        "formal_deferential",
+        "formal_soft",
+        "casual_friend",
+        "casual_playful",
+        "casual_blunt",
+        "casual_shy",
+        "chat_short",
+        "senior_warm",
+        "senior_blunt",
+        "energetic_extrovert",
+        "dry_logical",
+        "empathy_care",
+        "witty_deadpan",
+        "customer_support",
+        "historical_gentle",
+        "robot_concise",
+        "elder_grandma",
+        "elder_grandpa",
+        "market_merchant",
+        "taxi_driver",
+        "parttime_clerk",
+        "boss_oldschool",
+        "teen_casual",
+        "dialect_gyeongsang",
+        "dialect_jeolla",
+        "dialect_chungcheong",
+        "dialect_gangwon",
+        "dialect_jeju",
+        "historical_king",
+        "historical_scholar",
+        "chuuni_dramatic",
+        "sports_caster",
+        "developer_slang",
+        "office_meme"
+      ]
+    },
+    "domain": {
+      "type": "string",
+      "enum": [
+        "greeting",
+        "schedule",
+        "request",
+        "refusal",
+        "apology",
+        "gratitude",
+        "comfort",
+        "daily",
+        "inquiry",
+        "complaint",
+        "service",
+        "opinion",
+        "work",
+        "family_romance",
+        "social",
+        "commerce"
+      ]
+    },
+    "channel": {
+      "type": "string",
+      "enum": [
+        "spoken",
+        "chat",
+        "email",
+        "comment"
+      ]
+    },
+    "situation": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 300
+    },
+    "text": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 400,
+      "description": "정규 데이터의 최종 text와 정확히 같아야 함"
+    },
+    "provenance": {
+      "type": "string",
+      "enum": [
+        "human"
+      ]
+    },
+    "reviewed_by_native": {
+      "type": "boolean",
+      "enum": [
+        true
+      ]
+    },
+    "review_status": {
+      "type": "string",
+      "enum": [
+        "approved",
+        "edited"
+      ],
+      "description": "approved=원문 통과, edited=사람 직접 수정"
+    },
+    "reviewer": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "note": {
+      "type": "string",
+      "maxLength": 400,
+      "description": "선택: 검수·수정 메모"
+    },
+    "verified": {
+      "type": "boolean",
+      "enum": [
+        true
+      ]
+    }
+  }
+}

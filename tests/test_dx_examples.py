@@ -21,7 +21,7 @@ EVAL = ROOT / "eval"
 ARCHIVE = EVAL / "archive"
 COLAB_URL = "https://colab.research.google.com/github/haideloong-cyber/ko-maltu-db/blob/main/examples/quickstart_colab.ipynb"
 
-ARCHIVED_FILE_COUNT = 34  # QUALITY_AUDIT v1.3.2~v1.4.4 (6) + release_diff v1.0.0~v1.4.4 md/json (28)
+ARCHIVED_FILE_COUNT = 37  # QUALITY_AUDIT v1.3.2~v1.5.0 (7) + release_diff v1.0.0~v1.5.0 md/json (30)
 ARCHIVED_AUDITS = [
     "QUALITY_AUDIT_v1.3.2.md",
     "QUALITY_AUDIT_v1.4.0.md",
@@ -29,10 +29,11 @@ ARCHIVED_AUDITS = [
     "QUALITY_AUDIT_v1.4.2.md",
     "QUALITY_AUDIT_v1.4.3.md",
     "QUALITY_AUDIT_v1.4.4.md",
+    "QUALITY_AUDIT_v1.5.0.md",
 ]
 ARCHIVED_DIFF_VERSIONS = [
     "1.0.0", "1.0.1", "1.1.0", "1.1.1", "1.2.0", "1.2.1",
-    "1.3.0", "1.3.1", "1.3.2", "1.4.0", "1.4.1", "1.4.2", "1.4.3", "1.4.4",
+    "1.3.0", "1.3.1", "1.3.2", "1.4.0", "1.4.1", "1.4.2", "1.4.3", "1.4.4", "1.5.0",
 ]
 ACTIVE_EVAL_FILES = [
     "BENCHMARK.md",
@@ -42,9 +43,9 @@ ACTIVE_EVAL_FILES = [
     "HUMAN_GOLDEN_GUIDE.md",
     "HUMAN_REGRESSION_GUIDE.md",
     "PREDICTIONS_FORMAT.md",
-    "QUALITY_AUDIT_v1.5.0.md",
-    "release_diff_v1.5.0.md",
-    "release_diff_v1.5.0.json",
+    "QUALITY_AUDIT_v1.5.1.md",
+    "release_diff_v1.5.1.md",
+    "release_diff_v1.5.1.json",
     "human_golden_quick30.csv",
     "human_golden_quick30.md",
     "human_golden_candidates_styles_108.csv",
@@ -94,7 +95,7 @@ class ColabNotebookTests(unittest.TestCase):
             "snapshot_download",
             "haideloong-cyber/ko-maltu-db",
             "dpo_train_balanced.part",
-            "ed1bc0108aed2da15aa764798fdbb01bff71f213666e09a8f5620c2700155601",
+            "0db576649aa09ecc8c0ec621fc08d132606a5d7953a173190760123501639166",
             "ko_maltu_db.jsonl",
             "sft_openai.jsonl",
             "eval_sheet.py",
@@ -126,11 +127,11 @@ class ReadmeAndLinksTests(unittest.TestCase):
             "39",
             "36",
             "100",
-            "v1.5.0",
+            "v1.5.1",
             "synthetic_edited",
             "human golden review completed: 108 human-reviewed golden records across all 36 styles!",
             "dpo_train_balanced.part",
-            "ed1bc0108aed2da15aa764798fdbb01bff71f213666e09a8f5620c2700155601",
+            "0db576649aa09ecc8c0ec621fc08d132606a5d7953a173190760123501639166",
             "load_dataset",
             "CC-BY-4.0",
             "MIT",

@@ -94,7 +94,7 @@ def _sheet_index() -> dict[str, dict]:
 def _all_data_records() -> dict[str, dict]:
     out: dict[str, dict] = {}
     for p in sorted(DATA.rglob("*.jsonl")):
-        if "sheets" in p.parts:
+        if "sheets" in p.parts or "human_regression" in p.parts:
             continue
         for r in _load_jsonl(p):
             rid = r.get("id")
@@ -358,7 +358,7 @@ class PythonWrapperTests(unittest.TestCase):
         self.assertTrue(pp.exists())
         text = pp.read_text(encoding="utf-8")
         self.assertIn('name = "ko-maltu"', text)
-        self.assertIn('version = "1.5.0"', text)
+        self.assertIn('version = "1.5.1"', text)
         self.assertIn("ko-maltu = \"ko_maltu.cli:main\"", text)
         self.assertIn("dependencies = []", text)
         try:
@@ -678,7 +678,7 @@ class ReleaseV110Tests(unittest.TestCase):
 
     def test_docs_and_citation_mention_v110(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.5.0", citation)
+        self.assertIn("version: 1.5.1", citation)
         self.assertIn("date-released: 2026-12-29", citation)
         readme = (ROOT / "README.md").read_text(encoding="utf-8") + "\n" + (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         for needle in (

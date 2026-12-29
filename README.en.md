@@ -4,7 +4,7 @@
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/haideloong-cyber/ko-maltu-db/blob/main/examples/quickstart_colab.ipynb)
 ![Validate Dataset](https://github.com/haideloong-cyber/ko-maltu-db/actions/workflows/validate.yml/badge.svg)
-![version](https://img.shields.io/badge/version-v1.5.0-blue)
+![version](https://img.shields.io/badge/version-v1.5.1-blue)
 ![license](https://img.shields.io/badge/data-CC--BY--4.0-green)
 ![code](https://img.shields.io/badge/code-MIT-blue)
 [![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97-Hugging%20Face-yellow)](https://huggingface.co/datasets/haideloong-cyber/ko-maltu-db)
@@ -17,7 +17,7 @@
 - **Hugging Face**: <https://huggingface.co/datasets/haideloong-cyber/ko-maltu-db>
 - **License**: data & docs **CC-BY-4.0**, code & schema **MIT** (commercial use allowed with attribution)
 
-## Current stats (v1.5.0)
+## Current stats (v1.5.1)
 
 | Item | Value |
 | --- | ---: |
@@ -31,6 +31,21 @@
 | DPO preference pairs | **28,605** (sheet violations **8,581 = 30.00%**; train 23,694 / eval_unseen 4,911) |
 | Blind evaluation set | **60** items (`eval/unseen_60_rubric.jsonl`, 20 unseen sheets × 3 situations) |
 | Checksums | `data/SHA256SUMS` — 41 files (39 data + 2 sheet files) |
+| Golden regression snapshot (v1.5.1) | `data/human_regression/golden_108_v1.5.1.jsonl` — 108 human-reviewed records (36 styles × 3), cross-checked 108/108 against the main dataset |
+
+> **v1.5.1** is a role-reversal cleanup, regression-snapshot and chart release: 978 texts (Track A 892 + Track B 86) and 3 Track C `participants` arrays whose speaker and counterpart were swapped relative to the situation were rewritten to the speaker's own voice (981 records across 13 files; 8 human-reviewed records with the reason recorded in `review_notes`). Record count (10,866), file count (39), sheet count (100) and provenance (`human: 108 / synthetic_edited: 10,758`) are unchanged; SFT/DPO/HF exports were rebuilt (`dpo_train_balanced` SHA256 `0db57664…`). Four pure-SVG charts live in `docs/assets/` (see the chart section below). Details: `eval/QUALITY_AUDIT_v1.5.1.md`, `eval/release_diff_v1.5.1.md`.
+
+### Charts (`docs/assets/`, pure SVG)
+
+![Style distribution](docs/assets/style_distribution.svg)
+
+![Track × channel matrix](docs/assets/channel_track_matrix.svg)
+
+![Provenance coverage](docs/assets/provenance_coverage.svg)
+
+![Quality trajectory v1.3.2 → v1.5.1](docs/assets/quality_trajectory.svg)
+
+Generated with `python3 scripts/generate_charts.py` (standard library only, `--check` supported).
 
 > **Honest provenance**: **human golden review completed: 108 human-reviewed golden records across all 36 styles!** A human reviewer (`human_kimjaehyeon`) checked all 108 candidates in `eval/human_golden_candidates_styles_108.csv` (36 styles × 3 = 108: 94 approved as-is + 14 human-edited; the 30-row `eval/human_golden_quick30.csv` is 30/30 approved). Those 108 records now carry `provenance: "human"` + `reviewed_by_native: true`; the remaining 10,758 records (and all 100 character sheets) stay honestly tagged `provenance: "synthetic_edited"` (**human: 108 / synthetic_edited: 10,758**). Only rows explicitly approved in the sheets are promoted via `scripts/apply_human_golden.py`.
 
@@ -86,14 +101,14 @@ print(bundle["system_prompt"])
 stats = get_stats()
 ```
 
-### 4) DPO `dpo_train_balanced` split files (v1.4.4, refreshed in v1.5.0)
+### 4) DPO `dpo_train_balanced` split files (v1.4.4, refreshed in v1.5.1)
 
-The HF web uploader cannot take the 35.0 MiB single file (`dpo_train_balanced.jsonl`, 23,694 pairs), so the same bytes are published as **lossless line-boundary parts**: `dpo_train_balanced.part1.jsonl` (8,086 rows) · `part2.jsonl` (7,970 rows) · `part3.jsonl` (7,638 rows). Merge them in order:
+The HF web uploader cannot take the 35.0 MiB single file (`dpo_train_balanced.jsonl`, 23,694 pairs), so the same bytes are published as **lossless line-boundary parts**: `dpo_train_balanced.part1.jsonl` (8,076 rows) · `part2.jsonl` (7,969 rows) · `part3.jsonl` (7,649 rows). Merge them in order:
 
 ```bash
 cat dpo_train_balanced.part*.jsonl > dpo_train_balanced.jsonl
 sha256sum dpo_train_balanced.jsonl
-# ed1bc0108aed2da15aa764798fdbb01bff71f213666e09a8f5620c2700155601  (identical to dist/dpo_train_balanced.jsonl)
+# 0db576649aa09ecc8c0ec621fc08d132606a5d7953a173190760123501639166  (identical to dist/dpo_train_balanced.jsonl)
 ```
 
 To split or verify locally: `python3 scripts/split_jsonl.py dist/dpo_train_balanced.jsonl` and `python3 scripts/split_jsonl.py --verify dist/dpo_train_balanced.jsonl dist/dpo_train_balanced.part*.jsonl`.
@@ -113,7 +128,7 @@ See [`examples/README.md`](examples/README.md) and [`examples/game_prompts_sampl
 - **Tier 2 blind judging** — [`eval/RUBRIC.md`](eval/RUBRIC.md); prediction format in [`eval/PREDICTIONS_FORMAT.md`](eval/PREDICTIONS_FORMAT.md).
 - **Baseline scores** — [`eval/BENCHMARK.md`](eval/BENCHMARK.md) is a reproducible template and its 4B–8B model scores are **TBD (not run)** because this project has no GPU; no scores are invented. `eval/run_baseline.py` fills the table on a GPU machine.
 - **Leakage audit** — [`eval/LEAKAGE_REPORT.md`](eval/LEAKAGE_REPORT.md) at threshold 0.92: 0 sheet train/eval pairs, 7 flagged SFT pairs (all intended parallel variants, max similarity 0.9630).
-- **Quality audits** — latest [`eval/QUALITY_AUDIT_v1.5.0.md`](eval/QUALITY_AUDIT_v1.5.0.md); earlier versions (v1.3.2–v1.4.4) and release diffs (v1.0.0–v1.4.4) live in [`eval/archive/`](eval/archive/README.md).
+- **Quality audits** — latest [`eval/QUALITY_AUDIT_v1.5.1.md`](eval/QUALITY_AUDIT_v1.5.1.md); earlier versions (v1.3.2–v1.5.0) and release diffs (v1.0.0–v1.5.0) live in [`eval/archive/`](eval/archive/README.md).
 - **Human golden review** — [`eval/HUMAN_GOLDEN_GUIDE.md`](eval/HUMAN_GOLDEN_GUIDE.md): **108/108 gold records across all 36 styles reviewed** (94 approved as-is + 14 edited; `provenance: human`, `reviewed_by_native: true`); regression pairs for real failure cases in [`eval/HUMAN_REGRESSION_GUIDE.md`](eval/HUMAN_REGRESSION_GUIDE.md) (currently 0 rows).
 
 ## Repository layout
@@ -126,11 +141,11 @@ ko-maltu-db/
 ├─ schema/                       # 8 JSON Schemas
 ├─ scripts/                      # validate · stats · export_sft/dpo/hf · eval_* · audit_leakage · split_jsonl · migrate_v*
 ├─ ko_maltu/                     # stdlib-only Python wrapper + CLI
-├─ eval/                         # RUBRIC · BENCHMARK(TBD) · LEAKAGE_REPORT · QUALITY_AUDIT_v1.5.0 · human_golden_* · archive/
+├─ eval/                         # RUBRIC · BENCHMARK(TBD) · LEAKAGE_REPORT · QUALITY_AUDIT_v1.5.1 · human_golden_* · archive/
 ├─ examples/                     # quickstart_colab.ipynb · python_style_prompt.py · game_prompts_sample.json · README.md
 ├─ dataset_card/README.md        # Hugging Face Dataset Card (16 configs)
 ├─ docs/                         # DATA_REFERENCE.md · TOOLS.md
-└─ tests/                        # unittest suite (610 tests)
+└─ tests/                        # unittest suite (640 tests)
 ```
 
 More detail: [`docs/DATA_REFERENCE.md`](docs/DATA_REFERENCE.md) · [`docs/TOOLS.md`](docs/TOOLS.md) · [`CHANGELOG.md`](CHANGELOG.md) · [Korean README](README.md).
@@ -146,7 +161,7 @@ More detail: [`docs/DATA_REFERENCE.md`](docs/DATA_REFERENCE.md) · [`docs/TOOLS.
   author  = {Kim, Jaehyeon (haideloong-cyber) and ko-maltu-db contributors},
   title   = {ko-maltu-db: Korean Everyday Speech Style Parallel Dataset},
   year    = {2026},
-  version = {v1.5.0},
+  version = {v1.5.1},
   license = {CC-BY-4.0},
   url     = {https://github.com/haideloong-cyber/ko-maltu-db}
 }

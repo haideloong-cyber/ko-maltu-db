@@ -76,8 +76,8 @@ def iter_records(data_dir: Path) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     for path in sorted(data_dir.rglob("*.jsonl")):
         rel_parts = path.resolve().relative_to(data_dir.resolve()).parts
-        if rel_parts and rel_parts[0] == "sheets":
-            # v0.7.0 캐릭터 시트는 3트랙 데이터 통계 대상이 아니다.
+        if rel_parts and rel_parts[0] in ("sheets", "human_regression"):
+            # v0.7.0 캐릭터 시트·v1.2.0 human 회귀 폴더는 3트랙 데이터 통계 대상이 아니다.
             continue
         split = rel_parts[0] if rel_parts else ""
         if split == "multiturn" and path.name.startswith(LONG_HORIZON_FILE_PREFIX):
@@ -702,6 +702,24 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Wrote {args.out}", file=sys.stderr)
     else:
         print(md, end="")
+        # v1.5.1: human_golden 회귀 스냅샷·human_regression 쌍은 별도 카운트로만 표시한다.
+        hr_dir = args.data_dir / "human_regression"
+        if hr_dir.exists():
+            n_golden = n_pairs = 0
+            for p in sorted(hr_dir.glob("*.jsonl")):
+                for raw in p.read_text(encoding="utf-8").splitlines():
+                    if not raw.strip():
+                        continue
+                    try:
+                        rt = json.loads(raw).get("record_type")
+                    except json.JSONDecodeError:
+                        continue
+                    if rt == "human_golden":
+                        n_golden += 1
+                    elif rt == "human_regression":
+                        n_pairs += 1
+            if n_golden or n_pairs:
+                print(f"\n- human_golden 회귀 스냅샷: {n_golden}건 · human_regression 쌍: {n_pairs}건 (10,866건 본 데이터와 분리)")
 
     if args.summary:
         summary_path = os.environ.get("GITHUB_STEP_SUMMARY")

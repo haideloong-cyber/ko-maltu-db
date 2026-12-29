@@ -1,6 +1,6 @@
 # `data/human_regression/` — 실제 대사 실패 사례 회귀셋 (v1.2.0)
 
-**이 폴더는 실제로 사람이 고친 문장 쌍이 생겼을 때만 채웁니다. 현재 등록된 레코드는 0건입니다.**
+**이 폴더는 실제로 사람이 고친 문장 쌍이 생겼을 때만 채웁니다. 회귀쌍(`record_type: "human_regression"`)은 현재 0건입니다.** v1.5.1부터 사람 검수 108건(36개 스타일 × 3건)의 골든 회귀 스냅샷 `golden_108_v1.5.1.jsonl`(`record_type: "human_golden"`, `schema/human_golden_regression.schema.json`, `scripts/build_human_golden_regression.py`)이 같은 폴더에 함께 있습니다 — 정규 데이터 `text`·`style`·`channel`·`domain`·`situation`과 108/108 일치를 `scripts/validate.py`가 교차 검증합니다.
 
 게임·소설·대화 작성에 `ko-maltu-db`를 쓰다가 **"AI가 어색하게 쓴 문장 → 내가 직접 고친 문장"** 쌍이 30~50개쯤 모이면, 이 폴더에 JSONL 한 파일(`pairs.jsonl` 또는 `game_v1.jsonl` 등)로 떨어뜨려 주세요. `scripts/validate.py`가 자동으로 찾아 스키마와 규칙을 검사합니다.
 

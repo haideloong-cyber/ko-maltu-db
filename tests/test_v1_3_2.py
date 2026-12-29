@@ -81,7 +81,7 @@ class ReadmeAndChangelogTests(unittest.TestCase):
         self.assertLess(len(readme.encode("utf-8")), 40_000, "README.md should stay a compact overview")
         self.assertLess(len(readme.splitlines()), 300)
         for needle in (
-            "version-v1.5.0-blue",
+            "version-v1.5.1-blue",
             "10,866건",
             "39개",
             "CHANGELOG.md",
@@ -113,7 +113,7 @@ class ReadmeAndChangelogTests(unittest.TestCase):
     def test_changelog_contains_v132_and_preserved_patch_notes(self):
         text = CHANGELOG.read_text(encoding="utf-8")
         headings = [ln for ln in text.splitlines() if ln.startswith("## ")]
-        self.assertTrue(headings[0].startswith("## v1.5.0"), headings[0])
+        self.assertTrue(headings[0].startswith("## v1.5.1"), headings[0])
         self.assertTrue(any(h.startswith("## v1.3.2") for h in headings))
         for needle in (
             "## v1.3.1",
@@ -150,10 +150,10 @@ class ReadmeAndChangelogTests(unittest.TestCase):
     def test_split_docs_exist(self):
         ref = (ROOT / "docs" / "DATA_REFERENCE.md").read_text(encoding="utf-8")
         tools = (ROOT / "docs" / "TOOLS.md").read_text(encoding="utf-8")
-        self.assertIn("v1.5.0", ref)
+        self.assertIn("v1.5.1", ref)
         self.assertIn("OK: 10866 records across 39 file(s)", ref)
         self.assertIn("10,866건", ref)
-        self.assertIn("v1.5.0", tools)
+        self.assertIn("v1.5.1", tools)
         self.assertIn("human_golden_quick30.csv", tools)
         self.assertIn("10,966건", tools)
         self.assertNotIn("10,740건", tools)
@@ -232,7 +232,7 @@ class HumanGoldenQuick30Tests(unittest.TestCase):
         by_style: dict[str, list[dict[str, str]]] = {}
         for row in rows:
             by_style.setdefault(row["style"], []).append(row)
-            # v1.5.0: quick30 30/30 검수 완료
+            # v1.5.1: quick30 30/30 검수 완료
             self.assertEqual(row["approved"], "TRUE")
             self.assertEqual(row["reviewer"], "human_kimjaehyeon")
             self.assertEqual(row["current_provenance"], "human")
@@ -264,7 +264,7 @@ class HumanGoldenQuick30Tests(unittest.TestCase):
         self.assertEqual(rc, 0)
 
     def test_apply_human_golden_refuses_unapproved_quick30(self):
-        # v1.5.0에서 실제 quick30 시트는 30/30 승인 완료 — 승인 0건 가드는 승인 열을 비운 임시 사본으로 확인한다.
+        # v1.5.1에서 실제 quick30 시트는 30/30 승인 완료 — 승인 0건 가드는 승인 열을 비운 임시 사본으로 확인한다.
         with QUICK_CSV.open(encoding="utf-8-sig", newline="") as f:
             reader = csv.DictReader(f)
             cols = list(reader.fieldnames or [])
@@ -285,28 +285,28 @@ class HumanGoldenQuick30Tests(unittest.TestCase):
 class ReleaseV132Tests(unittest.TestCase):
     def test_version_bumped_to_1_3_2_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.5.0", citation)
+        self.assertIn("version: 1.5.1", citation)
         self.assertIn("date-released: 2026-12-29", citation)
         self.assertIn("v1.3.2 is a documentation, quality-audit and human-review-sheet maintenance", citation)
         self.assertIn("v1.3.1 is a native-Korean phrasing, register and dialect-naturalness polish", citation)
-        self.assertIn('version = "1.5.0"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.5.1"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.5.0")
+        self.assertEqual(ko_maltu.__version__, "1.5.1")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.5.0")
+        self.assertEqual(GP.DATA_VERSION, "v1.5.1")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.5.0")
+        self.assertEqual(sample["data_version"], "v1.5.1")
         self.assertEqual(sample["prompt_count"], 12)
 
     def test_dataset_card_updated_and_stale_figures_fixed(self):
         card = (ROOT / "dataset_card" / "README.md").read_text(encoding="utf-8")
         heading_lines = [ln for ln in card.splitlines() if ln.startswith("**한국어 사람 말투 데이터셋 (")]
         self.assertEqual(len(heading_lines), 1)
-        self.assertIn("(v1.5.0,", heading_lines[0])
-        self.assertIn("버전 `v1.5.0`", card)
-        self.assertIn("version = {v1.5.0}", card)
+        self.assertIn("(v1.5.1,", heading_lines[0])
+        self.assertIn("버전 `v1.5.1`", card)
+        self.assertIn("version = {v1.5.1}", card)
         self.assertNotIn("버전 `v1.3.1`", card)
         self.assertNotIn("version = {v1.3.1}", card)
         for needle in (
@@ -351,7 +351,7 @@ class ReleaseV132Tests(unittest.TestCase):
         self.assertEqual(sum(len(pairs[k]) for k in tracks), 10866)
         prov = Counter(rec.get("provenance") for _t, _p, rec in _all_pairs())
         self.assertEqual(prov, Counter({"human": 108, "synthetic_edited": 10758}))
-        self.assertEqual(list((DATA / "human_regression").glob("*.jsonl")), [])
+        self.assertEqual(sorted(p.name for p in (DATA / "human_regression").glob("*.jsonl")), ["golden_108_v1.5.1.jsonl"])  # v1.5.1: 검수 108건 골든 회귀 스냅샷 편입 (human_regression 쌍은 0건)
         # v1.4.0에서 데이터는 갱신됐지만 워크플로와 BENCHMARK는 그대로 둔다.
         old_wf = _git_show("v1.3.1:.github/workflows/validate.yml")
         old_bench = _git_show("v1.3.1:eval/BENCHMARK.md")
