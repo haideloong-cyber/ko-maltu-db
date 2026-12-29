@@ -21,7 +21,7 @@ EVAL = ROOT / "eval"
 ARCHIVE = EVAL / "archive"
 COLAB_URL = "https://colab.research.google.com/github/haideloong-cyber/ko-maltu-db/blob/main/examples/quickstart_colab.ipynb"
 
-ARCHIVED_FILE_COUNT = 37  # QUALITY_AUDIT v1.3.2~v1.5.0 (7) + release_diff v1.0.0~v1.5.0 md/json (30)
+ARCHIVED_FILE_COUNT = 40  # QUALITY_AUDIT v1.3.2~v1.5.1 (8) + release_diff v1.0.0~v1.5.1 md/json (32)
 ARCHIVED_AUDITS = [
     "QUALITY_AUDIT_v1.3.2.md",
     "QUALITY_AUDIT_v1.4.0.md",
@@ -43,9 +43,9 @@ ACTIVE_EVAL_FILES = [
     "HUMAN_GOLDEN_GUIDE.md",
     "HUMAN_REGRESSION_GUIDE.md",
     "PREDICTIONS_FORMAT.md",
-    "QUALITY_AUDIT_v1.5.1.md",
-    "release_diff_v1.5.1.md",
-    "release_diff_v1.5.1.json",
+    "QUALITY_AUDIT_v1.5.2.md",
+    "release_diff_v1.5.2.md",
+    "release_diff_v1.5.2.json",
     "human_golden_quick30.csv",
     "human_golden_quick30.md",
     "human_golden_candidates_styles_108.csv",
@@ -95,7 +95,7 @@ class ColabNotebookTests(unittest.TestCase):
             "snapshot_download",
             "haideloong-cyber/ko-maltu-db",
             "dpo_train_balanced.part",
-            "0db576649aa09ecc8c0ec621fc08d132606a5d7953a173190760123501639166",
+            "5c8baa493191665ce21687814f12696341f6d96554535b2605959c72e138748e",
             "ko_maltu_db.jsonl",
             "sft_openai.jsonl",
             "eval_sheet.py",
@@ -127,11 +127,11 @@ class ReadmeAndLinksTests(unittest.TestCase):
             "39",
             "36",
             "100",
-            "v1.5.1",
+            "v1.5.2",
             "synthetic_edited",
             "human golden review completed: 108 human-reviewed golden records across all 36 styles!",
             "dpo_train_balanced.part",
-            "0db576649aa09ecc8c0ec621fc08d132606a5d7953a173190760123501639166",
+            "5c8baa493191665ce21687814f12696341f6d96554535b2605959c72e138748e",
             "load_dataset",
             "CC-BY-4.0",
             "MIT",

@@ -191,6 +191,12 @@ V151_REVIEW_NOTES: dict[str, str] = {
 }
 
 
+# v1.5.2: 사람 승인 108건 중 역할 반전 잔여 수정으로 text·review_notes가 바뀐 승인(원문 통과) 레코드
+V152_REVIEW_NOTES: dict[str, str] = {
+    "s0083_customer_support": "v1.5.2 역할 반전 수정: 무이자 할부를 묻는 고객 상황인데 직원 응대 말투('네, 이 제품은… 확인해 드릴게요')로 뒤집혀 있어 고객이 묻는 말투로 교정 (human_kimjaehyeon 승인 원문 유지 후 화자 방향만 수정)",
+}
+
+
 def _load_jsonl(path: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
@@ -280,7 +286,7 @@ def apply_review_to_rows(rows: list[dict[str, str]]) -> int:
             row["review_notes"] = REVIEW_NOTES[rid]
         else:
             row["edited_text"] = ""
-            row["review_notes"] = V151_REVIEW_NOTES.get(rid, "")  # v1.5.1 수정 사유 보존
+            row["review_notes"] = V151_REVIEW_NOTES.get(rid) or V152_REVIEW_NOTES.get(rid, "")  # v1.5.1·v1.5.2 수정 사유 보존
         row["approved"] = "TRUE"
         row["reviewer"] = REVIEWER
         row["current_provenance"] = "human"

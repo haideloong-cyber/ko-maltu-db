@@ -2,8 +2,20 @@
 
 `ko-maltu-db`의 버전별 변경 기록입니다. v1.3.2에서 기존 `README.md` 상단·본문에 길게 쌓여 있던 v0.1.0~v1.3.1 패치노트와 로드맵 연혁을 원문 그대로 이 파일로 옮겼습니다. 현재 데이터 규모·사용법은 [README.md](README.md), 상세 데이터 레퍼런스는 [docs/DATA_REFERENCE.md](docs/DATA_REFERENCE.md), 도구 사용법은 [docs/TOOLS.md](docs/TOOLS.md)를 참고하세요.
 
-- 최신 데이터 버전: **v1.5.1** (10,866건 · 데이터 JSONL 39개 · 캐릭터 시트 100종 · `human: 108` / `synthetic_edited: 10,758` — 역할 반전 전수 교정 + 검수 108건 골든 회귀 스냅샷 + 차트 4종)
+- 최신 데이터 버전: **v1.5.2** (10,866건 · 데이터 JSONL 39개 · 캐릭터 시트 100종 · `human: 108` / `synthetic_edited: 10,758` — 잔여 역할 반전·질문 이탈 95건 전수 교정 + 재발 방지 자동 회귀 규칙 4종)
 
+
+## v1.5.2 (2026-12-29) — 잔여 역할 반전·질문 이탈 95건 전수 청소 · 재발 방지 자동 회귀 규칙 4종
+
+**레코드 수·파일 수·트랙 분포·`provenance`·캐릭터 시트 수는 v1.5.1과 동일**합니다(10,866건 · 데이터 JSONL 39개 · 캐릭터 시트 100종 · `human: 108 / synthetic_edited: 10,758`). v1.5.1 스캔에서 잔여로 남은 **역할 반전·질문 이탈 95건**을 전수 정밀 교정하고, 같은 패턴이 다시 유입되지 않도록 **재발 방지 자동 회귀 규칙 4종**을 `tests/test_v1_5_2.py`에 고정했습니다(`data/` **41개 파일 중 13개 변경 · 95레코드**, `scripts/migrate_v1_5_2.py`, `--check` 멱등).
+
+- **① protest_vs_apology 잔여 3건**: 항의·환불 요청 상황인데 사장님/직원 사과 말투로 뒤집혀 있던 `g3117_market_merchant` · `g3119_parttime_clerk` · `g3155_parttime_clerk`를 고객 항의·환불 요청 말투로 교정했습니다. 고객의 정중한 환불 요청 `g3140_casual_shy`(`송구하지만… 환불받을 수 있을까요?`)·`p0100_parttime_clerk`·상황이 직원 응대 시점인 `g4127`/`g0118`/`g4275`는 오탐으로 유지했습니다.
+- **② seed `customer_support` 역전 75건**: `data/seed/everyday_ko_*.jsonl`의 `style: customer_support` 80건 중 상황·`base_text`가 고객(화자) 입장인데 응대자 시점(`네, 고객님… 도와드리겠습니다 / 예약 가능합니다 / 환불 처리해 드리겠습니다`)으로 뒤집힌 75건을 고객(화자) 입장의 정중하고 친절한 요청·문의로 재작성했습니다(이미 응대자 시점이 상황과 맞는 `s0005`·`s0022`·`s0023`·`s0026`·`s0027` 5건 유지). 예: `s0066`·`s0067`·`s0078`·`s0132`. 사람 검수 1건 `s0083_customer_support`은 `review_notes`(22행째)에 v1.5.2 사유를 기록하고 `data/human_regression/golden_108_v1.5.1.jsonl` `hg022` 텍스트·`note`를 동기화했습니다.
+- **③ ask_vs_offer 잔여 1건 + rewrite 질문→조언/딴소리 이탈 9건**: `p0067_elder_grandpa`(`강아지 밥은 내가 맡아서 챙겨 주게…` → `이번 주말에 여행을 가는데 강아지 밥 좀 챙겨 줄 수 있겠나? 미안하네. 사료는 다 정리해 놓을게.`)와 `p0090_market_merchant`·`p0060_market_merchant`·`p0061_taxi_driver`·`p0056_parttime_clerk`·`p0056_boss_oldschool`·`p0090_boss_oldschool`·`p0090_taxi_driver`·`p0094_market_merchant`·`p0055_taxi_driver`를 `base_text`의 질문·제안·인사에 맞게 다시 썼습니다(질문에 시간·장소·동의로 답하는 정상 리라이트 `p0063_market_merchant` 등은 유지).
+- **④ generative `customer_support` 추가 역전 7건**: `g2572`·`g2608`·`g2860`·`g2896`·`g0957`·`g3688`·`g0525`(책·사진 감사, 요리 자랑, 산책 에피소드, 다이어트 다짐, 장보기 제안, 음식 양보)를 화자(본인) 말투로 교정했습니다.
+- **⑤ 재발 방지 자동 회귀 규칙 (`tests/test_v1_5_2.py`)**: `protest_vs_apology`(오탐 제외 규칙 포함) · `cs_reply_in_user_sit` · `ask_vs_offer` · `rewrite_q_to_advice` 탐지기 4종 — 알려진 과거 불량 샘플 7건은 검출, 현재 데이터 10,866건에서는 0건이어야 통과. `TEXT_FIX` 95건 전부의 스타일 적합도·유일성·`base_text` 비복사도 함께 검증합니다.
+- **⑥ 연동 산출물 재계산**: `dist/` 전체 재빌드 — SFT 10,640(시트 주입 8,802/1,838) · DPO **28,605페어 · 시트 위반 8,581(30.00%)** (`avoid_example` 20,024 · `wrong_addressing` 1,504 · `taboo_word` 2,453 · `modern_slang` 2,453 · `ending_mismatch` 2,171; train 23,694 · eval_unseen 4,911), `dpo_train_balanced.jsonl` SHA256 **`5c8baa493191665ce21687814f12696341f6d96554535b2605959c72e138748e`**(36,764,145B), 3분할 `part1` 8,073행/12,582,055B · `part2` 7,969행/12,581,648B · `part3` 7,652행/11,600,442B 합산 SHA256 `MATCH: True`. 누수 감사 0.92 이상 **7쌍 유지**(최고 0.9630 · 0.95 2쌍 · 0.90 18쌍 · 신규 0), SFT containment char3/char4/word3/word4 **92.16/80.29/21.93/11.84%**. `validate.py` 하드 오류 0(경고 2줄 동일) · `eval_placeholders.py --scan-all` 0건 · `eval_style.py --self-test` 100.0% · `data/SHA256SUMS` 41개 중 13개 변경·41/41 OK.
+- **⑦ 테스트·문서·릴리즈 산출물**: `eval/QUALITY_AUDIT_v1.5.2.md`(v1.5.1→v1.5.2 전후 비교), `eval/release_diff_v1.5.2.md`·`.json`(41개 파일 중 13개 변경 · 28개 동일 · 레코드 증감 0), `scripts/migrate_v1_5_2.py`, `tests/test_v1_5_2.py`(신규 28개), 구 마이그레이션(`v1_4_0`·`v1_4_3`·`v1_5_0`·`v1_5_1`) 교정 표 v1.5.2 동기화, 차트 4종 재생성(`quality_trajectory.svg` v1.3.2→v1.5.2 · 테스트 441→668) — 전체 단위 테스트 **668개 PASS**. `eval/QUALITY_AUDIT_v1.5.1.md`·`release_diff_v1.5.1.*`는 `eval/archive/`로 이동. 버전 `1.5.2`(`CITATION.cff` version `1.5.2`·`date-released: 2026-12-29`, `pyproject.toml`, `ko_maltu/__init__.py`, `scripts/export_game_prompts.py`, `examples/game_prompts_sample.json`, README 배지·`README.en.md`·`dataset_card/README.md`·`docs/`). `eval/BENCHMARK.md` TBD 유지, `.github/workflows/validate.yml` 미수정.
 
 ## v1.5.1 (2026-12-29) — 상황↔대사 역할 반전 전수 교정(981레코드) · 검수 108건 골든 회귀 스냅샷 편입 · 차트 4종 · HF 정리
 

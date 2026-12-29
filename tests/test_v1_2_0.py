@@ -514,7 +514,7 @@ class DialectCleanupTests(unittest.TestCase):
     def test_dialect_text_fix_applied(self):
         idx = _index()
         self.assertEqual(idx["p0028_dialect_jeolla"]["text"], "회의를 삼십 분만 늦춰도 되겠어? 미안허여.")
-        self.assertEqual(idx["p0120_dialect_jeolla"]["text"], "이번 주말에 온 가족이 외식하자. 오메, 맛집으로 가자.")  # v1.5.1 역할 반전 교정
+        self.assertEqual(idx["p0120_dialect_jeolla"]["text"], "이번 주말에 온 가족이 외식하자. 오메, 맛집으로 가자.")  # v1.5.2 역할 반전 교정
         self.assertEqual(len(M.DIALECT_TEXT_FIX), 25)
 
     def test_dialect_style_score_100(self):
@@ -545,7 +545,7 @@ class HumanRegressionScaffoldTests(unittest.TestCase):
 
     def test_no_human_data_in_data_dir(self):
         # data/ 안에 human 회귀쌍 JSONL은 0건 (가짜 human 데이터 금지)
-        self.assertEqual(sorted(p.name for p in (DATA / "human_regression").glob("*.jsonl")), ["golden_108_v1.5.1.jsonl"])  # v1.5.1: 검수 108건 골든 회귀 스냅샷 편입 (human_regression 쌍은 0건)
+        self.assertEqual(sorted(p.name for p in (DATA / "human_regression").glob("*.jsonl")), ["golden_108_v1.5.1.jsonl"])  # v1.5.2: 검수 108건 골든 회귀 스냅샷 편입 (human_regression 쌍은 0건)
         prov = Counter()
         reviewed = 0
         for rec in _index().values():
@@ -630,23 +630,23 @@ class ReleaseV120Tests(unittest.TestCase):
 
     def test_version_bumped_to_1_2_0_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.5.1", citation)
+        self.assertIn("version: 1.5.2", citation)
         self.assertIn("v1.2.0 is a data-quality and regression-scaffolding release", citation)
-        self.assertIn('version = "1.5.1"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.5.2"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.5.1")
+        self.assertEqual(ko_maltu.__version__, "1.5.2")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.5.1")
+        self.assertEqual(GP.DATA_VERSION, "v1.5.2")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.5.1")
+        self.assertEqual(sample["data_version"], "v1.5.2")
 
     def test_docs_mention_v120(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8") + "\n" + (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         for needle in (
             "v1.2.0",
-            "version-v1.5.1-blue",
+            "version-v1.5.2-blue",
             "eval/archive/release_diff_v1.2.0.md",
             "migrate_v1_2_0.py",
             "HUMAN_REGRESSION_GUIDE.md",

@@ -219,7 +219,7 @@ class EmailV142Tests(unittest.TestCase):
 
     def test_four_informal_emails_rewritten(self):
         idx = _index()
-        # v1.4.2 초안을 v1.5.1 사람 검수가 다듬은 최종 문장
+        # v1.4.2 초안을 v1.5.2 사람 검수가 다듬은 최종 문장
         self.assertEqual(
             idx["g0282_casual_playful"]["text"],
             "안녕하세요, 담당자님! 이번에 함께 일하게 됐어요. 앞으로 편히 말걸어 주세요 ! 잘 부탁드려요!",
@@ -231,7 +231,7 @@ class EmailV142Tests(unittest.TestCase):
         self.assertNotIn("알려 줘라", idx["s0127_senior_blunt"]["text"])
         self.assertNotIn("알려 줘라", idx["s0138_senior_blunt"]["text"])
         self.assertIn("알려 다오", idx["s0127_senior_blunt"]["text"])
-        self.assertEqual(_email_status(idx["g0598_casual_friend"]), "greeting_only")  # v1.5.1 사람 수정: 양해 부탁 드려요.
+        self.assertEqual(_email_status(idx["g0598_casual_friend"]), "greeting_only")  # v1.5.2 사람 수정: 양해 부탁 드려요.
         self.assertEqual(_email_status(idx["s0127_senior_blunt"]), "greeting_only")
         self.assertEqual(_email_status(idx["s0138_senior_blunt"]), "greeting_only")
 
@@ -276,10 +276,10 @@ class LeakageV142Tests(unittest.TestCase):
         self.assertEqual(AL.build_report(DATA, threshold=0.95)["sft"]["flagged_count"], 2)
         self.assertEqual(AL.build_report(DATA, threshold=0.90)["sft"]["flagged_count"], 18)  # v1.4.3: 19→18
         ng = r["sft"]["ngram_overlap"]
-        self.assertEqual(ng["char_3"]["containment_pct"], 92.07)
-        self.assertEqual(ng["char_4"]["containment_pct"], 79.99)  # v1.5.1
-        self.assertEqual(ng["word_3"]["containment_pct"], 21.17)  # v1.5.1
-        self.assertEqual(ng["word_4"]["containment_pct"], 11.23)  # v1.5.1
+        self.assertEqual(ng["char_3"]["containment_pct"], 92.16)
+        self.assertEqual(ng["char_4"]["containment_pct"], 80.29)  # v1.5.2
+        self.assertEqual(ng["word_3"]["containment_pct"], 21.93)  # v1.5.2
+        self.assertEqual(ng["word_4"]["containment_pct"], 11.84)  # v1.5.2
 
     def test_report_files_updated_to_v142(self):
         r = json.loads((EVAL / "leakage_report_v1.json").read_text(encoding="utf-8"))
@@ -287,7 +287,7 @@ class LeakageV142Tests(unittest.TestCase):
         self.assertEqual(len(r["sft"]["flagged_pairs"]), 7)
         self.assertAlmostEqual(r["sft"]["max_similarity"], 0.9630, places=4)
         md = (EVAL / "LEAKAGE_REPORT.md").read_text(encoding="utf-8")
-        self.assertIn("# ko-maltu-db v1.5.1 Train vs Eval Unseen 누수 감사 리포트", md)
+        self.assertIn("# ko-maltu-db v1.5.2 Train vs Eval Unseen 누수 감사 리포트", md)
         self.assertNotIn("v1.0.0 Train vs Eval", md)
         self.assertNotIn("v1.0.0에서는", md)
         for needle in ("7쌍", "0.9630", "parallel_style_variation", "재작성", "0.92"):
@@ -345,7 +345,7 @@ class AuditAndArtifactV142Tests(unittest.TestCase):
                 rows = list(csv.DictReader(f))
             self.assertEqual(len(rows), expected, path.name)
             for r in rows:
-                # v1.5.1: 108/108·30/30 검수 완료 — 원문 통과·직접 수정 모두 approved=TRUE, human
+                # v1.5.2: 108/108·30/30 검수 완료 — 원문 통과·직접 수정 모두 approved=TRUE, human
                 self.assertEqual(r["approved"], "TRUE", r["record_id"])
                 self.assertEqual(r["reviewer"], "human_kimjaehyeon", r["record_id"])
                 self.assertEqual(r["current_provenance"], "human", r["record_id"])
@@ -368,8 +368,8 @@ class AuditAndArtifactV142Tests(unittest.TestCase):
         self.assertEqual(len(pairs), 10866)
         prov = Counter(rec.get("provenance") for _t, _p, rec in pairs)
         self.assertEqual(prov, Counter({"human": 108, "synthetic_edited": 10758}))
-        self.assertEqual(sorted(p.name for p in (DATA / "human_regression").glob("*.jsonl")), ["golden_108_v1.5.1.jsonl"])  # v1.5.1: 검수 108건 골든 회귀 스냅샷 편입 (human_regression 쌍은 0건)
-        self.assertEqual(len(list(DATA.rglob("*.jsonl"))), 42)  # v1.5.1: +1 골든 회귀 스냅샷 파일
+        self.assertEqual(sorted(p.name for p in (DATA / "human_regression").glob("*.jsonl")), ["golden_108_v1.5.1.jsonl"])  # v1.5.2: 검수 108건 골든 회귀 스냅샷 편입 (human_regression 쌍은 0건)
+        self.assertEqual(len(list(DATA.rglob("*.jsonl"))), 42)  # v1.5.2: +1 골든 회귀 스냅샷 파일
 
     def test_workflow_and_benchmark_untouched(self):
         old_wf = _git_show("e6158a8:.github/workflows/validate.yml")
@@ -384,35 +384,35 @@ class AuditAndArtifactV142Tests(unittest.TestCase):
 class ReleaseV142Tests(unittest.TestCase):
     def test_version_bumped_to_1_4_2_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.5.1", citation)
+        self.assertIn("version: 1.5.2", citation)
         self.assertIn("date-released: 2026-12-29", citation)
         self.assertIn("v1.4.2 is a naturalness and leakage-cleanup release", citation)
-        self.assertIn('version = "1.5.1"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.5.2"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.5.1")
+        self.assertEqual(ko_maltu.__version__, "1.5.2")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.5.1")
+        self.assertEqual(GP.DATA_VERSION, "v1.5.2")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.5.1")
+        self.assertEqual(sample["data_version"], "v1.5.2")
         self.assertEqual(sample["prompt_count"], 12)
         regenerated = GP.generate_presets(
             split="all", sheet_ids=GP.SAMPLE_SHEET_IDS.split(","), examples_count=4, seed=42
         )
         self.assertEqual(sample, regenerated)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("version-v1.5.1-blue", readme)
-        self.assertIn("## 현재 규모 (v1.5.1)", readme)
-        self.assertIn("QUALITY_AUDIT_v1.5.1.md", readme)
-        self.assertIn("release_diff_v1.5.1.md", readme)
+        self.assertIn("version-v1.5.2-blue", readme)
+        self.assertIn("## 현재 규모 (v1.5.2)", readme)
+        self.assertIn("QUALITY_AUDIT_v1.5.2.md", readme)
+        self.assertIn("release_diff_v1.5.2.md", readme)
         self.assertIn("eval/archive/QUALITY_AUDIT_v1.4.1.md", readme)
 
     def test_docs_and_changelog_mention_v142(self):
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         headings = [ln for ln in changelog.splitlines() if ln.startswith("## ")]
-        self.assertTrue(headings[0].startswith("## v1.5.1"), headings[0])
-        self.assertIn("최신 데이터 버전: **v1.5.1**", changelog)
+        self.assertTrue(headings[0].startswith("## v1.5.2"), headings[0])
+        self.assertIn("최신 데이터 버전: **v1.5.2**", changelog)
         for needle in (
             "113건",
             "38건",
@@ -426,11 +426,11 @@ class ReleaseV142Tests(unittest.TestCase):
             self.assertIn(needle, changelog, needle)
         for doc in ("README.md", "docs/DATA_REFERENCE.md", "docs/TOOLS.md"):
             text = (ROOT / doc).read_text(encoding="utf-8")
-            self.assertIn("v1.5.1", text, doc)
+            self.assertIn("v1.5.2", text, doc)
         card = (ROOT / "dataset_card" / "README.md").read_text(encoding="utf-8")
-        self.assertIn("(v1.5.1,", card)
-        self.assertIn("버전 `v1.5.1`", card)
-        self.assertIn("version = {v1.5.1}", card)
+        self.assertIn("(v1.5.2,", card)
+        self.assertIn("버전 `v1.5.2`", card)
+        self.assertIn("version = {v1.5.2}", card)
         self.assertIn("v1.4.2 어색한 웃음 꼬리", card)
 
 

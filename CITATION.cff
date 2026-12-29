@@ -205,13 +205,33 @@ abstract: >-
   intended parallel pairs (max 0.9630, 0.95: 2, 0.90: 18); SFT
   char3/char4/word3/word4 containment 92.07/79.99/21.17/11.23%;
   dpo_train_balanced.jsonl SHA256 is now 0db57664... (23,694 pairs).
+  v1.5.2 is a residual role-reversal cleanup and regression-guard release
+  (record count, file count, sheet count and provenance unchanged: human 108 /
+  synthetic_edited 10,758; 10,866 records, 39 data files, 100 sheets). 95
+  remaining reversed or drifted texts across 13 files were rewritten: 3
+  protest-vs-apology generative items (g3117, g3119, g3155), 75 seed
+  customer_support records that spoke in the staff's voice while the
+  situation/base_text belonged to the customer, 1 ask-vs-offer item
+  (p0067_elder_grandpa), 9 rewrite items whose text gave advice or a sales
+  pitch instead of answering the base_text question/proposal/greeting, and 7
+  generative customer_support items that replied as a counsellor in
+  non-service situations. One human-reviewed record (s0083_customer_support)
+  was corrected with the reason recorded in review_notes (22 notes) and the
+  golden snapshot entry hg022 was synced. tests/test_v1_5_2.py pins four
+  regression detectors (protest_vs_apology, cs_reply_in_user_sit,
+  ask_vs_offer, rewrite_q_to_advice) that catch known bad samples and stay at
+  zero hits on the dataset (668 tests pass). Leakage stays at 7 intended
+  parallel pairs (max 0.9630, 0.95: 2, 0.90: 18); SFT char3/char4/word3/word4
+  containment 92.16/80.29/21.93/11.84%; dpo_train_balanced.jsonl SHA256 is now
+  5c8baa49... (23,694 pairs, 36,764,145 bytes; three byte-exact parts,
+  MATCH: True).
 authors:
   - family-names: Kim
     given-names: Jaehyeon
     alias: haideloong-cyber
     website: "https://github.com/haideloong-cyber"
 license: CC-BY-4.0
-version: 1.5.1
+version: 1.5.2
 date-released: 2026-12-29
 url: "https://github.com/haideloong-cyber/ko-maltu-db"
 repository-code: "https://github.com/haideloong-cyber/ko-maltu-db"

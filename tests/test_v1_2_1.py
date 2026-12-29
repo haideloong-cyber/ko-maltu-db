@@ -415,24 +415,24 @@ class ReleaseV121Tests(unittest.TestCase):
 
     def test_version_bumped_to_1_2_1_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.5.1", citation)
+        self.assertIn("version: 1.5.2", citation)
         self.assertIn("v1.2.1 is a splice-cleanup release", citation)
         self.assertIn("v1.2.0 is a data-quality and regression-scaffolding release", citation)
-        self.assertIn('version = "1.5.1"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.5.2"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.5.1")
+        self.assertEqual(ko_maltu.__version__, "1.5.2")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.5.1")
+        self.assertEqual(GP.DATA_VERSION, "v1.5.2")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.5.1")
+        self.assertEqual(sample["data_version"], "v1.5.2")
 
     def test_docs_mention_v121_and_new_scripts(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8") + "\n" + (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         for needle in (
             "v1.2.1",
-            "version-v1.5.1-blue",
+            "version-v1.5.2-blue",
             "eval/archive/release_diff_v1.2.1.md",
             "migrate_v1_2_1.py",
             "test_v1_2_1.py",
@@ -463,7 +463,7 @@ class ReleaseV121Tests(unittest.TestCase):
                 self.assertNotIn("reviewed_by_native", rec)
         self.assertEqual(reviewed, 108)
         self.assertEqual(prov, Counter({"human": 108, "synthetic_edited": 10758}))
-        self.assertEqual(sorted(p.name for p in (DATA / "human_regression").glob("*.jsonl")), ["golden_108_v1.5.1.jsonl"])  # v1.5.1: 검수 108건 골든 회귀 스냅샷 편입 (human_regression 쌍은 0건)
+        self.assertEqual(sorted(p.name for p in (DATA / "human_regression").glob("*.jsonl")), ["golden_108_v1.5.1.jsonl"])  # v1.5.2: 검수 108건 골든 회귀 스냅샷 편입 (human_regression 쌍은 0건)
 
     def test_total_records_and_files_unchanged(self):
         errors, pairs, files = V.validate_dataset(DATA)

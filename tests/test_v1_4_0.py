@@ -346,7 +346,7 @@ class AuditAndArtifactTests(unittest.TestCase):
             self.assertEqual(len(rows), expected, path.name)
             self.assertEqual(len({r[id_col] for r in rows}), expected, path.name)
             for r in rows:
-                # v1.5.1: 108/108·30/30 검수 완료 — 원문 통과·직접 수정 모두 approved=TRUE, human
+                # v1.5.2: 108/108·30/30 검수 완료 — 원문 통과·직접 수정 모두 approved=TRUE, human
                 self.assertEqual(r["approved"], "TRUE", r[id_col])
                 self.assertEqual(r["reviewer"], "human_kimjaehyeon", r[id_col])
                 self.assertEqual(r["current_provenance"], "human", r[id_col])
@@ -372,39 +372,39 @@ class AuditAndArtifactTests(unittest.TestCase):
 class ReleaseV140Tests(unittest.TestCase):
     def test_version_bumped_to_1_4_0_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.5.1", citation)
+        self.assertIn("version: 1.5.2", citation)
         self.assertIn("v1.4.0 is an audit-driven quality release", citation)
-        self.assertIn('version = "1.5.1"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.5.2"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.5.1")
+        self.assertEqual(ko_maltu.__version__, "1.5.2")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.5.1")
+        self.assertEqual(GP.DATA_VERSION, "v1.5.2")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.5.1")
+        self.assertEqual(sample["data_version"], "v1.5.2")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("version-v1.5.1-blue", readme)
-        self.assertIn("## 현재 규모 (v1.5.1)", readme)
+        self.assertIn("version-v1.5.2-blue", readme)
+        self.assertIn("## 현재 규모 (v1.5.2)", readme)
         self.assertIn("QUALITY_AUDIT_v1.4.0.md", readme)
-        self.assertIn("release_diff_v1.5.1.md", readme)
+        self.assertIn("release_diff_v1.5.2.md", readme)
         self.assertIn("release_diff_v1.4.0.md", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))
 
     def test_docs_and_changelog_mention_v140(self):
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         headings = [ln for ln in changelog.splitlines() if ln.startswith("## ")]
-        self.assertTrue(headings[0].startswith("## v1.5.1"), headings[0])
-        self.assertIn("최신 데이터 버전: **v1.5.1**", changelog)
+        self.assertTrue(headings[0].startswith("## v1.5.2"), headings[0])
+        self.assertIn("최신 데이터 버전: **v1.5.2**", changelog)
         for needle in ("137", "80건", "209레코드", "1,011", "97.2%", "migrate_v1_4_0.py", "test_v1_4_0.py"):
             self.assertIn(needle, changelog, needle)
         for doc in ("README.md", "docs/DATA_REFERENCE.md", "docs/TOOLS.md"):
             text = (ROOT / doc).read_text(encoding="utf-8")
-            self.assertIn("v1.5.1", text, doc)
+            self.assertIn("v1.5.2", text, doc)
         card = (ROOT / "dataset_card" / "README.md").read_text(encoding="utf-8")
-        self.assertIn("(v1.5.1,", card)
-        self.assertIn("버전 `v1.5.1`", card)
+        self.assertIn("(v1.5.2,", card)
+        self.assertIn("버전 `v1.5.2`", card)
         self.assertIn("1,011/1,040 (97.2%)", card)
-        self.assertIn("version = {v1.5.1}", card)
+        self.assertIn("version = {v1.5.2}", card)
         self.assertIn("v1.4.0 감사 기반 품질 개선", card)
         taxonomy = (ROOT / "taxonomy.md").read_text(encoding="utf-8")
         self.assertIn("2종 이상이면 `true`", taxonomy)
@@ -414,8 +414,8 @@ class ReleaseV140Tests(unittest.TestCase):
         self.assertEqual(len(pairs), 10866)
         prov = Counter(rec.get("provenance") for _t, _p, rec in pairs)
         self.assertEqual(prov, Counter({"human": 108, "synthetic_edited": 10758}))
-        self.assertEqual(sorted(p.name for p in (DATA / "human_regression").glob("*.jsonl")), ["golden_108_v1.5.1.jsonl"])  # v1.5.1: 검수 108건 골든 회귀 스냅샷 편입 (human_regression 쌍은 0건)
-        self.assertEqual(len(list(DATA.rglob("*.jsonl"))), 42)  # v1.5.1: +1 골든 회귀 스냅샷 파일  # 39 데이터 + 시트 2
+        self.assertEqual(sorted(p.name for p in (DATA / "human_regression").glob("*.jsonl")), ["golden_108_v1.5.1.jsonl"])  # v1.5.2: 검수 108건 골든 회귀 스냅샷 편입 (human_regression 쌍은 0건)
+        self.assertEqual(len(list(DATA.rglob("*.jsonl"))), 42)  # v1.5.2: +1 골든 회귀 스냅샷 파일  # 39 데이터 + 시트 2
 
     def test_workflow_and_benchmark_untouched(self):
         old_wf = _git_show("672b0cb:.github/workflows/validate.yml")
