@@ -164,18 +164,22 @@ class ProvenanceV1Tests(unittest.TestCase):
         pairs = _all_data_records()
         self.assertEqual(len(pairs), 10966)
         counts = Counter(rec.get("provenance") for _, rec in pairs)
-        self.assertEqual(counts, Counter({"synthetic_edited": 10966}))
-        self.assertEqual(counts.get("human", 0), 0)
+        # v1.5.0: 36개 전 스타일 108건 사람 검수 골든셋만 human, 나머지·시트 100종은 synthetic_edited
+        self.assertEqual(counts, Counter({"human": 108, "synthetic_edited": 10858}))
         self.assertEqual(counts.get("synthetic_raw", 0), 0)
         data_records = [(p, r) for p, r in pairs if "sheets" not in p.parts]
         sheet_records = [(p, r) for p, r in pairs if "sheets" in p.parts]
         self.assertEqual(len(data_records), 10866)
         self.assertEqual(len(sheet_records), 100)
-        # reviewed_by_native는 provenance와 별개 필드로 유지(현재 어디에도 true 없음)
+        # 사람 검수 승인 108건에만 reviewed_by_native: true가 붙고 나머지는 필드가 없다
+        reviewed = 0
         for _, rec in pairs:
-            if "reviewed_by_native" in rec:
-                self.assertIsInstance(rec["reviewed_by_native"], bool)
-                self.assertFalse(rec["reviewed_by_native"])
+            if rec.get("provenance") == "human":
+                self.assertIs(rec.get("reviewed_by_native"), True)
+                reviewed += 1
+            else:
+                self.assertNotIn("reviewed_by_native", rec)
+        self.assertEqual(reviewed, 108)
 
     def test_validate_dataset_zero_errors_with_provenance_required(self):
         errors, pairs, files = V.validate_dataset(DATA)
@@ -203,8 +207,8 @@ class ProvenanceV1Tests(unittest.TestCase):
     def test_stats_reports_provenance_and_json_snapshot(self):
         records = ST.iter_records(DATA)
         stats = ST.compute_stats(records)
-        self.assertEqual(dict(stats["by_provenance"]), {"synthetic_edited": 10866})
-        self.assertEqual(dict(stats["provenance_by_track"]["rewrite"]), {"synthetic_edited": 5000})
+        self.assertEqual(dict(stats["by_provenance"]), {"human": 108, "synthetic_edited": 10758})
+        self.assertEqual(dict(stats["provenance_by_track"]["rewrite"]), {"human": 36, "synthetic_edited": 4964})
         md = ST.render_markdown(stats)
         self.assertIn("출처(provenance) 분포", md)
         self.assertIn("synthetic_edited", md)
@@ -217,16 +221,16 @@ class ProvenanceV1Tests(unittest.TestCase):
             snap = json.loads(out.read_text(encoding="utf-8"))
             self.assertEqual(snap["version"], "v1.0.0")
             self.assertEqual(snap["total_records"], 10866)
-            self.assertEqual(snap["distributions"]["provenance"], {"synthetic_edited": 10866})
+            self.assertEqual(snap["distributions"]["provenance"], {"human": 108, "synthetic_edited": 10758})
 
     def test_export_sft_provenance_filter(self):
         human, counts_h = SFT.convert_tracks(list(SFT.ALL_TRACKS), "openai", DATA, provenances={"human"})
-        self.assertEqual(human, [])
-        self.assertEqual(sum(counts_h.values()), 0)
+        self.assertEqual(len(human), 108)
+        self.assertEqual(counts_h, {"rewrite": 36, "generative": 72, "multiturn": 0})
         edited, counts_e = SFT.convert_tracks(list(SFT.ALL_TRACKS), "openai", DATA, provenances={"synthetic_edited"})
-        self.assertEqual(len(edited), 10640)
-        self.assertEqual(counts_e, {"rewrite": 5000, "generative": 4600, "multiturn": 1040})
-        # --with-sheet 경로에서도 필터 적용 (인간 기록 0건)
+        self.assertEqual(len(edited), 10532)
+        self.assertEqual(counts_e, {"rewrite": 4964, "generative": 4528, "multiturn": 1040})
+        # --with-sheet 경로는 레코드·시트 provenance를 함께 거른다(시트 100종은 전부 synthetic_edited → human 필터 0건)
         none_ws, _ = SFT.convert_tracks(
             ["rewrite"], "openai", DATA, with_sheet=True, sheet_split="train", provenances={"human"}
         )
@@ -235,16 +239,16 @@ class ProvenanceV1Tests(unittest.TestCase):
             SFT.parse_provenance("bogus")
 
     def test_export_hf_provenance_filter_and_files(self):
-        self.assertEqual(len(HF.load_rewrite(DATA, {"human"})), 0)
-        self.assertEqual(len(HF.load_rewrite(DATA, {"synthetic_edited"})), 5000)
-        self.assertEqual(len(HF.load_extra(DATA, "generative", "native_ko_v1.jsonl", {"human"})), 0)
+        self.assertEqual(len(HF.load_rewrite(DATA, {"human"})), 36)
+        self.assertEqual(len(HF.load_rewrite(DATA, {"synthetic_edited"})), 4964)
+        self.assertEqual(len(HF.load_extra(DATA, "generative", "native_ko_v1.jsonl", {"human"})), 72)
         with tempfile.TemporaryDirectory() as tmp:
             out_dir = Path(tmp) / "dist"
             with redirect_stdout(io.StringIO()):
                 rc = HF.main(["--data-dir", str(DATA), "--out-dir", str(out_dir), "--no-parquet", "--provenance", "synthetic_edited"])
             self.assertEqual(rc, 0)
             rows = _load_jsonl(out_dir / "ko_maltu_db.jsonl")
-            self.assertEqual(len(rows), 5000)
+            self.assertEqual(len(rows), 4964)
             self.assertTrue(all(r["provenance"] == "synthetic_edited" for r in rows))
             self.assertEqual(len(_load_jsonl(out_dir / "virtual_sheets_train.jsonl")), 80)
             self.assertTrue((out_dir / "SHA256SUMS").exists())

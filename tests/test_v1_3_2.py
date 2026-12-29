@@ -19,6 +19,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 from collections import Counter
 from contextlib import redirect_stderr, redirect_stdout
@@ -80,7 +81,7 @@ class ReadmeAndChangelogTests(unittest.TestCase):
         self.assertLess(len(readme.encode("utf-8")), 40_000, "README.md should stay a compact overview")
         self.assertLess(len(readme.splitlines()), 300)
         for needle in (
-            "version-v1.4.4-blue",
+            "version-v1.5.0-blue",
             "10,866건",
             "39개",
             "CHANGELOG.md",
@@ -112,7 +113,7 @@ class ReadmeAndChangelogTests(unittest.TestCase):
     def test_changelog_contains_v132_and_preserved_patch_notes(self):
         text = CHANGELOG.read_text(encoding="utf-8")
         headings = [ln for ln in text.splitlines() if ln.startswith("## ")]
-        self.assertTrue(headings[0].startswith("## v1.4.4"), headings[0])
+        self.assertTrue(headings[0].startswith("## v1.5.0"), headings[0])
         self.assertTrue(any(h.startswith("## v1.3.2") for h in headings))
         for needle in (
             "## v1.3.1",
@@ -149,10 +150,10 @@ class ReadmeAndChangelogTests(unittest.TestCase):
     def test_split_docs_exist(self):
         ref = (ROOT / "docs" / "DATA_REFERENCE.md").read_text(encoding="utf-8")
         tools = (ROOT / "docs" / "TOOLS.md").read_text(encoding="utf-8")
-        self.assertIn("v1.4.4", ref)
+        self.assertIn("v1.5.0", ref)
         self.assertIn("OK: 10866 records across 39 file(s)", ref)
         self.assertIn("10,866건", ref)
-        self.assertIn("v1.4.4", tools)
+        self.assertIn("v1.5.0", tools)
         self.assertIn("human_golden_quick30.csv", tools)
         self.assertIn("10,966건", tools)
         self.assertNotIn("10,740건", tools)
@@ -184,7 +185,7 @@ class QualityAuditTests(unittest.TestCase):
             self.assertIsNotNone(st)
             g, c = st["has_greeting"], st["has_closing"]
             counts["both" if g and c else "greeting_only" if g else "closing_only" if c else "none"] += 1
-        self.assertEqual(counts, Counter({"both": 233, "none": 61, "closing_only": 9, "greeting_only": 8}))  # v1.4.2
+        self.assertEqual(counts, Counter({"both": 232, "none": 61, "closing_only": 9, "greeting_only": 9}))  # v1.4.2
         # style_shift
         mt = [rec for track, _p, rec in _all_pairs() if track == "multiturn"]
         shift_true = sum(1 for rec in mt if rec.get("style_shift") is True)
@@ -231,11 +232,12 @@ class HumanGoldenQuick30Tests(unittest.TestCase):
         by_style: dict[str, list[dict[str, str]]] = {}
         for row in rows:
             by_style.setdefault(row["style"], []).append(row)
-            self.assertEqual(row["approved"], "")
-            self.assertEqual(row["edited_text"], "")
-            self.assertEqual(row["reviewer"], "")
-            self.assertEqual(row["review_notes"], "")
-            self.assertEqual(row["current_provenance"], "synthetic_edited")
+            # v1.5.0: quick30 30/30 검수 완료
+            self.assertEqual(row["approved"], "TRUE")
+            self.assertEqual(row["reviewer"], "human_kimjaehyeon")
+            self.assertEqual(row["current_provenance"], "human")
+            self.assertEqual(row["current_reviewed_by_native"], "true")
+        self.assertEqual(sum(1 for r in rows if r["edited_text"]), 8)
         self.assertEqual(set(by_style), set(BQ.EXPECTED_STYLES))
         for style, style_rows in by_style.items():
             self.assertEqual(len(style_rows), 3, style)
@@ -247,7 +249,8 @@ class HumanGoldenQuick30Tests(unittest.TestCase):
             self.assertIn(row["record_id"], index)
             rec = index[row["record_id"]][2]
             self.assertEqual(rec.get("style"), row["style"])
-            self.assertEqual(rec.get("provenance"), "synthetic_edited")
+            self.assertEqual(rec.get("provenance"), "human")
+            self.assertIs(rec.get("reviewed_by_native"), True)
             self.assertEqual(rec.get("text"), row["current_text"])
 
     def test_quick30_md_and_builder_check(self):
@@ -261,36 +264,49 @@ class HumanGoldenQuick30Tests(unittest.TestCase):
         self.assertEqual(rc, 0)
 
     def test_apply_human_golden_refuses_unapproved_quick30(self):
-        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
-            rc = AHG.main(["--input", str(QUICK_CSV), "--dry-run"])
+        # v1.5.0에서 실제 quick30 시트는 30/30 승인 완료 — 승인 0건 가드는 승인 열을 비운 임시 사본으로 확인한다.
+        with QUICK_CSV.open(encoding="utf-8-sig", newline="") as f:
+            reader = csv.DictReader(f)
+            cols = list(reader.fieldnames or [])
+            rows = [dict(r) for r in reader]
+        for r in rows:
+            r["approved"] = ""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_csv = Path(tmp) / "quick30_unapproved.csv"
+            with tmp_csv.open("w", encoding="utf-8-sig", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=cols, lineterminator="\n")
+                w.writeheader()
+                w.writerows(rows)
+            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                rc = AHG.main(["--input", str(tmp_csv), "--dry-run"])
         self.assertEqual(rc, 2)  # 승인 0건 → 무수정 exit 2
 
 
 class ReleaseV132Tests(unittest.TestCase):
     def test_version_bumped_to_1_3_2_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.4.4", citation)
+        self.assertIn("version: 1.5.0", citation)
         self.assertIn("date-released: 2026-12-29", citation)
         self.assertIn("v1.3.2 is a documentation, quality-audit and human-review-sheet maintenance", citation)
         self.assertIn("v1.3.1 is a native-Korean phrasing, register and dialect-naturalness polish", citation)
-        self.assertIn('version = "1.4.4"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.5.0"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.4.4")
+        self.assertEqual(ko_maltu.__version__, "1.5.0")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.4.4")
+        self.assertEqual(GP.DATA_VERSION, "v1.5.0")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.4.4")
+        self.assertEqual(sample["data_version"], "v1.5.0")
         self.assertEqual(sample["prompt_count"], 12)
 
     def test_dataset_card_updated_and_stale_figures_fixed(self):
         card = (ROOT / "dataset_card" / "README.md").read_text(encoding="utf-8")
         heading_lines = [ln for ln in card.splitlines() if ln.startswith("**한국어 사람 말투 데이터셋 (")]
         self.assertEqual(len(heading_lines), 1)
-        self.assertIn("(v1.4.4,", heading_lines[0])
-        self.assertIn("버전 `v1.4.4`", card)
-        self.assertIn("version = {v1.4.4}", card)
+        self.assertIn("(v1.5.0,", heading_lines[0])
+        self.assertIn("버전 `v1.5.0`", card)
+        self.assertIn("version = {v1.5.0}", card)
         self.assertNotIn("버전 `v1.3.1`", card)
         self.assertNotIn("version = {v1.3.1}", card)
         for needle in (
@@ -334,7 +350,7 @@ class ReleaseV132Tests(unittest.TestCase):
         tracks = ("rewrite", "generative", "multiturn", "long_horizon", "emotion_matrix", "adversarial")
         self.assertEqual(sum(len(pairs[k]) for k in tracks), 10866)
         prov = Counter(rec.get("provenance") for _t, _p, rec in _all_pairs())
-        self.assertEqual(prov, Counter({"synthetic_edited": 10866}))
+        self.assertEqual(prov, Counter({"human": 108, "synthetic_edited": 10758}))
         self.assertEqual(list((DATA / "human_regression").glob("*.jsonl")), [])
         # v1.4.0에서 데이터는 갱신됐지만 워크플로와 BENCHMARK는 그대로 둔다.
         old_wf = _git_show("v1.3.1:.github/workflows/validate.yml")

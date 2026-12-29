@@ -259,10 +259,36 @@ def _csv_text(columns: list[str], rows: list[dict[str, str]]) -> str:
     return "\ufeff" + buf.getvalue()
 
 
-def build_sheet_rows(selected: dict[str, list[Candidate]]) -> list[dict[str, str]]:
+REVIEW_COLUMNS = ("approved", "edited_text", "reviewer", "review_notes")
+
+
+def _is_approved(value: Any) -> bool:
+    return str(value or "").strip().lower() in {"true", "1", "yes", "y", "t", "승인", "approved", "ok"}
+
+
+def load_review_columns(path: Path = SHEET_CSV) -> dict[str, dict[str, str]]:
+    """기존 시트 CSV가 있으면 record_id별 검수 열(approved·edited_text·reviewer·notes)을 보존한다."""
+    if not path.exists():
+        return {}
+    out: dict[str, dict[str, str]] = {}
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            rid = (row.get("record_id") or "").strip()
+            if rid:
+                out[rid] = {col: (row.get(col) or "") for col in REVIEW_COLUMNS}
+    return out
+
+
+def build_sheet_rows(
+    selected: dict[str, list[Candidate]],
+    review: dict[str, dict[str, str]] | None = None,
+) -> list[dict[str, str]]:
+    review = review or {}
     rows: list[dict[str, str]] = []
     for style in sorted(selected):
         for c in selected[style]:
+            rv = review.get(c.record_id, {})
             rows.append(
                 {
                     "record_id": c.record_id,
@@ -282,16 +308,21 @@ def build_sheet_rows(selected: dict[str, list[Candidate]]) -> list[dict[str, str
                     "avoid_examples": " | ".join(c.avoid_examples),
                     "current_provenance": c.provenance,
                     "current_reviewed_by_native": c.reviewed_by_native,
-                    "approved": "",
-                    "edited_text": "",
-                    "reviewer": "",
-                    "review_notes": "",
+                    "approved": rv.get("approved", ""),
+                    "edited_text": rv.get("edited_text", ""),
+                    "reviewer": rv.get("reviewer", ""),
+                    "review_notes": rv.get("review_notes", ""),
                 }
             )
     return rows
 
 
-def render_sheet_markdown(selected: dict[str, list[Candidate]]) -> str:
+def render_sheet_markdown(rows: list[dict[str, str]]) -> str:
+    """108건 시트 행(검수 열 포함)에서 사람이 읽기용 미리보기를 만든다."""
+    n_total = len(rows)
+    n_appr = sum(1 for r in rows if _is_approved(r.get("approved")))
+    n_edit = sum(1 for r in rows if (r.get("edited_text") or "").strip())
+    n_human = sum(1 for r in rows if r.get("current_provenance") == "human")
     lines: list[str] = [
         "# 인간 검수용 골든 후보 — 36개 말투 × 3건 = 108건",
         "",
@@ -300,30 +331,56 @@ def render_sheet_markdown(selected: dict[str, list[Candidate]]) -> str:
         "`edited_text`(필요 시)와 `approved`(승인 시 TRUE)를 채운 뒤",
         "`scripts/apply_human_golden.py`로 반영하세요. 자세한 절차는 `eval/HUMAN_GOLDEN_GUIDE.md` 참고.",
         "",
-        "- 현재 모든 후보의 `provenance`는 `synthetic_edited`입니다. **사람이 실제로 검수·승인한 뒤에만** `human`으로 바뀝니다.",
+        f"- 검수 현황: **승인 {n_appr}/{n_total}** (원문 통과 {n_appr - n_edit} · 직접 수정 {n_edit}) · `current_provenance: human` {n_human}/{n_total}",
         "- 후보 구성: 말투별 rewrite 1건 + generative 2건. 채널·도메인·페르소나·지역·상황이 겹치지 않도록 결정적으로 골랐습니다.",
-        "- CSV의 `approved` 열은 비어 있습니다. 검수하지 않은 행은 절대 승인 표시하지 마세요.",
-        "",
     ]
-    for style in sorted(selected):
-        lines += [f"## `{style}` ({len(selected[style])}건)", ""]
-        for idx, c in enumerate(selected[style], start=1):
-            lines.append(f"### {idx}. `{c.record_id}` — {c.track} · {c.channel} · {c.domain} / {c.category}")
+    if n_appr == 0:
+        lines.append("- 현재 모든 후보의 `provenance`는 `synthetic_edited`입니다. **사람이 실제로 검수·승인한 뒤에만** `human`으로 바뀝니다.")
+        lines.append("- CSV의 `approved` 열은 비어 있습니다. 검수하지 않은 행은 절대 승인 표시하지 마세요.")
+    elif n_appr == n_total:
+        lines.append("- 모든 행이 사람 검수 완료되어 `provenance: human` · `reviewed_by_native: true`입니다. 검수하지 않은 행은 승인 표시하지 마세요.")
+    else:
+        lines.append(f"- 승인 {n_appr}/{n_total}건만 `human`으로 반영됐습니다. 검수하지 않은 행은 승인 표시하지 마세요.")
+    lines.append("")
+    by_style: dict[str, list[dict[str, str]]] = {}
+    for r in rows:
+        by_style.setdefault(r["style"], []).append(r)
+    for style in sorted(by_style):
+        style_rows = by_style[style]
+        lines += [f"## `{style}` ({len(style_rows)}건)", ""]
+        for idx, r in enumerate(style_rows, start=1):
+            lines.append(
+                f"### {idx}. `{r['record_id']}` — {r['track']} · {r['channel']} · {r['domain']} / {r['category']}"
+            )
             lines.append("")
-            lines.append(f"- 출처: `{c.source_file}`")
-            meta = [f"관계: {c.relationship}", f"감정: {c.emotion}"]
-            if c.persona:
-                meta.append(f"페르소나: {c.persona}")
-            if c.region:
-                meta.append(f"지역: {c.region}")
+            lines.append(f"- 출처: `{r['source_file']}`")
+            meta = [f"관계: {r['relationship']}", f"감정: {r['emotion']}"]
+            if r.get("persona"):
+                meta.append(f"페르소나: {r['persona']}")
+            if r.get("region"):
+                meta.append(f"지역: {r['region']}")
             lines.append("- " + " · ".join(meta))
-            lines.append(f"- 상황: {c.situation}")
-            if c.base_text:
-                lines.append(f"- 원문(`base_text`): {c.base_text}")
-            lines.append(f"- 현재 대사(`current_text`): **{c.text}**")
-            if c.avoid_examples:
-                lines.append("- 피해야 할 표현: " + " / ".join(f"`{x}`" for x in c.avoid_examples))
-            lines.append(f"- 현재 provenance: `{c.provenance}`")
+            lines.append(f"- 상황: {r['situation']}")
+            if r.get("base_text"):
+                lines.append(f"- 원문(`base_text`): {r['base_text']}")
+            lines.append(f"- 현재 대사(`current_text`): **{r['current_text']}**")
+            av = [a.strip() for a in (r.get("avoid_examples") or "").split("|") if a.strip()]
+            if av:
+                lines.append("- 피해야 할 표현: " + " / ".join(f"`{x}`" for x in av))
+            lines.append(f"- 현재 provenance: `{r.get('current_provenance', '')}`")
+            approved = _is_approved(r.get("approved"))
+            edited = (r.get("edited_text") or "").strip()
+            if approved:
+                status = "승인 (직접 수정)" if edited else "승인 (원문 통과)"
+            else:
+                status = "미승인"
+            reviewer = (r.get("reviewer") or "").strip() or "-"
+            lines.append(f"- 검수: **{status}** · reviewer: `{reviewer}`")
+            if edited:
+                lines.append(f"- 사람 수정 대사(`edited_text`): **{edited}**")
+            notes = (r.get("review_notes") or "").strip()
+            if notes:
+                lines.append(f"- 검수 메모: {notes}")
             lines.append("")
     return "\n".join(lines).rstrip() + "\n"
 
@@ -398,10 +455,10 @@ def render_unseen_markdown(records: list[dict[str, Any]]) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
-def build_all(data_dir: Path = DATA_DIR) -> dict[Path, str]:
+def build_all(data_dir: Path = DATA_DIR, sheet_csv: Path = SHEET_CSV) -> dict[Path, str]:
     candidates = load_candidates(data_dir)
     selected = select_style_candidates(candidates)
-    sheet_rows = build_sheet_rows(selected)
+    sheet_rows = build_sheet_rows(selected, load_review_columns(sheet_csv))
     if len(sheet_rows) != EXPECTED_SHEET_ROWS:
         raise SystemExit(f"expected {EXPECTED_SHEET_ROWS} sheet rows, got {len(sheet_rows)}")
     unseen = load_unseen_reference()
@@ -410,7 +467,7 @@ def build_all(data_dir: Path = DATA_DIR) -> dict[Path, str]:
     unseen_rows = build_unseen_rows(unseen)
     return {
         SHEET_CSV: _csv_text(SHEET_COLUMNS, sheet_rows),
-        SHEET_MD: render_sheet_markdown(selected),
+        SHEET_MD: render_sheet_markdown(sheet_rows),
         UNSEEN_CSV: _csv_text(UNSEEN_COLUMNS, unseen_rows),
         UNSEEN_MD: render_unseen_markdown(unseen),
     }

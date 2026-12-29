@@ -1,7 +1,8 @@
 # 인간 검수용 골든 후보 시트 & `provenance: human` 반영 가이드 (v1.0.1)
 
-`ko-maltu-db`의 모든 레코드(10,640건)와 캐릭터 시트(100종)는 현재 `provenance: "synthetic_edited"`입니다.
-이는 **AI가 생성하고 파이프라인 검수·수정을 거쳐 채택한 합성 데이터**라는 정직한 표기이며, 사람이 직접 작성·검수한 것이 아닙니다.
+> **v1.5.0 검수 완료**: 36개 전 스타일 × 3건 = **108건**을 김재현님(`human_kimjaehyeon`)이 직접 검수해 원문 통과 94건 + 직접 수정 14건을 확정했고, 108건 전부를 `provenance: "human"` · `reviewed_by_native: true`로 반영했습니다(`scripts/migrate_v1_5_0.py`). `eval/human_golden_candidates_styles_108.csv`는 108/108 `approved=TRUE`(수정 14건), `eval/human_golden_quick30.csv`는 30/30 `approved=TRUE`(수정 8건, `current_provenance: human`)이며, 나머지 10,758건(캐릭터 시트 100종 포함)은 `provenance: "synthetic_edited"`를 유지합니다(`human: 108 / synthetic_edited: 10,758`). 아래 2단계 절차는 새 레코드·새 후보를 검수할 때 그대로 씁니다.
+
+`ko-maltu-db`의 레코드와 캐릭터 시트는 **AI가 생성하고 파이프라인 검수·수정을 거쳐 채택한 합성 데이터**(`provenance: "synthetic_edited"`)로 정직하게 태깅되어 있으며, 사람이 직접 검수·승인한 행만 `provenance: "human"`이 됩니다.
 이 문서(`eval/HUMAN_GOLDEN_GUIDE.md`)는 시트와 스크립트를 이용하는 **2단계 절차**를 설명합니다. 이 시트와 스크립트는 **사람이 실제로 눈으로 검수하고 승인한 레코드만** `provenance: "human"`으로 바꿀 수 있게 돕는 2단계 도구입니다.
 
 > ⚠️ **절대 자동으로 `human`을 찍지 않습니다.** `approved` 열에 사람이 직접 승인 표시를 한 행만 반영됩니다.

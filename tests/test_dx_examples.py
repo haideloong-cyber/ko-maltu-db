@@ -21,17 +21,18 @@ EVAL = ROOT / "eval"
 ARCHIVE = EVAL / "archive"
 COLAB_URL = "https://colab.research.google.com/github/haideloong-cyber/ko-maltu-db/blob/main/examples/quickstart_colab.ipynb"
 
-ARCHIVED_FILE_COUNT = 31  # QUALITY_AUDIT v1.3.2~v1.4.3 (5) + release_diff v1.0.0~v1.4.3 md/json (26)
+ARCHIVED_FILE_COUNT = 34  # QUALITY_AUDIT v1.3.2~v1.4.4 (6) + release_diff v1.0.0~v1.4.4 md/json (28)
 ARCHIVED_AUDITS = [
     "QUALITY_AUDIT_v1.3.2.md",
     "QUALITY_AUDIT_v1.4.0.md",
     "QUALITY_AUDIT_v1.4.1.md",
     "QUALITY_AUDIT_v1.4.2.md",
     "QUALITY_AUDIT_v1.4.3.md",
+    "QUALITY_AUDIT_v1.4.4.md",
 ]
 ARCHIVED_DIFF_VERSIONS = [
     "1.0.0", "1.0.1", "1.1.0", "1.1.1", "1.2.0", "1.2.1",
-    "1.3.0", "1.3.1", "1.3.2", "1.4.0", "1.4.1", "1.4.2", "1.4.3",
+    "1.3.0", "1.3.1", "1.3.2", "1.4.0", "1.4.1", "1.4.2", "1.4.3", "1.4.4",
 ]
 ACTIVE_EVAL_FILES = [
     "BENCHMARK.md",
@@ -41,9 +42,9 @@ ACTIVE_EVAL_FILES = [
     "HUMAN_GOLDEN_GUIDE.md",
     "HUMAN_REGRESSION_GUIDE.md",
     "PREDICTIONS_FORMAT.md",
-    "QUALITY_AUDIT_v1.4.4.md",
-    "release_diff_v1.4.4.md",
-    "release_diff_v1.4.4.json",
+    "QUALITY_AUDIT_v1.5.0.md",
+    "release_diff_v1.5.0.md",
+    "release_diff_v1.5.0.json",
     "human_golden_quick30.csv",
     "human_golden_quick30.md",
     "human_golden_candidates_styles_108.csv",
@@ -93,7 +94,7 @@ class ColabNotebookTests(unittest.TestCase):
             "snapshot_download",
             "haideloong-cyber/ko-maltu-db",
             "dpo_train_balanced.part",
-            "6b9863cabac5e6362d6026d3d597c7f50e72f674d02a64d7976ccd22aa04d370",
+            "ed1bc0108aed2da15aa764798fdbb01bff71f213666e09a8f5620c2700155601",
             "ko_maltu_db.jsonl",
             "sft_openai.jsonl",
             "eval_sheet.py",
@@ -125,11 +126,11 @@ class ReadmeAndLinksTests(unittest.TestCase):
             "39",
             "36",
             "100",
-            "v1.4.4",
+            "v1.5.0",
             "synthetic_edited",
-            "human golden review is in progress",
+            "human golden review completed: 108 human-reviewed golden records across all 36 styles!",
             "dpo_train_balanced.part",
-            "6b9863cabac5e6362d6026d3d597c7f50e72f674d02a64d7976ccd22aa04d370",
+            "ed1bc0108aed2da15aa764798fdbb01bff71f213666e09a8f5620c2700155601",
             "load_dataset",
             "CC-BY-4.0",
             "MIT",
@@ -216,8 +217,8 @@ class EvalArchiveTests(unittest.TestCase):
 
     def test_docs_reference_archive_paths_only(self):
         old = re.compile(
-            r"eval/(?!archive/)(QUALITY_AUDIT_v1\.(?:3\.2|4\.[0-3])\.md|"
-            r"release_diff_v(?:1\.0\.[01]|1\.1\.[01]|1\.2\.[01]|1\.3\.[012]|1\.4\.[0123])\.(?:md|json))"
+            r"eval/(?!archive/)(QUALITY_AUDIT_v1\.(?:3\.2|4\.[0-4])\.md|"
+            r"release_diff_v(?:1\.0\.[01]|1\.1\.[01]|1\.2\.[01]|1\.3\.[012]|1\.4\.[01234])\.(?:md|json))"
         )
         for path in (
             ROOT / "README.md",

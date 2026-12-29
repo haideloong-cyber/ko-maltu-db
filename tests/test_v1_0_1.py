@@ -213,7 +213,7 @@ class CitationCffTests(unittest.TestCase):
                 "given-names: Jaehyeon",
                 "alias: haideloong-cyber",
                 "license: CC-BY-4.0",
-                "version: 1.4.4",
+                "version: 1.5.0",
                 "date-released: 2026-12-29",
             ):
                 self.assertIn(needle, text)
@@ -223,7 +223,7 @@ class CitationCffTests(unittest.TestCase):
         self.assertEqual(data["type"], "dataset")
         self.assertIn("ko-maltu-db", data["title"])
         self.assertEqual(data["license"], "CC-BY-4.0")
-        self.assertEqual(str(data["version"]), "1.4.4")
+        self.assertEqual(str(data["version"]), "1.5.0")
         released = data["date-released"]
         if isinstance(released, (dt.date, dt.datetime)):
             self.assertEqual(released.isoformat()[:10], "2026-12-29")
@@ -245,7 +245,7 @@ class ExamplesSampleTests(unittest.TestCase):
         self.assertLess(sample.stat().st_size, 200_000)
         data = json.loads(sample.read_text(encoding="utf-8"))
         self.assertEqual(data["schema"], "ko-maltu-db-game-prompts")
-        self.assertEqual(data["data_version"], "v1.4.4")
+        self.assertEqual(data["data_version"], "v1.5.0")
         self.assertEqual(data["prompt_count"], 12)
         self.assertEqual(len(data["prompts"]), 12)
         self.assertEqual([p["sheet_id"] for p in data["prompts"]], GP.SAMPLE_SHEET_IDS.split(","))
@@ -264,7 +264,7 @@ class ExamplesSampleTests(unittest.TestCase):
     def test_cli_default_out_is_backwards_compatible_and_sample_path_is_documented(self):
         self.assertEqual(GP.DEFAULT_OUT, ROOT / "dist" / "game_prompts.json")
         self.assertEqual(GP.SAMPLE_OUT, ROOT / "examples" / "game_prompts_sample.json")
-        self.assertEqual(GP.DATA_VERSION, "v1.4.4")
+        self.assertEqual(GP.DATA_VERSION, "v1.5.0")
         for rel in ("README.md", "CONTRIBUTING.md", "scripts/export_game_prompts.py"):
             text = (ROOT / rel).read_text(encoding="utf-8")
             self.assertIn("examples/game_prompts_sample.json", text, rel)
@@ -350,9 +350,11 @@ class HumanGoldenSheetTests(unittest.TestCase):
             self.assertEqual(row["track"] in ("rewrite", "generative"), True)
             self.assertTrue(row["current_text"])
             self.assertTrue(row["avoid_examples"])
-            self.assertEqual(row["current_provenance"], "synthetic_edited")
-            self.assertEqual(row["approved"], "")
-            self.assertEqual(row["edited_text"], "")
+            self.assertEqual(row["current_provenance"], "human")
+            self.assertEqual(row["approved"], "TRUE")
+            self.assertEqual(row["reviewer"], "human_kimjaehyeon")
+        self.assertEqual(sum(1 for r in rows if r["edited_text"]), 14)
+        self.assertEqual(sum(1 for r in rows if r["review_notes"]), 14)
         for style, style_rows in by_style.items():
             self.assertEqual(len(style_rows), 3, style)
             self.assertEqual(sum(1 for r in style_rows if r["track"] == "rewrite"), 1, style)
@@ -369,8 +371,11 @@ class HumanGoldenSheetTests(unittest.TestCase):
         for row in rows:
             self.assertIn(row["record_id"], index)
             rec = index[row["record_id"]][2]
-            self.assertEqual(rec.get("provenance"), "synthetic_edited")
+            # v1.5.0에서 108건 전부 사람 검수 완료 → human + reviewed_by_native
+            self.assertEqual(rec.get("provenance"), "human")
+            self.assertIs(rec.get("reviewed_by_native"), True)
             self.assertEqual(rec.get("style"), row["style"])
+            self.assertEqual(rec.get("text"), row["current_text"])
 
     def test_markdown_preview_and_generated_artifacts_are_up_to_date(self):
         md = (EVAL / "human_golden_candidates_styles_108.md").read_text(encoding="utf-8")
@@ -398,7 +403,7 @@ class HumanGoldenSheetTests(unittest.TestCase):
             self.assertIn(rec["eval_id"], md)
 
     def test_no_record_has_been_auto_stamped_human(self):
-        human = 0
+        human_ids = set()
         total = 0
         for path in sorted(DATA.rglob("*.jsonl")):
             for line in path.read_text(encoding="utf-8").splitlines():
@@ -407,9 +412,13 @@ class HumanGoldenSheetTests(unittest.TestCase):
                 rec = json.loads(line)
                 total += 1
                 if rec.get("provenance") == "human":
-                    human += 1
+                    human_ids.add(rec.get("id"))
         self.assertEqual(total, 10966)
-        self.assertEqual(human, 0)
+        self.assertEqual(len(human_ids), 108)
+        # 자동 스탬프가 아니라 CSV에서 108/108 승인된 그 108건만 human이다
+        rows = _read_csv(EVAL / "human_golden_candidates_styles_108.csv")
+        self.assertEqual(human_ids, {r["record_id"] for r in rows})
+        self.assertTrue(all(r["approved"] == "TRUE" for r in rows))
 
     def test_guide_and_readme_link_human_golden_workflow(self):
         guide = (EVAL / "HUMAN_GOLDEN_GUIDE.md").read_text(encoding="utf-8")

@@ -420,10 +420,16 @@ class DatasetV111Tests(unittest.TestCase):
 
     def test_provenance_honest_everywhere(self):
         prov = Counter()
+        reviewed = 0
         for rec in _index().values():
             prov[rec.get("provenance")] += 1
-            self.assertNotIn("reviewed_by_native", rec)
-        self.assertEqual(prov, Counter({"synthetic_edited": 10866}))
+            if rec.get("provenance") == "human":
+                self.assertIs(rec.get("reviewed_by_native"), True)
+                reviewed += 1
+            else:
+                self.assertNotIn("reviewed_by_native", rec)
+        self.assertEqual(reviewed, 108)
+        self.assertEqual(prov, Counter({"human": 108, "synthetic_edited": 10758}))
         sheets = []
         for path in sorted((DATA / "sheets").glob("*.jsonl")):
             sheets.extend(_load_jsonl(path))
@@ -470,23 +476,23 @@ class ReleaseV111Tests(unittest.TestCase):
 
     def test_version_bumped_to_1_1_1_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.4.4", citation)
+        self.assertIn("version: 1.5.0", citation)
         self.assertIn("date-released: 2026-12-29", citation)
-        self.assertIn('version = "1.4.4"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.5.0"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.4.4")
+        self.assertEqual(ko_maltu.__version__, "1.5.0")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.4.4")
+        self.assertEqual(GP.DATA_VERSION, "v1.5.0")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.4.4")
+        self.assertEqual(sample["data_version"], "v1.5.0")
 
     def test_docs_mention_v111(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8") + "\n" + (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         for needle in (
             "v1.1.1",
-            "version-v1.4.4-blue",
+            "version-v1.5.0-blue",
             "eval/archive/release_diff_v1.1.1.md",
             "migrate_v1_1_1.py",
             "밤사이",

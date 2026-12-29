@@ -284,7 +284,7 @@ class EmailChannelRuleTests(unittest.TestCase):
         # v1.4.1: 메일 작성 상황 16건 email 편입 → email 311 · both 232 · 누락 64(방언 46 + 캐릭터 18)
         # v1.4.2: 비격식 이메일 4건 정비 → both 233 · 누락 61(방언 46 + 캐릭터 15)
         self.assertEqual(total, 311)
-        self.assertEqual(both, 233)
+        self.assertEqual(both, 232)
         self.assertEqual(missing_both, 61)
 
     def test_validator_main_reports_warnings_but_exits_zero(self):
@@ -547,10 +547,16 @@ class HumanRegressionScaffoldTests(unittest.TestCase):
         # data/ 안에 human 회귀쌍 JSONL은 0건 (가짜 human 데이터 금지)
         self.assertEqual(list((DATA / "human_regression").glob("*.jsonl")), [])
         prov = Counter()
+        reviewed = 0
         for rec in _index().values():
             prov[rec.get("provenance")] += 1
-            self.assertNotIn("reviewed_by_native", rec)
-        self.assertEqual(prov, Counter({"synthetic_edited": 10866}))
+            if rec.get("provenance") == "human":
+                self.assertIs(rec.get("reviewed_by_native"), True)
+                reviewed += 1
+            else:
+                self.assertNotIn("reviewed_by_native", rec)
+        self.assertEqual(reviewed, 108)
+        self.assertEqual(prov, Counter({"human": 108, "synthetic_edited": 10758}))
         # 템플릿은 examples/ (data/ 밖)에만 존재
         self.assertIn("examples", str(TEMPLATE_ROW))
 
@@ -624,23 +630,23 @@ class ReleaseV120Tests(unittest.TestCase):
 
     def test_version_bumped_to_1_2_0_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.4.4", citation)
+        self.assertIn("version: 1.5.0", citation)
         self.assertIn("v1.2.0 is a data-quality and regression-scaffolding release", citation)
-        self.assertIn('version = "1.4.4"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.5.0"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.4.4")
+        self.assertEqual(ko_maltu.__version__, "1.5.0")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.4.4")
+        self.assertEqual(GP.DATA_VERSION, "v1.5.0")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.4.4")
+        self.assertEqual(sample["data_version"], "v1.5.0")
 
     def test_docs_mention_v120(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8") + "\n" + (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         for needle in (
             "v1.2.0",
-            "version-v1.4.4-blue",
+            "version-v1.5.0-blue",
             "eval/archive/release_diff_v1.2.0.md",
             "migrate_v1_2_0.py",
             "HUMAN_REGRESSION_GUIDE.md",
@@ -673,10 +679,18 @@ class ReleaseV120Tests(unittest.TestCase):
 
     def test_provenance_stays_honest(self):
         count = 0
+        human = 0
         for _t, _w, rec in _all_pairs():
-            self.assertEqual(rec.get("provenance"), "synthetic_edited", rec.get("id"))
+            prov = rec.get("provenance")
+            self.assertIn(prov, ("synthetic_edited", "human"), rec.get("id"))
+            if prov == "human":
+                self.assertIs(rec.get("reviewed_by_native"), True)
+                human += 1
+            else:
+                self.assertNotIn("reviewed_by_native", rec)
             count += 1
         self.assertEqual(count, 10866)
+        self.assertEqual(human, 108)
         sheets = _load_jsonl(DATA / "sheets" / "virtual_sheets_train.jsonl") + _load_jsonl(DATA / "sheets" / "virtual_sheets_eval_unseen.jsonl")
         for sheet in sheets:
             self.assertEqual(sheet.get("provenance"), "synthetic_edited")

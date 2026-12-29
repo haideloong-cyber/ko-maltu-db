@@ -500,31 +500,31 @@ class ReleaseV131Tests(unittest.TestCase):
 
     def test_version_bumped_to_1_3_1_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.4.4", citation)
+        self.assertIn("version: 1.5.0", citation)
         self.assertIn("v1.3.1 is a native-Korean phrasing, register and dialect-naturalness polish", citation)
         self.assertIn("v1.3.0 is a pure quality-upgrade release", citation)
         self.assertIn("v1.2.1 is a splice-cleanup release", citation)
-        self.assertIn('version = "1.4.4"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.5.0"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.4.4")
+        self.assertEqual(ko_maltu.__version__, "1.5.0")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.4.4")
+        self.assertEqual(GP.DATA_VERSION, "v1.5.0")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.4.4")
+        self.assertEqual(sample["data_version"], "v1.5.0")
         self.assertEqual(sample["prompt_count"], 12)
 
     def test_dataset_card_intro_heading_and_version_consistency(self):
         card = (ROOT / "dataset_card" / "README.md").read_text(encoding="utf-8")
         heading_lines = [ln for ln in card.splitlines() if ln.startswith("**한국어 사람 말투 데이터셋 (")]
         self.assertEqual(len(heading_lines), 1)
-        self.assertIn("(v1.4.4,", heading_lines[0])
+        self.assertIn("(v1.5.0,", heading_lines[0])
         self.assertNotIn("(v1.2.1,", card)
         self.assertNotIn("(v1.3.0,", card)
-        self.assertIn("버전 `v1.4.4`", card)
+        self.assertIn("버전 `v1.5.0`", card)
         self.assertNotIn("버전 `v1.3.0`", card)
-        self.assertIn("version = {v1.4.4}", card)
+        self.assertIn("version = {v1.5.0}", card)
         self.assertNotIn("version = {v1.2.0}", card)
         # v1.4.0에서 1,011/1,040 (97.2%)로 갱신 (v1.3.1 문단의 998/1,040, 96.0% 기록은 보존)
         self.assertIn("1,011/1,040 (97.2%)", card)
@@ -539,7 +539,7 @@ class ReleaseV131Tests(unittest.TestCase):
         readme = (ROOT / "README.md").read_text(encoding="utf-8") + "\n" + (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         for needle in (
             "v1.3.1",
-            "version-v1.4.4-blue",
+            "version-v1.5.0-blue",
             "eval/archive/release_diff_v1.3.1.md",
             "migrate_v1_3_1.py",
             "test_v1_3_1.py",
@@ -559,10 +559,16 @@ class ReleaseV131Tests(unittest.TestCase):
 
     def test_provenance_stays_honest(self):
         prov = Counter()
+        reviewed = 0
         for _t, _w, rec in _all_pairs():
             prov[rec.get("provenance")] += 1
-            self.assertNotIn("reviewed_by_native", rec)
-        self.assertEqual(prov, Counter({"synthetic_edited": 10866}))
+            if rec.get("provenance") == "human":
+                self.assertIs(rec.get("reviewed_by_native"), True)
+                reviewed += 1
+            else:
+                self.assertNotIn("reviewed_by_native", rec)
+        self.assertEqual(reviewed, 108)
+        self.assertEqual(prov, Counter({"human": 108, "synthetic_edited": 10758}))
         self.assertEqual(list((DATA / "human_regression").glob("*.jsonl")), [])
 
     def test_total_records_and_files_unchanged(self):

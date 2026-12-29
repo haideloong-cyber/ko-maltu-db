@@ -171,7 +171,7 @@ class EmailGreetingClosingTests(unittest.TestCase):
         # v1.4.2: 비격식 이메일 4건 정비 → both 233 · none 61 · greeting_only 8 (311건 유지)
         self.assertEqual(len(emails), 311)
         counts = Counter(_email_status(rec) for rec in emails)
-        self.assertEqual(counts, Counter({"both": 233, "none": 61, "closing_only": 9, "greeting_only": 8}))
+        self.assertEqual(counts, Counter({"both": 232, "none": 61, "closing_only": 9, "greeting_only": 9}))
 
     def test_all_formal_email_records_have_both(self):
         formal = [rec for _t, _p, rec in _all_pairs() if rec.get("channel") == "email" and _is_formal_email(rec)]
@@ -294,7 +294,7 @@ class ValidatorRule13Tests(unittest.TestCase):
         err = buf_err.getvalue()
         self.assertIn("email channel greeting/closing warning: 61/311 email record(s) lack both", err)
         self.assertIn("(0 formal-style)", err)
-        self.assertIn("233 have both", err)
+        self.assertIn("232 have both", err)
         self.assertNotIn("style_shift consistency warning", err)
         self.assertIn("OK: 10866 records across 39 file(s)", buf_out.getvalue())
         self.assertIn("style_shift: 1011/1040 (97.2%)", buf_out.getvalue())
@@ -346,9 +346,10 @@ class AuditAndArtifactTests(unittest.TestCase):
             self.assertEqual(len(rows), expected, path.name)
             self.assertEqual(len({r[id_col] for r in rows}), expected, path.name)
             for r in rows:
-                self.assertEqual(r["approved"], "", r[id_col])
-                self.assertEqual(r["edited_text"], "", r[id_col])
-                self.assertEqual(r["current_provenance"], "synthetic_edited", r[id_col])
+                # v1.5.0: 108/108·30/30 검수 완료 — 원문 통과·직접 수정 모두 approved=TRUE, human
+                self.assertEqual(r["approved"], "TRUE", r[id_col])
+                self.assertEqual(r["reviewer"], "human_kimjaehyeon", r[id_col])
+                self.assertEqual(r["current_provenance"], "human", r[id_col])
         # 후보 시트의 현재 텍스트가 갱신된 데이터와 일치
         idx = _index()
         with CAND_CSV.open(encoding="utf-8-sig", newline="") as f:
@@ -371,39 +372,39 @@ class AuditAndArtifactTests(unittest.TestCase):
 class ReleaseV140Tests(unittest.TestCase):
     def test_version_bumped_to_1_4_0_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.4.4", citation)
+        self.assertIn("version: 1.5.0", citation)
         self.assertIn("v1.4.0 is an audit-driven quality release", citation)
-        self.assertIn('version = "1.4.4"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.5.0"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.4.4")
+        self.assertEqual(ko_maltu.__version__, "1.5.0")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.4.4")
+        self.assertEqual(GP.DATA_VERSION, "v1.5.0")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.4.4")
+        self.assertEqual(sample["data_version"], "v1.5.0")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("version-v1.4.4-blue", readme)
-        self.assertIn("## 현재 규모 (v1.4.4)", readme)
+        self.assertIn("version-v1.5.0-blue", readme)
+        self.assertIn("## 현재 규모 (v1.5.0)", readme)
         self.assertIn("QUALITY_AUDIT_v1.4.0.md", readme)
-        self.assertIn("release_diff_v1.4.4.md", readme)
+        self.assertIn("release_diff_v1.5.0.md", readme)
         self.assertIn("release_diff_v1.4.0.md", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))
 
     def test_docs_and_changelog_mention_v140(self):
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         headings = [ln for ln in changelog.splitlines() if ln.startswith("## ")]
-        self.assertTrue(headings[0].startswith("## v1.4.4"), headings[0])
-        self.assertIn("최신 데이터 버전: **v1.4.4**", changelog)
+        self.assertTrue(headings[0].startswith("## v1.5.0"), headings[0])
+        self.assertIn("최신 데이터 버전: **v1.5.0**", changelog)
         for needle in ("137", "80건", "209레코드", "1,011", "97.2%", "migrate_v1_4_0.py", "test_v1_4_0.py"):
             self.assertIn(needle, changelog, needle)
         for doc in ("README.md", "docs/DATA_REFERENCE.md", "docs/TOOLS.md"):
             text = (ROOT / doc).read_text(encoding="utf-8")
-            self.assertIn("v1.4.4", text, doc)
+            self.assertIn("v1.5.0", text, doc)
         card = (ROOT / "dataset_card" / "README.md").read_text(encoding="utf-8")
-        self.assertIn("(v1.4.4,", card)
-        self.assertIn("버전 `v1.4.4`", card)
+        self.assertIn("(v1.5.0,", card)
+        self.assertIn("버전 `v1.5.0`", card)
         self.assertIn("1,011/1,040 (97.2%)", card)
-        self.assertIn("version = {v1.4.4}", card)
+        self.assertIn("version = {v1.5.0}", card)
         self.assertIn("v1.4.0 감사 기반 품질 개선", card)
         taxonomy = (ROOT / "taxonomy.md").read_text(encoding="utf-8")
         self.assertIn("2종 이상이면 `true`", taxonomy)
@@ -412,7 +413,7 @@ class ReleaseV140Tests(unittest.TestCase):
         pairs = _all_pairs()
         self.assertEqual(len(pairs), 10866)
         prov = Counter(rec.get("provenance") for _t, _p, rec in pairs)
-        self.assertEqual(prov, Counter({"synthetic_edited": 10866}))
+        self.assertEqual(prov, Counter({"human": 108, "synthetic_edited": 10758}))
         self.assertEqual(list((DATA / "human_regression").glob("*.jsonl")), [])
         self.assertEqual(len(list(DATA.rglob("*.jsonl"))), 41)  # 39 데이터 + 시트 2
 

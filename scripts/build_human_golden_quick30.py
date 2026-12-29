@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""v1.3.2 인간 검수 1호용 빠른 30건 시트를 108건 후보 시트에서 추출한다.
+"""인간 검수 1호용 빠른 30건 시트를 108건 시트에서 추출한다(v1.5.0 검수 상태 반영).
 
 산출물
 ------
 - eval/human_golden_quick30.csv
     `eval/human_golden_candidates_styles_108.csv`(36개 말투 × 3건)에서 실전에서
     가장 자주 쓰는 핵심 말투 10종 × 3건 = **30건**만 골라낸 편집용 시트.
-    열 구성은 108건 시트와 100% 동일하므로 `scripts/apply_human_golden.py
-    --input eval/human_golden_quick30.csv`로 그대로 승인 반영할 수 있다.
-    모든 행의 `approved` / `edited_text` / `reviewer` / `review_notes`는 빈칸,
-    `current_provenance`는 `synthetic_edited`를 그대로 보존한다.
+    열 구성은 108건 시트와 100% 동일하며, v1.5.0부터는 108건 시트의 검수 열
+    (`approved`·`edited_text`·`reviewer`·`review_notes`·`current_provenance`·
+    `current_text`)을 그대로 비춘다. `scripts/apply_human_golden.py
+    --input eval/human_golden_quick30.csv`로 그대로 반영할 수 있다.
 - eval/human_golden_quick30.md
     같은 30건의 사람이 바로 읽기 쉬운 미리보기(말투별 3건 + 빠른 승인 체크표).
 
@@ -76,7 +76,8 @@ CSV_COLUMNS = [
     "reviewer",
     "review_notes",
 ]
-BLANK_REVIEW_COLS = ("approved", "edited_text", "reviewer", "review_notes")
+def _is_approved(value: str) -> bool:
+    return str(value or "").strip().lower() in {"true", "1", "yes", "y", "t", "승인", "approved", "ok"}
 
 
 def load_rows(path: Path = SOURCE_CSV) -> list[dict[str, str]]:
@@ -85,6 +86,7 @@ def load_rows(path: Path = SOURCE_CSV) -> list[dict[str, str]]:
 
 
 def select_rows(rows: list[dict[str, str]]) -> list[dict[str, str]]:
+    """108건 시트에서 핵심 10종 × 3건을 그대로 추출한다(검수 열 포함)."""
     by_style: dict[str, list[dict[str, str]]] = {s: [] for s in EXPECTED_STYLES}
     for row in rows:
         style = row.get("style", "")
@@ -97,10 +99,7 @@ def select_rows(rows: list[dict[str, str]]) -> list[dict[str, str]]:
             raise ValueError(f"{style}: expected {PER_STYLE} rows, got {len(picked)}")
         for row in picked:
             clean = {col: row.get(col, "") for col in CSV_COLUMNS}
-            # 승인 관련 열은 항상 빈칸으로, provenance는 원본 그대로 둔다.
-            for col in BLANK_REVIEW_COLS:
-                clean[col] = ""
-            if clean["current_provenance"] != "synthetic_edited":
+            if clean["current_provenance"] not in ("synthetic_edited", "human"):
                 raise ValueError(f"{clean['record_id']}: unexpected provenance {clean['current_provenance']!r}")
             out.append(clean)
     if len(out) != EXPECTED_ROWS or len({r["record_id"] for r in out}) != EXPECTED_ROWS:
@@ -121,8 +120,12 @@ def _md_escape(text: str) -> str:
 
 
 def render_md(rows: list[dict[str, str]]) -> str:
+    n_total = len(rows)
+    n_appr = sum(1 for r in rows if _is_approved(r.get("approved")))
+    n_edit = sum(1 for r in rows if (r.get("edited_text") or "").strip())
+    n_human = sum(1 for r in rows if r.get("current_provenance") == "human")
     lines: list[str] = []
-    lines.append("# 인간 검수용 빠른 골든 시트 — 핵심 말투 10종 × 3건 = 30건 (v1.3.2)")
+    lines.append("# 인간 검수용 빠른 골든 시트 — 핵심 말투 10종 × 3건 = 30건")
     lines.append("")
     lines.append("이 파일은 **읽기용 미리보기**입니다. 실제 검수·승인은 같은 내용의 CSV")
     lines.append("`eval/human_golden_quick30.csv`를 표 계산 프로그램에서 열어")
@@ -130,7 +133,15 @@ def render_md(rows: list[dict[str, str]]) -> str:
     lines.append("`scripts/apply_human_golden.py --input eval/human_golden_quick30.csv`로 반영하세요.")
     lines.append("")
     lines.append("- 원본: `eval/human_golden_candidates_styles_108.csv`(36개 말투 × 3건 = 108건)에서 실전 핵심 10종 × 3건만 결정적으로 추출했습니다.")
-    lines.append("- 현재 모든 행은 `current_provenance: synthetic_edited`이며 **`approved`는 전부 빈칸(0/30 승인)**입니다. 사람이 실제로 검수·승인한 행만 `human`으로 바뀝니다.")
+    lines.append(
+        f"- 검수 현황: **승인 {n_appr}/{n_total}** (원문 통과 {n_appr - n_edit} · 직접 수정 {n_edit}) · `current_provenance: human` {n_human}/{n_total}"
+    )
+    if n_appr == 0:
+        lines.append("- 현재 모든 행은 `current_provenance: synthetic_edited`이며 **`approved`는 전부 빈칸(0/30 승인)**입니다. 사람이 실제로 검수·승인한 행만 `human`으로 바뀝니다.")
+    elif n_appr == n_total:
+        lines.append("- 30건 모두 사람 검수 완료되어 `current_provenance: human` · `reviewed_by_native: true`입니다. 검수하지 않은 행은 승인 표시하지 마세요.")
+    else:
+        lines.append(f"- 승인 {n_appr}/{n_total}건만 `human`으로 반영됐습니다. 검수하지 않은 행은 승인 표시하지 마세요.")
     lines.append("- 말투별 구성은 원본과 동일하게 rewrite 1건 + generative 2건입니다. `avoid_examples`는 피해야 할 표현(negative anchor)입니다.")
     lines.append("- 절차·주의 사항은 `eval/HUMAN_GOLDEN_GUIDE.md`를 참고하세요. 재생성·검증은 `python3 scripts/build_human_golden_quick30.py --check`.")
     lines.append("")
@@ -146,8 +157,10 @@ def render_md(rows: list[dict[str, str]]) -> str:
     lines.append("| # | record_id | style | track | channel | domain | 상황 | 판정 (approved) | 수정 대사 (edited_text) |")
     lines.append("| ---: | --- | --- | --- | --- | --- | --- | --- | --- |")
     for i, r in enumerate(rows, start=1):
+        verdict = "승인" if _is_approved(r.get("approved")) else ""
+        edited = (r.get("edited_text") or "").strip()
         lines.append(
-            "| {i} | `{rid}` | `{style}` | {track} | {channel} | {domain} | {sit} |  |  |".format(
+            "| {i} | `{rid}` | `{style}` | {track} | {channel} | {domain} | {sit} | {verdict} | {edited} |".format(
                 i=i,
                 rid=r["record_id"],
                 style=r["style"],
@@ -155,6 +168,8 @@ def render_md(rows: list[dict[str, str]]) -> str:
                 channel=r["channel"],
                 domain=r["domain"],
                 sit=_md_escape(r["situation"]),
+                verdict=verdict,
+                edited=_md_escape(edited),
             )
         )
     lines.append("")
@@ -180,7 +195,19 @@ def render_md(rows: list[dict[str, str]]) -> str:
             lines.append(f"- 현재 대사(`current_text`): **{r['current_text']}**")
             av = [a.strip() for a in (r.get("avoid_examples") or "").split("|") if a.strip()]
             lines.append("- 피해야 할 표현: " + " / ".join(f"`{a}`" for a in av))
-            lines.append("- 승인 칸: `approved`=[ ] · `edited_text`= · `reviewer`= · `review_notes`=")
+            approved = _is_approved(r.get("approved"))
+            edited = (r.get("edited_text") or "").strip()
+            if approved:
+                status = "승인 (직접 수정)" if edited else "승인 (원문 통과)"
+            else:
+                status = "미승인"
+            reviewer = (r.get("reviewer") or "").strip() or "-"
+            lines.append(f"- 검수: **{status}** · reviewer: `{reviewer}` · provenance: `{r.get('current_provenance', '')}`")
+            if edited:
+                lines.append(f"- 사람 수정 대사(`edited_text`): **{edited}**")
+            notes = (r.get("review_notes") or "").strip()
+            if notes:
+                lines.append(f"- 검수 메모: {notes}")
             lines.append("")
     return "\n".join(lines).rstrip() + "\n"
 

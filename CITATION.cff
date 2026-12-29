@@ -178,13 +178,27 @@ abstract: >-
   (dpo_train_balanced.part1-3.jsonl) whose concatenation SHA256 equals the
   original (6b9863ca...). Leakage stayed at 7 intended parallel pairs (max
   0.9630); SFT char3/char4/word3/word4 containment 91.97/79.65/19.48/9.88%.
+  v1.5.0 is the first human-reviewed golden-set release: a human reviewer
+  (human_kimjaehyeon) checked all 108 candidates (36 speaking styles x 3 items:
+  1 rewrite + 2 generative) and finalized 94 approved as-is plus 14 directly
+  edited texts. All 108 records are promoted to provenance "human" with
+  reviewed_by_native: true, while the remaining 10,758 records (and all 100
+  character sheets) stay "synthetic_edited" (human: 108 / synthetic_edited:
+  10,758). Record count (10,866), file count (39) and sheet count (100) are
+  unchanged, and the 108-record sheet plus the 30-item quick sheet now show
+  108/108 and 30/30 approved. Downstream SFT/DPO/HF exports and game prompts
+  were rebuilt; dpo_train_balanced.jsonl (23,694 pairs, 30.00% sheet
+  violations) SHA256 changed from 6b9863ca... to ed1bc010... and the three
+  line-boundary parts concatenate to the same new SHA256. Leakage stays at 7
+  intended parallel pairs (max 0.9630); SFT char3/char4/word3/word4
+  containment 91.97/79.64/19.49/9.89%.
 authors:
   - family-names: Kim
     given-names: Jaehyeon
     alias: haideloong-cyber
     website: "https://github.com/haideloong-cyber"
 license: CC-BY-4.0
-version: 1.4.4
+version: 1.5.0
 date-released: 2026-12-29
 url: "https://github.com/haideloong-cyber/ko-maltu-db"
 repository-code: "https://github.com/haideloong-cyber/ko-maltu-db"
