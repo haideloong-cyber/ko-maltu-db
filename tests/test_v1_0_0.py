@@ -381,9 +381,9 @@ class LeakageReportV1Tests(unittest.TestCase):
         self.assertEqual(AL.DEFAULT_THRESHOLD, 0.92)
         rep = AL.build_report(DATA, threshold=0.92)
         self.assertTrue(rep["threshold_exceeded"])
-        # v1.4.2 준중복 23쌍 재작성: 0.92 30→7쌍(의도된 병렬 변이) · 0.95 12→2쌍 · 0.90 40→19쌍
+        # v1.4.2 준중복 23쌍 재작성: 0.92 30→7쌍(의도된 병렬 변이) · 0.95 12→2쌍 · 0.90 40→19쌍 / v1.4.3: 0.90 19→18쌍
         self.assertTrue(any("7 flagged pair(s)" in w for w in rep["warnings"]))
-        self.assertGreaterEqual(AL.build_report(DATA, threshold=0.90)["sft"]["flagged_count"], 19)
+        self.assertGreaterEqual(AL.build_report(DATA, threshold=0.90)["sft"]["flagged_count"], 18)
         self.assertEqual(AL.build_report(DATA, threshold=0.95)["sft"]["flagged_count"], 2)
 
     def test_report_files_exist_with_classification_counts(self):

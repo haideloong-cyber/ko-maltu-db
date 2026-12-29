@@ -151,13 +151,26 @@ abstract: >-
   parallel_style_variation pairs; max similarity 0.9863 -> 0.9630, char3
   containment 92.07% -> 91.97%). The leakage report header/body was updated
   from v1.0.0 to v1.4.2.
+  v1.4.3 is a mode-collapse and avoid-frame redistribution release (record
+  count, file count and provenance unchanged): the five most collapsed speaking
+  styles were diversified at the first-token level (sports_caster '자,' 216/255
+  -> '아,' 20 (7.8%); casual_shy '저기…' 213/295 -> 57 (19.3%) and clipped
+  '?…'/'요…' endings 194 -> 38; parttime_clerk '아,' 121 -> 10 (3.9%);
+  elder_grandma '아이고,' 118 -> 30 (11.4%); boss_oldschool '거,' 98 -> 9
+  (3.4%); every top-1 first token <= 19.3%), 4,007 avoid_examples across 3,549
+  records were rewritten so every 14-char ending frame occurs at most 60 times
+  globally and 10 times per file (max 121 -> 60; the single
+  short_reactions_v9 frame 120 -> 10; unique 20,189 -> 20,208), and the
+  remaining 7 spoken laughter tails and 27 spoken tildes were cleaned (chat
+  헤헤 kept). Leakage stayed at 7 intended parallel pairs (max 0.9630); SFT
+  char3/char4/word3/word4 containment 91.97/79.64/19.60/9.97%.
 authors:
   - family-names: Kim
     given-names: Jaehyeon
     alias: haideloong-cyber
     website: "https://github.com/haideloong-cyber"
 license: CC-BY-4.0
-version: 1.4.2
+version: 1.4.3
 date-released: 2026-12-29
 url: "https://github.com/haideloong-cyber/ko-maltu-db"
 repository-code: "https://github.com/haideloong-cyber/ko-maltu-db"

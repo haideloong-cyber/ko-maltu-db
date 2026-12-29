@@ -154,10 +154,11 @@ class DpoRebalanceV08Tests(unittest.TestCase):
         # v1.4.0 이메일 인사·맺음말 정비로 wrong_addressing +1 · ending_mismatch -1 (합계 8,581 유지)
         # v1.4.1 spoken 자모·Track F·channel·avoid_examples 정리로 taboo_word +2 · modern_slang +1 · ending_mismatch -3 (합계 8,581 유지)
         # v1.4.2 비격식 이메일·준중복 재작성으로 wrong_addressing -1 · modern_slang +1 (합계 8,581 유지)
-        self.assertEqual(by_type["wrong_addressing"], 1486)
-        self.assertEqual(by_type["taboo_word"], 2459)
-        self.assertEqual(by_type["modern_slang"], 2459)
-        self.assertEqual(by_type["ending_mismatch"], 2177)
+        # v1.4.3 스타일·avoid_examples 재작성으로 wrong_addressing +6 · taboo_word -2 · modern_slang -2 · ending_mismatch -2 (합계 8,581 유지)
+        self.assertEqual(by_type["wrong_addressing"], 1492)
+        self.assertEqual(by_type["taboo_word"], 2457)
+        self.assertEqual(by_type["modern_slang"], 2457)
+        self.assertEqual(by_type["ending_mismatch"], 2175)
         self.assertEqual(sum(by_type[t] for t in DPO.SHEET_VIOLATION_TYPES), 8581)
 
     def test_all_pairs_contract_and_synthetic_detection_100pct(self):
@@ -295,7 +296,7 @@ class AuditLeakageV08Tests(unittest.TestCase):
         # 0.90~0.95 범위 CLI 임계치도 동작한다
         rep90 = AL.build_report(DATA, threshold=0.90)
         self.assertEqual(rep90["threshold"], 0.90)
-        self.assertGreaterEqual(rep90["sft"]["flagged_count"], 19)  # v1.4.2: 0.90 기준 19쌍
+        self.assertGreaterEqual(rep90["sft"]["flagged_count"], 18)  # v1.4.3: 0.90 기준 18쌍
 
     def test_audit_corpus_exact_and_ngram(self):
         rep = AL.audit_corpus(

@@ -51,10 +51,10 @@ CALL_EXCL_RE = re.compile(r"(문자|카톡|메신저|메일|이메일)")
 
 TOP5_TAILS = {
     "드리는 것이 가능합니다": 117,
-    "황이라서 연락드렸습니다": 102,
-    " 상황을 접수하였습니다": 102,
-    ". 협조를 부탁드립니다": 106,
-    "우시겠지만 부탁드립니다": 105,
+    "황이라서 연락드렸습니다": 60,  # v1.4.3 14자 끝말 분산
+    " 상황을 접수하였습니다": 62,
+    ". 협조를 부탁드립니다": 62,
+    "우시겠지만 부탁드립니다": 60,
 }
 
 
@@ -210,9 +210,9 @@ class SpokenJamoTests(unittest.TestCase):
         idx = _index()
         self.assertEqual(
             idx["s0069_casual_playful"]["text"],
-            "사장님~ 이 텀블러 좀 깨끗하게 씻겨 주세요! 커피 향이 과하게 배어서 다른 음료 맛이 안 나요.",
-        )  # v1.4.2 웃음 꼬리 정리
-        self.assertEqual(idx["s0073_casual_playful"]["text"], "대리님~ 차 반납을 한 시간만 미뤄 주시면 안 될까요? 약속이 겹쳤어요, 아휴.")
+            "사장님, 이 텀블러 좀 깨끗하게 씻겨 주세요! 커피 향이 과하게 배어서 다른 음료 맛이 안 나요.",
+        )  # v1.4.3 물결표 정리
+        self.assertEqual(idx["s0073_casual_playful"]["text"], "대리님, 차 반납을 한 시간만 미뤄 주시면 안 될까요? 약속이 겹쳤어요, 아휴.")  # v1.4.3 물결표 정리
         self.assertEqual(idx["p0026_office_meme"]["text"], "안녕하세요! 새로 이사 오셨군요. 동네 적응 완료되면 퇴근길에 커피 한 잔 해요.")
         self.assertEqual(idx["m0127"]["turns"][2]["text"], "고마워, 진짜! 사료랑 간식은 다 챙겨 둘게!")
         self.assertEqual(idx["g1290_casual_playful"]["channel"], "spoken")
@@ -314,13 +314,14 @@ class AvoidRedistributionTests(unittest.TestCase):
         self.assertLessEqual(max(TOP5_TAILS.values()), 120)
 
     def test_only_one_tail_over_120_and_max_121(self):
-        over = {k: v for k, v in self.tails.items() if v > 120}
-        self.assertEqual(over, {"문의해 주시기 바랍니다": 121})
-        self.assertEqual(max(self.tails.values()), 121)
+        # v1.4.3: 14자 끝말 프레임 기준으로 재정비 — 60건 초과 0건 · 최대 60
+        tails14 = Counter(e[-14:] for e in self.examples if len(e) >= 14)
+        self.assertEqual({k: v for k, v in tails14.items() if v > 60}, {})
+        self.assertEqual(max(tails14.values()), 60)
 
     def test_totals_uniqueness_and_duplicates(self):
         self.assertEqual(len(self.examples), 20476)
-        self.assertEqual(len(set(self.examples)), 20189)
+        self.assertEqual(len(set(self.examples)), 20208)
         self.assertEqual(max(Counter(self.examples).values()), 2)
 
     def test_v09_shard_invariants_kept(self):
@@ -357,8 +358,15 @@ class AvoidRedistributionTests(unittest.TestCase):
                 tail = _avoid_tail(ex)
                 if tail in TOP5_TAILS:
                     outside[tail] += 1
-        for tail, expected in TOP5_TAILS.items():
-            self.assertEqual(outside[tail], 100, tail)
+        expected_outside = {
+            "드리는 것이 가능합니다": 100,
+            "황이라서 연락드렸습니다": 59,
+            " 상황을 접수하였습니다": 61,
+            ". 협조를 부탁드립니다": 59,
+            "우시겠지만 부탁드립니다": 57,
+        }  # v1.4.3
+        for tail, expected in expected_outside.items():
+            self.assertEqual(outside[tail], expected, tail)
 
 
 class AuditAndArtifactTests(unittest.TestCase):
@@ -425,35 +433,35 @@ class ReleaseV141Tests(unittest.TestCase):
     def test_version_bumped_to_1_4_1_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
         # v1.4.2 릴리즈: 현재 버전은 1.4.2, v1.4.1 문단은 이력으로 유지
-        self.assertIn("version: 1.4.2", citation)
+        self.assertIn("version: 1.4.3", citation)
         self.assertIn("v1.4.1 is a deep-audit defect-fix release", citation)
         self.assertIn("v1.4.2 is a naturalness and leakage-cleanup release", citation)
-        self.assertIn('version = "1.4.2"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.4.3"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.4.2")
+        self.assertEqual(ko_maltu.__version__, "1.4.3")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.4.2")
+        self.assertEqual(GP.DATA_VERSION, "v1.4.3")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.4.2")
+        self.assertEqual(sample["data_version"], "v1.4.3")
         self.assertEqual(sample["prompt_count"], 12)
         regenerated = GP.generate_presets(
             split="all", sheet_ids=GP.SAMPLE_SHEET_IDS.split(","), examples_count=4, seed=42
         )
         self.assertEqual(sample, regenerated)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("version-v1.4.2-blue", readme)
-        self.assertIn("## 현재 규모 (v1.4.2)", readme)
-        self.assertIn("QUALITY_AUDIT_v1.4.2.md", readme)
-        self.assertIn("release_diff_v1.4.2.md", readme)
+        self.assertIn("version-v1.4.3-blue", readme)
+        self.assertIn("## 현재 규모 (v1.4.3)", readme)
+        self.assertIn("QUALITY_AUDIT_v1.4.3.md", readme)
+        self.assertIn("release_diff_v1.4.3.md", readme)
         self.assertIn("eval/QUALITY_AUDIT_v1.4.1.md", readme)
 
     def test_docs_and_changelog_mention_v141(self):
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         headings = [ln for ln in changelog.splitlines() if ln.startswith("## ")]
-        self.assertTrue(headings[0].startswith("## v1.4.2"), headings[0])
-        self.assertIn("최신 데이터 버전: **v1.4.2**", changelog)
+        self.assertTrue(headings[0].startswith("## v1.4.3"), headings[0])
+        self.assertIn("최신 데이터 버전: **v1.4.3**", changelog)
         for needle in (
             "규칙 14",
             "migrate_v1_4_1.py",
@@ -469,11 +477,11 @@ class ReleaseV141Tests(unittest.TestCase):
         self.assertIn("## v1.4.1", changelog)
         for doc in ("README.md", "docs/DATA_REFERENCE.md", "docs/TOOLS.md"):
             text = (ROOT / doc).read_text(encoding="utf-8")
-            self.assertIn("v1.4.2", text, doc)
+            self.assertIn("v1.4.3", text, doc)
         card = (ROOT / "dataset_card" / "README.md").read_text(encoding="utf-8")
-        self.assertIn("(v1.4.2,", card)
-        self.assertIn("버전 `v1.4.2`", card)
-        self.assertIn("version = {v1.4.2}", card)
+        self.assertIn("(v1.4.3,", card)
+        self.assertIn("버전 `v1.4.3`", card)
+        self.assertIn("version = {v1.4.3}", card)
         self.assertIn("v1.4.1 심층 감사 결함 1~4번 일괄 개선", card)
         self.assertIn("v1.4.2 어색한 웃음 꼬리", card)
         taxonomy = (ROOT / "taxonomy.md").read_text(encoding="utf-8")

@@ -2,7 +2,18 @@
 
 `ko-maltu-db`의 버전별 변경 기록입니다. v1.3.2에서 기존 `README.md` 상단·본문에 길게 쌓여 있던 v0.1.0~v1.3.1 패치노트와 로드맵 연혁을 원문 그대로 이 파일로 옮겼습니다. 현재 데이터 규모·사용법은 [README.md](README.md), 상세 데이터 레퍼런스는 [docs/DATA_REFERENCE.md](docs/DATA_REFERENCE.md), 도구 사용법은 [docs/TOOLS.md](docs/TOOLS.md)를 참고하세요.
 
-- 최신 데이터 버전: **v1.4.2** (10,866건 · 데이터 JSONL 39개 · 캐릭터 시트 100종 · 전부 `provenance: "synthetic_edited"` · `human` 0건)
+- 최신 데이터 버전: **v1.4.3** (10,866건 · 데이터 JSONL 39개 · 캐릭터 시트 100종 · 전부 `provenance: "synthetic_edited"` · `human` 0건)
+
+
+## v1.4.3 (2026-12-29) — 스타일 첫 단어 쏠림 · `avoid_examples` 끝말 120건 쏠림 · 잔여 spoken 웃음/물결표 정리
+
+**레코드 수·파일 수·트랙 분포·`provenance`·`avoid_examples` 총량은 v1.4.2와 동일**합니다(10,866건 · 데이터 JSONL 39개 · 캐릭터 시트 100종 · 전부 `provenance: "synthetic_edited"`, `human` 0건 · `avoid_examples` 20,476개). v1.4.2 원문 감사에서 지목한 3가지를 레코드 단위로 정비해 `data/` **35개 파일 · 4,013레코드**(스타일 편집 720레코드 · spoken 웃음/물결표 18레코드 + 멀티턴 2턴 · `avoid_examples` 4,007항목/3,549레코드)를 수정했습니다(`scripts/migrate_v1_4_3.py`, `--check` 멱등).
+
+- **① 스타일 첫 단어 극단 쏠림(mode collapse) 다양화 (720레코드)**: 상위 5개 스타일의 첫 토큰 쏠림을 감정·채널에 맞는 도입구/생략으로 분산했습니다 — `sports_caster` `자,` 216(84.7%)→`아,` 20(7.8%), `casual_shy` `저기…` 213(72.2%)→57(19.3%) + 끝말 `?…`/`요…` 194(65.8%)→38(12.9%), `parttime_clerk` `아,` 121(47.5%)→`안녕하세요,` 10(3.9%), `elder_grandma` `아이고,` 118(44.9%)→`어머,` 30(11.4%), `boss_oldschool` `거,` 98(37.5%)→`어,` 9(3.4%). 스타일 정체성은 표지 어휘·어미로 유지하고 `scripts/eval_style.py` 골드 휴리스틱에 v1.4.3 자연 표식(부장·할머니·알바생 어미, 소심한 종결 등)을 보강해 골드 스타일 적합도 **100.0%**를 유지했습니다. `customer_support` `네,`(39.5%)·`polite_neutral` `안녕하세요,`(33.8%)는 인사·응답 특성상 자연스러워 유지했습니다.
+- **② `avoid_examples` 끝말 14자 프레임 120건 균일 쏠림 분산 (4,007항목 · 3,549레코드)**: 120건 안팎으로 몰려 있던 83개 프레임(121건 ` 문의해 주시기 바랍니다.` 포함)과 61~70건 프레임 8개, 파일 내 편중 11개를 함께 정비해 14자 끝말 프레임을 전역 **≤60건 · 파일 내 ≤10건**으로 낮췄습니다(최대 121→**60**, 70건 초과 프레임 83→**0**, 60건 초과 91→**0**, 파일 내 최대 120→**10**, `short_reactions_v9.jsonl`의 ` 문의해 주시기 바랍니다.` 120→10). 기존 첫 문장(상황 맥락)은 살리고 끝 문장만 `상황` 문어체 꼬리(262종)·관료적 마무리(191종)·전용 문법 풀(확인/검토/회신/문의/알려/연락 등)로 다시 썼으며, `short_reactions_v9` 키워드 불변식(`문의해 주시기 바랍니다` 등)·`in_character_refusal_v9` AI 회귀 표지·`placeholder_josa_v9` 치환자는 그대로 유지됩니다. 고유 **20,189→20,208종** · 최대 반복 2회 · 골격 ≤5/파일 유지.
+- **③ 잔여 spoken 웃음 꼬리·물결표 정리**: `spoken` 문장부호 뒤 웃음 꼬리 7건(`g4587_historical_scholar`·`m0413#t1`·`p0012_office_meme`·`p0051_teen_casual`·`p0055_office_meme`·`p0058_office_meme`·`p0059_office_meme`)과 `spoken` 물결표 `~` 27건(단일 26 + 턴 1: `g0206_chat_short`·`g0278_chat_short`·`casual_playful` 9건·`g4297_market_merchant`·`sports_caster` 14건·`m0019#t2`)을 구두 표현으로 정리해 각각 **0건**이 되었습니다. `chat`의 `헤헤` 2건(`g0426_casual_playful`·`g0030_casual_playful`)은 자연스러워 유지했습니다.
+- **연동 산출물 재계산**: 누수 감사 임계치 0.92 이상 **7쌍**(전부 의도된 `parallel_style_variation`, 최고 0.9630) 유지 · 0.95 기준 2쌍 · 0.90 기준 19→18쌍 · 완전 중복 0, SFT char3/char4/word3/word4 containment **91.97/79.64/19.60/9.97%**, DPO **28,605페어 · 시트 위반 8,581(30.00%)** 유지(`wrong_addressing` 1,492 · `taboo_word` 2,457 · `modern_slang` 2,457 · `ending_mismatch` 2,175), 시트 주입 SFT 8,802/1,838 유지. `eval/human_golden_candidates_styles_108.csv`·`.md`·`human_golden_quick30.csv`·`.md` 재생성(전 행 `approved` 빈칸·`synthetic_edited` 유지).
+- **테스트·문서·릴리즈 산출물**: `eval/QUALITY_AUDIT_v1.4.3.md`(v1.4.2→v1.4.3 전후 비교), `eval/release_diff_v1.4.3.md`·`.json`(41개 파일 중 35개 변경 · 4,013레코드), `data/SHA256SUMS`(41개 파일 중 35개 변경), `scripts/migrate_v1_4_3.py`, `tests/test_v1_4_3.py`, 기존 테스트 실측치 갱신. 버전 `1.4.3`(`CITATION.cff` version `1.4.3`·`date-released: 2026-12-29`, `pyproject.toml`, `ko_maltu/__init__.py`, `scripts/export_game_prompts.py`, `examples/game_prompts_sample.json`, README 배지, `dataset_card/README.md` 머리말). `.github/workflows/validate.yml` 미수정, `eval/BENCHMARK.md` TBD 유지, `human` 0건 유지.
 
 
 ## v1.4.2 (2026-12-29) — 어색한 쉼표 웃음 꼬리 · 잔여 채널 불일치 · 비격식 이메일 · 누수 준중복 정비
