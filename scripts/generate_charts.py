@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ko-maltu-db v1.5.5 시각화 차트 4종 생성 (표준 라이브러리만, 순수 SVG).
+"""ko-maltu-db v1.5.6 시각화 차트 4종 생성 (표준 라이브러리만, 순수 SVG).
 
 외부 패키지(matplotlib 등) 없이 `data/`의 현재 데이터를 읽어
 `docs/assets/` 아래에 SVG 4종을 결정적으로 만든다.
@@ -7,7 +7,7 @@
   1. style_distribution.svg   — 36개 말투 분포 (레코드 text + 멀티턴 턴 발화 수)
   2. channel_track_matrix.svg — 트랙 × 채널(spoken/chat/email) 매트릭스
   3. provenance_coverage.svg  — human 108(36개 전 스타일) vs synthetic_edited 10,758 구성
-  4. quality_trajectory.svg   — v1.3.2 → v1.5.5 핵심 품질 지표 추이
+  4. quality_trajectory.svg   — v1.3.2 → v1.5.6 핵심 품질 지표 추이
 
 사용:
     python3 scripts/generate_charts.py            # docs/assets/*.svg 생성
@@ -45,6 +45,7 @@ TESTS_V152 = 734  # v1.5.4 시점 누적 테스트 수(구 테스트가 GC.TESTS
 TESTS_V153 = 700
 TESTS_V154 = TESTS_V152
 TESTS_V155 = 767  # v1.5.5 시점 전체 unittest 수
+TESTS_V156 = 803  # v1.5.6 시점 전체 unittest 수 (자동 반영 예정 토큰)
 
 
 def _attr(text: str) -> str:
@@ -158,7 +159,7 @@ def chart_style_distribution(data: dict[str, Any]) -> str:
     height = top + row_h * len(items) + 46
     parts = [_svg_open(width, height, "ko-maltu-db 36개 말투 분포")]
     parts.append(_text(32, 40, "36개 말투 분포", 24, weight="700"))
-    parts.append(_text(32, 64, f"발화 수 기준 — 레코드 text 9,800 + 멀티턴·긴호흡 턴 3,552 = {total_utt:,}건 (v1.5.5)", 13, MUTED))
+    parts.append(_text(32, 64, f"발화 수 기준 — 레코드 text 9,800 + 멀티턴·긴호흡 턴 3,552 = {total_utt:,}건 (v1.5.6)", 13, MUTED))
     parts.append(_text(32, 84, "막대 길이 = 해당 말투의 발화 수(레코드+턴). 막대 끝 숫자가 실제 건수.", 12, MUTED))
 
     x0, bar_max = 232, 610
@@ -175,7 +176,7 @@ def chart_style_distribution(data: dict[str, Any]) -> str:
         parts.append(_text(x0 - 10, y + 15, f"{i + 1:2d}. {style}", 12, INK, anchor="end"))
         parts.append(_rect(x0, y + 3, w, row_h - 7, color, rx=2.5))
         parts.append(_text(x0 + w + 6, y + 15, f"{n:,}", 11, MUTED))
-    parts.append(_text(32, height - 16, "데이터: data/ (v1.5.5) · 생성: scripts/generate_charts.py (순수 SVG, 표준 라이브러리만)", 11, MUTED))
+    parts.append(_text(32, height - 16, "데이터: data/ (v1.5.6) · 생성: scripts/generate_charts.py (순수 SVG, 표준 라이브러리만)", 11, MUTED))
     parts.append("</g>\n</svg>\n")
     return "".join(parts)
 
@@ -254,7 +255,7 @@ def chart_provenance_coverage(data: dict[str, Any]) -> str:
         f"· 리라이트 {rw}건 + 생성형 {ge}건",
         "· 검수 결과: 원문 통과 94건 + 사람 직접 수정 14건",
         f"· 채널: spoken {hd.get('channel:spoken', 0)} · chat {hd.get('channel:chat', 0)} · email {hd.get('channel:email', 0)}",
-        "· v1.5.1 8건 · v1.5.2 95건 · v1.5.3 43건 · v1.5.4 경험·역할 반전 56건 · avoid 머리말 2,448건 · v1.5.5 응대자 화법 150건 · avoid 반복 가족 452건",
+        "· v1.5.1 8건 · v1.5.2 95건 · v1.5.3 43건 · v1.5.4 경험·역할 반전 56건 · avoid 머리말 2,448건 · v1.5.5 응대자 화법 150건 · avoid 반복 가족 452건 · v1.5.6 직업 템플릿 누수 45건 · avoid 반복 가족 189건",
     ]
     for i, ln in enumerate(lines):
         parts.append(_text(px + 18, py + 58 + i * 28, ln, 13, INK))
@@ -273,7 +274,7 @@ def chart_provenance_coverage(data: dict[str, Any]) -> str:
     for i, ln in enumerate(slines):
         parts.append(_text(qx + 18, py + 58 + i * 28, ln, 13, INK))
 
-    parts.append(_text(32, height - 16, "데이터: data/ (v1.5.5) · provenance는 모든 레코드에 명시 · 생성: scripts/generate_charts.py", 11, MUTED))
+    parts.append(_text(32, height - 16, "데이터: data/ (v1.5.6) · provenance는 모든 레코드에 명시 · 생성: scripts/generate_charts.py", 11, MUTED))
     parts.append("</g>\n</svg>\n")
     return "".join(parts)
 
@@ -282,20 +283,20 @@ def chart_provenance_coverage(data: dict[str, Any]) -> str:
 # 4. quality_trajectory.svg
 # ---------------------------------------------------------------------------
 def chart_quality_trajectory() -> str:
-    versions = ["v1.3.2", "v1.4.2", "v1.4.4", "v1.5.0", "v1.5.1", "v1.5.2", "v1.5.3", "v1.5.4", "v1.5.5"]
+    versions = ["v1.3.2", "v1.4.2", "v1.4.4", "v1.5.0", "v1.5.1", "v1.5.2", "v1.5.3", "v1.5.4", "v1.5.5", "v1.5.6"]
     panels = [
-        ("자동 테스트 수 (unittest)", [441, 516, 571, 610, 640, 668, TESTS_V153, TESTS_V154, TESTS_V155], BLUE, "{:,}", True),
-        ("spoken 웃음 꼬리(,ㅋ·,ㅎ) 잔존", [113, 0, 0, 0, 0, 0, 0, 0, 0], RED, "{:,}", False),
-        ("누수 감사 임계치(0.92) 이상 쌍", [30, 7, 7, 7, 7, 7, 7, 7, 7], ORANGE, "{:,}", False),
-        ("방언 레코드 region 누락", [13, 13, 0, 0, 0, 0, 0, 0, 0], PURPLE, "{:,}", False),
-        ("사람 검수 골든 레코드(human)", [0, 0, 0, 108, 108, 108, 108, 108, 108], TEAL, "{:,}", True),
+        ("자동 테스트 수 (unittest)", [441, 516, 571, 610, 640, 668, TESTS_V153, TESTS_V154, TESTS_V155, TESTS_V156], BLUE, "{:,}", True),
+        ("spoken 웃음 꼬리(,ㅋ·,ㅎ) 잔존", [113, 0, 0, 0, 0, 0, 0, 0, 0, 0], RED, "{:,}", False),
+        ("누수 감사 임계치(0.92) 이상 쌍", [30, 7, 7, 7, 7, 7, 7, 7, 7, 7], ORANGE, "{:,}", False),
+        ("방언 레코드 region 누락", [13, 13, 0, 0, 0, 0, 0, 0, 0, 0], PURPLE, "{:,}", False),
+        ("사람 검수 골든 레코드(human)", [0, 0, 0, 108, 108, 108, 108, 108, 108, 108], TEAL, "{:,}", True),
     ]
     width = 1000
     top = 118
     ph, gap = 96, 18
     height = top + len(panels) * (ph + gap) + 56
-    parts = [_svg_open(width, height, "v1.3.2 → v1.5.5 핵심 품질 지표 추이")]
-    parts.append(_text(32, 40, "v1.3.2 → v1.5.5 핵심 품질 지표 추이", 24, weight="700"))
+    parts = [_svg_open(width, height, "v1.3.2 → v1.5.6 핵심 품질 지표 추이")]
+    parts.append(_text(32, 40, "v1.3.2 → v1.5.6 핵심 품질 지표 추이", 24, weight="700"))
     parts.append(_text(32, 64, "각 패널의 세로축은 0 ~ 그 지표의 최댓값. 점 위 숫자가 해당 버전의 실측값(하락 지표는 낮을수록 개선).", 12, MUTED))
 
     x0, x1 = 310, 900
@@ -325,12 +326,12 @@ def chart_quality_trajectory() -> str:
             parts.append(_text(px, py - 9, fmt.format(v), 11, color, weight="700", anchor="middle"))
         # 첫/끝 강조
         parts.append(_text(xs[0], y + ph - 2, "시작", 9, MUTED, anchor="middle"))
-        parts.append(_text(xs[-1], y + ph - 2, "v1.5.5", 9, MUTED, anchor="middle"))
+        parts.append(_text(xs[-1], y + ph - 2, "v1.5.6", 9, MUTED, anchor="middle"))
     # 공통 x축 버전 라벨
     ax_y = top + len(panels) * (ph + gap) + 8
     for i, v in enumerate(versions):
         parts.append(_text(xs[i], ax_y, v, 12, INK, weight="700" if i == n - 1 else "400", anchor="middle"))
-    parts.append(_text(32, height - 14, "출처: CHANGELOG.md·eval/QUALITY_AUDIT_v1.5.5.md · 생성: scripts/generate_charts.py", 11, MUTED))
+    parts.append(_text(32, height - 14, "출처: CHANGELOG.md·eval/QUALITY_AUDIT_v1.5.6.md · 생성: scripts/generate_charts.py", 11, MUTED))
     parts.append("</g>\n</svg>\n")
     return "".join(parts)
 
@@ -346,7 +347,7 @@ def build_all(data_dir: Path = DATA_DIR) -> dict[Path, str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="ko-maltu-db v1.5.5 시각화 차트 4종(순수 SVG) 생성")
+    ap = argparse.ArgumentParser(description="ko-maltu-db v1.5.6 시각화 차트 4종(순수 SVG) 생성")
     ap.add_argument("--check", action="store_true", help="파일을 쓰지 않고 기존 산출물과 일치 확인")
     ap.add_argument("--data-dir", type=Path, default=DATA_DIR)
     ap.add_argument("--out-dir", type=Path, default=OUT_DIR)

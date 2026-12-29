@@ -476,23 +476,23 @@ class ReleaseV111Tests(unittest.TestCase):
 
     def test_version_bumped_to_1_1_1_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.5.5", citation)
+        self.assertIn("version: 1.5.6", citation)
         self.assertIn("date-released: 2026-12-29", citation)
-        self.assertIn('version = "1.5.5"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.5.6"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.5.5")
+        self.assertEqual(ko_maltu.__version__, "1.5.6")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.5.5")
+        self.assertEqual(GP.DATA_VERSION, "v1.5.6")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.5.5")
+        self.assertEqual(sample["data_version"], "v1.5.6")
 
     def test_docs_mention_v111(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8") + "\n" + (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         for needle in (
             "v1.1.1",
-            "version-v1.5.5-blue",
+            "version-v1.5.6-blue",
             "eval/archive/release_diff_v1.1.1.md",
             "migrate_v1_1_1.py",
             "밤사이",

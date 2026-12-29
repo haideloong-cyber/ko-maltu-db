@@ -21,7 +21,7 @@ EVAL = ROOT / "eval"
 ARCHIVE = EVAL / "archive"
 COLAB_URL = "https://colab.research.google.com/github/haideloong-cyber/ko-maltu-db/blob/main/examples/quickstart_colab.ipynb"
 
-ARCHIVED_FILE_COUNT = 50  # QUALITY_AUDIT v1.3.2~v1.5.4 (12, REWRITE_DRIFT 포함) + release_diff v1.0.0~v1.5.4 md/json (38)
+ARCHIVED_FILE_COUNT = 53  # QUALITY_AUDIT v1.3.2~v1.5.5 (13, REWRITE_DRIFT 포함) + release_diff v1.0.0~v1.5.5 md/json (40)
 ARCHIVED_AUDITS = [
     "QUALITY_AUDIT_v1.3.2.md",
     "QUALITY_AUDIT_v1.4.0.md",
@@ -34,11 +34,12 @@ ARCHIVED_AUDITS = [
     "QUALITY_AUDIT_v1.5.2.md",
     "QUALITY_AUDIT_v1.5.3.md",
     "QUALITY_AUDIT_v1.5.4.md",
+    "QUALITY_AUDIT_v1.5.5.md",
     "REWRITE_DRIFT_AUDIT_v1.5.3.md",
 ]
 ARCHIVED_DIFF_VERSIONS = [
     "1.0.0", "1.0.1", "1.1.0", "1.1.1", "1.2.0", "1.2.1",
-    "1.3.0", "1.3.1", "1.3.2", "1.4.0", "1.4.1", "1.4.2", "1.4.3", "1.4.4", "1.5.0", "1.5.1", "1.5.2", "1.5.3", "1.5.4",
+    "1.3.0", "1.3.1", "1.3.2", "1.4.0", "1.4.1", "1.4.2", "1.4.3", "1.4.4", "1.5.0", "1.5.1", "1.5.2", "1.5.3", "1.5.4", "1.5.5",
 ]
 ACTIVE_EVAL_FILES = [
     "BENCHMARK.md",
@@ -48,10 +49,10 @@ ACTIVE_EVAL_FILES = [
     "HUMAN_GOLDEN_GUIDE.md",
     "HUMAN_REGRESSION_GUIDE.md",
     "PREDICTIONS_FORMAT.md",
-    "QUALITY_AUDIT_v1.5.5.md",
-    "audit_v1_5_5_summary.json",
-    "release_diff_v1.5.5.md",
-    "release_diff_v1.5.5.json",
+    "QUALITY_AUDIT_v1.5.6.md",
+    "audit_v1_5_6_summary.json",
+    "release_diff_v1.5.6.md",
+    "release_diff_v1.5.6.json",
     "human_golden_quick30.csv",
     "human_golden_quick30.md",
     "human_golden_candidates_styles_108.csv",
@@ -101,7 +102,7 @@ class ColabNotebookTests(unittest.TestCase):
             "snapshot_download",
             "haideloong-cyber/ko-maltu-db",
             "dpo_train_balanced.part",
-            "560a99e5a07e57c77488665e0d5cb666f3e912202aed4d5b0be703bd60d4e5c3",
+            "f5106a20b6ea8ff78da96ec6897b85defe0886661e41e5cd25041bf71eeb858a",
             "ko_maltu_db.jsonl",
             "sft_openai.jsonl",
             "eval_sheet.py",
@@ -137,7 +138,7 @@ class ReadmeAndLinksTests(unittest.TestCase):
             "synthetic_edited",
             "human golden review completed: 108 human-reviewed golden records across all 36 styles!",
             "dpo_train_balanced.part",
-            "560a99e5a07e57c77488665e0d5cb666f3e912202aed4d5b0be703bd60d4e5c3",
+            "f5106a20b6ea8ff78da96ec6897b85defe0886661e41e5cd25041bf71eeb858a",
             "load_dataset",
             "CC-BY-4.0",
             "MIT",

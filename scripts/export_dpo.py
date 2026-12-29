@@ -129,6 +129,13 @@ _NOUN_STOPWORDS: frozenset[str] = frozenset({
     "좀", "한번", "하나", "둘", "셋", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열",
     "안녕하세요", "저기요", "있어요", "있습니다", "합니다", "이에요", "예요", "수", "거",
     "것", "때", "중", "혹시", "잠시", "조금", "진짜", "완전", "다들", "우리", "저희",
+    # v1.5.6: 부사·대명사·지시어·감탄사 — 명사 자리에 들어가면 "많이→드래곤은" 같은 이질 치환이 된다
+    "이거", "그거", "저거", "여기", "거기", "저기", "아무", "뭐", "누구", "어디", "어느", "무슨",
+    "많이", "일찍", "아직", "금방", "바로", "새로", "서로", "같이", "특히", "크게", "먼저", "벌써",
+    "잠깐", "아주", "매우", "계속", "다시", "자꾸", "항상", "가끔", "이제", "요즘", "빨리", "늦게",
+    "함께", "따로", "모두", "이런", "그런", "저런", "어떤", "매일", "혼자", "직접", "역시", "아마",
+    "이따", "곧", "또", "안", "못", "잘", "더", "덜", "예", "아", "어", "음", "와", "오", "헐",
+    "아이고", "어머", "야", "자", "이봐요", "그래서", "그리고", "그러면", "그냥", "당장", "이미", "아까",
 })
 # v1.5.5: 금기어 치환 슬롯 보호 목록 — 시간·장소·신체·추상·부사 어절을 명사 자리에서 제외해
 # "덕분에→마법에", "오후에→드래곤에", "허리가→마법이" 같은 문맥 이질성 치환을 줄인다.
@@ -154,6 +161,13 @@ _PROTECTED_SLOT_NOUNS: frozenset[str] = frozenset({
     "기준", "원인", "효과", "영향", "관심", "사정", "형편", "분위기", "표정", "목소리", "이름",
     "회비", "위약금", "환불금", "거스름돈", "요금", "값", "가격", "할인", "혜택", "포인트", "적립",
     "신경", "주차", "곳", "데", "편", "쪽", "소리", "얼굴", "표정", "눈치", "버릇", "습관", "정도",
+    # v1.5.6: 단위·수량 명사와 문맥을 이루는 흔한 사물·사건 명사 — 명사 치환 이질성 축소
+    "원", "명", "개", "번", "분", "시", "일", "월", "년", "살", "층", "잔", "그릇", "마리",
+    "봉지", "근", "장", "줄", "권", "대", "위", "등", "전액", "청구", "답장", "번호", "밥값",
+    "세차", "쿠폰", "얼음", "바람", "공사", "날씨", "생일", "종일", "기억", "달력", "장소", "배달",
+    "음식", "아이", "커트", "작업", "방문객", "와이셔츠", "시금치", "김치찌개", "국밥", "텀블러",
+    "우산", "택배", "드라이버", "전동드릴", "커피", "냉장고", "세탁기", "에어컨", "리모컨", "전기",
+    "요금제", "무선", "데이터", "배터리", "충전기", "핸드폰", "휴대폰", "번호표", "영수증", "신용카드",
 })
 # v1.5.5: 금기어가 명사 자리에 들어가기 어려운 조사(장소·도구·소유·연결)는 건너뛴다.
 _WEAK_SLOT_PARTICLES: frozenset[str] = frozenset({
@@ -164,7 +178,10 @@ _VERB_TAIL_RE = re.compile(
     r"(요|다|까|까요|죠|니|나|지|게|면|고|서|며|야|어|아|해|워|와|여|습니다|입니다|니다|시오|"
     r"하오|거라|해라|구나|구먼|군|네|데|러|려|던|었|았|겠|시|세요|셔|어서|아서|으면|려면|"
     r"니까|는데|도록|함|됨|임|ㅋㅋ|ㅇㅋ|해유|어유|시유|셔유|예유|유|소|오|수다|수꽈|수까|"
-    r"은|운|인|한|는|을|할|갈|올|볼|줄|알|같은)$"
+    r"은|운|인|한|는|을|할|갈|올|볼|줄|알|같은|"
+    # v1.5.6: 연결어미·활용형("늦춰도", "가다가", "다음엔")이 명사로 오인되지 않게 한다
+    r"다가|으려고|려고|으니까|면서|으면서|지만|은데|던데|어도|아도|해도|라도|든지|든가|거나|어야|아야|여야|"
+    r"에는|에서는|으로는|로는|이나|이라도|이나마|이든|이던|이었|였|았|었|엔)$"
 )
 
 
@@ -199,14 +216,15 @@ def _split_particle(token: str) -> tuple[str, str, str]:
     core = token.rstrip(_EDGE_PUNCT)
     tail = token[len(core):]
     for p in _HANGUL_PARTICLES:
-        if len(core) > len(p) + 1 and core.endswith(p):
+        # v1.5.6: 1음절 명사("원만"=원+만)도 조사를 분리해 "천 마법"처럼 단위 명사가 통째로 치환되지 않게 한다.
+        if len(core) > len(p) and core.endswith(p):
             noun = core[: -len(p)]
             if all("가" <= ch <= "힣" for ch in noun):
                 return noun, p, tail
     return core, "", tail
 
 
-def _inject_word(line: str, word: str) -> str:
+def _inject_word(line: str, word: str, sheet: dict[str, Any] | None = None) -> str:
     """v1.5.4: 문법을 해치지 않게 명사 어절 하나를 금기어로 치환한다.
 
     v1.5.3까지는 첫 어절 뒤에 금기어를 그대로 끼워 넣어 "손님, 빨래방앱 맡기신 코트는…"
@@ -257,8 +275,8 @@ def _inject_word(line: str, word: str) -> str:
         new_tokens = list(tokens)
         new_tokens[i] = word + tail
         return " ".join(new_tokens)
-    # 3차: 치환할 명사가 없으면 종결어미를 건드리지 않는 문장을 앞에 붙인다.
-    return f"요즘 {word} 얘기가 많다. " + line
+    # 3차(v1.5.6): 치환할 명사가 없으면 금기어별로 문맥에 어울리는 짧은 문장을 여러 변형 중에서 골라 붙인다.
+    return _taboo_fallback(line, word, sheet)
 
 
 # v1.5.5: 1음절 대명사(나·저·내·제·너)는 실제 대명사 활용형 뒤에서만 호칭으로 본다.
@@ -320,15 +338,46 @@ def corrupt_wrong_addressing(sheet: dict[str, Any], line: str | None = None) -> 
     if new_line is None:
         new_line = _replace_standalone_term(src, self_term, wrong)
     if new_line is None:
-        # v1.5.5: 명사 중간 치환("시간대를→당신을") 대신 호칭 자리에 넣는다.
-        #   - 문장이 호칭(첫 어절 쉼표)으로 시작하면 그 호칭을 교체
-        #   - 아니면 문장 앞에 호명 호칭을 붙인다
-        tokens = src.split(" ")
-        if tokens and tokens[0].endswith(",") and len(tokens[0]) > 1 and not tokens[0].endswith("니다,"):
-            new_line = wrong + "," + " " + " ".join(tokens[1:])
-        else:
-            new_line = f"{wrong}, {src}"
+        new_line = _fallback_wrong_addressing(sheet, src, wrong)
     return new_line
+
+
+# v1.5.6: 호칭 이중 접두 방지 — 문장 안의 기존 호격을 먼저 찾고, 없으면 문장 뒤 호명이나 앞 호명을 고른다.
+_NON_VOCATIVE_HEADS: frozenset[str] = frozenset({
+    "네", "예", "아", "어", "오", "음", "그", "그래", "그래요", "아이고", "어머", "어머나", "혹시",
+    "죄송합니다", "죄송해요", "미안해요", "미안합니다", "실례지만", "여보세요", "안녕하세요",
+    "저기", "잠깐만요", "잠시만요", "부탁드립니다", "감사합니다", "고맙습니다", "그런데", "근데",
+})
+
+
+def _fallback_wrong_addressing(sheet: dict[str, Any], src: str, wrong: str) -> str:
+    tokens = src.split(" ")
+    # 1) 문장 앞쪽(첫 3어절)에 이미 자리 잡은 호격을 바꾸면 이중 호명이 생기지 않는다.
+    for i, tok in enumerate(tokens[:3]):
+        if i == 0 and not tok.endswith(","):
+            continue
+        if tok.endswith(",") and len(tok) > 1:
+            head = tok[:-1].rstrip()
+            if head in _NON_VOCATIVE_HEADS or head.endswith(("습니다", "니다", "요", "까")):
+                continue
+            new_tokens = list(tokens)
+            new_tokens[i] = wrong + ","
+            return " ".join(new_tokens)
+    # 2) 문장이 호격으로 시작하면(첫 어절 쉼표) 그 호격을 교체한다.
+    if tokens and tokens[0].endswith(",") and len(tokens[0]) > 1 and not tokens[0].endswith("니다,"):
+        head = tokens[0][:-1].rstrip()
+        if head not in _NON_VOCATIVE_HEADS:
+            return wrong + ", " + " ".join(tokens[1:])
+    # 3) 문장 끝 호격(자연스러운 호명)이 길이 예산 안에 들면 뒤에 붙이고, 아니면 앞에 붙인다.
+    max_chars = sheet.get("max_sentence_chars") if isinstance(sheet, dict) else None
+    budget = max_chars if isinstance(max_chars, int) and not isinstance(max_chars, bool) and max_chars > 0 else 0
+    base = src.rstrip()
+    m = re.search(r"([.!?…])$", base)
+    if m:
+        tail_cand = base[:-1].rstrip() + ", " + wrong + m.group(1)
+        if not budget or len(tail_cand.strip()) <= budget:
+            return tail_cand
+    return f"{wrong}, {src}"
 
 
 def _pick_word(sheet: dict[str, Any], want_slang: bool, line: str = "") -> str | None:
@@ -347,24 +396,165 @@ _SELF_TO_GWOIN: dict[str, str] = {
     "내": "과인의", "나": "과인", "우리는": "과인은", "우리": "과인", "저희는": "과인은", "저희": "과인",
 }
 _ENDING_TABOO_CLAUSES: dict[str, str] = {"하오": "그렇게 하오.", "하거라": "그렇게 하거라."}
-# v1.5.5: 현대 슬랭은 명사 자리 치환 대신 감탄구 문장으로 앞에 붙여 문맥 이질성을 없앤다.
-_SLANG_PREFIX_TEMPLATES: dict[str, tuple[str, ...]] = {
-    "레전드": ("진짜 레전드다. ", "완전 레전드지. ", "레전드급이다. ", "참 레전드다. ", "그야말로 레전드다. "),
-    "갓생": ("갓생 사는 중이다. ", "오늘도 갓생 산다. ", "제대로 갓생 산다. ", "참 갓생 산다. "),
-    "킹받다": ("정말 킹받다. ", "아, 킹받다. ", "진짜 킹받다. ", "그냥 킹받다. "),
-    "어쩔": ("어쩔 거야? ", "그럼 어쩔 거야? ", "어쩔 수 없다. ", "참 어쩔 수 없다. "),
-    "대박": ("대박이다. ", "와, 대박이다. "),
-    "미쳤다": ("미쳤다. ", "정말 미쳤다. "),
-    "인정": ("인정한다. ", "그건 인정이다. "),
-    "찐": ("찐이다. ",),
-    "힙": ("힙하다. ",),
-    "쩐다": ("쩐다. ",),
-    "ㅋㅋ": ("ㅋㅋ ",),
-    "ㅇㅈ": ("ㅇㅈ. ",),
-    "댕댕이": ("댕댕이다. ",),
-    "억텐": ("억텐이다. ",),
-    "오글": ("오글거린다. ",),
+# v1.5.6: 종결어미 금기어(하오·하거라) 문장을 여러 변형으로 분산
+_ENDING_TABOO_CLAUSE_VARIANTS: dict[str, tuple[str, ...]] = {
+    "하오": (
+        "그렇게 하오.", "확인하오.", "알겠소? 그리 하오.", "잘 들어 두오.", "다시 말하오.",
+        "오늘은 여기까지 하오.", "이만 마치겠소. 그리 하오.", "부디 조심하오.", "알아서 하오.", "명심하오.",
+    ),
+    "하거라": (
+        "그렇게 하거라.", "확인하거라.", "알아서 하거라.", "명심하거라.", "어서 다녀오거라.",
+        "조심하거라.", "잘 챙기거라.", "다시는 그러지 말거라.", "힘내거라.", "부디 행복하거라.",
+    ),
 }
+# v1.5.5: 현대 슬랭은 명사 자리 치환 대신 감탄구 문장으로 문맥 이질성을 없앤다.
+# v1.5.6: 변형을 늘리고, 대부분 문장 뒤에 붙여 DPO rejected 첫 어절이 원문의 첫 어절로 분산되게 한다.
+_SLANG_PREFIX_TEMPLATES: dict[str, tuple[str, ...]] = {
+    "레전드": ("진짜 레전드다. ", "완전 레전드지. ", "레전드급이다. ", "참 레전드다. ", "그야말로 레전드다. ",
+            "이건 레전드지. ", "오늘도 레전드다. ", "역시 레전드다. ", "레전드 소리 듣겠다. ", "그건 레전드다. "),
+    "갓생": ("갓생 사는 중이다. ", "오늘도 갓생 산다. ", "제대로 갓생 산다. ", "참 갓생 산다. ",
+           "갓생 간다. ", "오늘도 갓생이다. ", "나름 갓생 산다. ", "갓생 좀 산다. "),
+    "킹받다": ("정말 킹받다. ", "아, 킹받다. ", "진짜 킹받다. ", "그냥 킹받다. ",
+            "킹받다. ", "아, 킹받다 진짜. ", "완전 킹받다. ", "좀 킹받다. "),
+    "어쩔": ("어쩔 거야? ", "그럼 어쩔 거야? ", "어쩔 수 없다. ", "참 어쩔 수 없다. ",
+           "그래서 어쩔래? ", "어쩔 거냐고. ", "그래서 어쩔 건데? ", "어쩔 수 없지. "),
+    "대박": ("대박이다. ", "와, 대박이다. ", "진짜 대박이다. ", "완전 대박이다. "),
+    "미쳤다": ("미쳤다. ", "정말 미쳤다. ", "진짜 미쳤다. ", "완전 미쳤다. "),
+    "인정": ("인정한다. ", "그건 인정이다. ", "인정이다. ", "충분히 인정한다. "),
+    "찐": ("찐이다. ", "이건 찐이다. ", "진짜 찐이다. "),
+    "힙": ("힙하다. ", "꽤 힙하다. ", "완전 힙하다. "),
+    "쩐다": ("쩐다. ", "진짜 쩐다. ", "완전 쩐다. "),
+    "ㅋㅋ": ("ㅋㅋ ", "ㅋㅋㅋ ", "아 ㅋㅋ "),
+    "ㅇㅈ": ("ㅇㅈ. ", "아 ㅇㅈ. ", "완전 ㅇㅈ. "),
+    "댕댕이": ("댕댕이다. ", "댕댕이 같다. ", "댕댕이네. "),
+    "억텐": ("억텐이다. ", "억텐 온다. ", "완전 억텐이다. "),
+    "오글": ("오글거린다. ", "완전 오글거린다. ", "오글오글하다. "),
+}
+_SLANG_SUFFIX_TEMPLATES: dict[str, tuple[str, ...]] = {
+    w: tuple(s.strip() for s in variants) for w, variants in _SLANG_PREFIX_TEMPLATES.items()
+}
+
+# v1.5.6: 금기어 fallback 문장 변형 — "요즘 {금기어} 얘기가 많다." 단일 접두를 없애고 금기어별 문맥 문장으로 분산
+_TABOO_CLAUSE_TEMPLATES: dict[str, tuple[str, ...]] = {
+    "마법": ("마법 같은 일이다.", "마법에 걸린 것 같다.", "여긴 마법이 통한다.", "그야말로 마법이다.",
+           "마법 부리지 마라.", "마법이 따로 없다.", "마법을 부려 봐라.", "이게 무슨 마법이냐."),
+    "드래곤": ("드래곤이 나타났다!", "드래곤보다 무섭다.", "드래곤 한 마리쯤이다.", "드래곤도 놀랄 일이다.",
+            "드래곤이 울부짖는다.", "드래곤에게 물어봐라.", "드래곤도 모를 일이다.", "드래곤이 지나갔다."),
+    "주식": ("주식 얘기가 나왔다.", "주식으로 한몫 잡았다.", "주식 창이 열렸다.", "주식 때문에 난리다.",
+           "주식 놀이하자는 건가.", "주식보다 어렵다.", "주식 도박은 안 된다.", "주식 공부나 해라."),
+    "신탁": ("신탁을 맡긴다.", "신탁이 부른다.", "신탁이 답을 준다.", "신탁에 맡겨라.",
+           "신탁도 모르겠다.", "신탁이 열렸다.", "신탁을 확인해라.", "신탁이 말한다."),
+    "스마트폰": ("스마트폰 얘기가 나왔다.", "스마트폰 때문에 난리다.", "스마트폰도 이긴다.", "스마트폰 없이 못 산다.",
+             "스마트폰 쪽은 모른다.", "스마트폰을 두고 왔다.", "스마트폰이 말썽이다.", "스마트폰 좀 봐라."),
+    "인터넷": ("인터넷 얘기가 나왔다.", "인터넷 때문에 난리다.", "인터넷 없이 못 산다.", "인터넷이 터졌다.",
+            "인터넷이 끊겼다.", "인터넷을 찾는다.", "인터넷도 모르겠다.", "인터넷 좀 봐라."),
+    "로봇": ("로봇이 나타났다.", "로봇보다 정확하다.", "로봇이 대신한다.", "로봇도 울겠다.",
+           "로봇에게 물어봐라.", "로봇이 말썽이다.", "로봇이 지나갔다.", "로봇 좀 봐라."),
+    "와이파이": ("와이파이 얘기가 나왔다.", "와이파이가 터진다.", "와이파이 없이 못 산다.", "와이파이 때문에 난리다.",
+              "와이파이를 찾는다.", "와이파이가 끊겼다.", "와이파이도 모르겠다.", "와이파이 좀 잡아라."),
+}
+_TABOO_FALLBACK_PREFIX_TEMPLATES: dict[str, tuple[str, ...]] = {
+    "마법": ("마법 같은 일이다. ", "마법 부리지 마라. ", "여긴 마법이 통한다. ", "그야말로 마법이다. "),
+    "드래곤": ("드래곤이 나타났다! ", "드래곤보다 무섭다. ", "드래곤도 놀랄 일이다. ", "드래곤이 울부짖는다. "),
+    "주식": ("주식 얘기가 나왔다. ", "주식 때문에 난리다. ", "주식보다 어렵다. ", "주식 공부나 해라. "),
+    "신탁": ("신탁이 부른다. ", "신탁이 답을 준다. ", "신탁도 모르겠다. ", "신탁이 말한다. "),
+}
+_GWOIN_SUFFIX_TEMPLATES: tuple[str, ...] = (
+    "과인이 직접 챙기겠다.", "잘 들어라, 과인이 말하노라.", "과인이 허락하노라.", "과인이 지켜보겠다.",
+    "과인이 맡겠다.", "과인이 명하노라.", "과인의 뜻을 받들라.", "과인이 어찌 모르겠느냐.",
+    "과인이 기억하겠다.", "과인이 기다리겠다.", "과인이 나서겠다.", "과인이 돌아보겠다.",
+)
+_GWOIN_PREFIX_TEMPLATES: tuple[str, ...] = (
+    "과인이 이리 말하노라. ", "과인이 묻노라. ", "과인이 명하노라. ", "들어라, 과인이 말한다. ",
+    "과인이 허락한다. ", "과인이 직접 나선다. ", "과인이 지시하노라. ", "과인이 알리노라. ",
+)
+
+
+def _rotate_by_hash(options: tuple[str, ...] | list[str], line: str, salt: str = "") -> list[str]:
+    if not options:
+        return []
+    opts = list(options)
+    k = int(hashlib.sha1((salt + line).encode("utf-8")).hexdigest()[:8], 16) % len(opts)
+    return opts[k:] + opts[:k]
+
+
+def _fit_append(sheet: dict[str, Any] | None, src: str, clauses: list[str]) -> str | None:
+    max_chars = sheet.get("max_sentence_chars") if isinstance(sheet, dict) else None
+    budget = max_chars if isinstance(max_chars, int) and not isinstance(max_chars, bool) and max_chars > 0 else 0
+    base = src.rstrip()
+    for c in clauses:
+        cand = (base + " " + c.strip()).strip()
+        if not budget or len(cand) <= budget:
+            return cand
+    parts = re.split(r"(?<=[.!?…])\s+", base)
+    while len(parts) >= 2:
+        parts = parts[:-1]
+        prefix = " ".join(parts).rstrip()
+        if not prefix:
+            break
+        for c in clauses:
+            cand = (prefix + " " + c.strip()).strip()
+            if not budget or len(cand) <= budget:
+                return cand
+    return None
+
+
+def _fit_prepend(sheet: dict[str, Any] | None, src: str, clauses: list[str]) -> str | None:
+    max_chars = sheet.get("max_sentence_chars") if isinstance(sheet, dict) else None
+    budget = max_chars if isinstance(max_chars, int) and not isinstance(max_chars, bool) and max_chars > 0 else 0
+    base = src.rstrip()
+    for c in clauses:
+        cand = (c.strip() + " " + base).strip()
+        if not budget or len(cand) <= budget:
+            return cand
+    parts = re.split(r"(?<=[.!?…])\s+", base)
+    while len(parts) >= 2:
+        parts = parts[:-1]
+        rest = " ".join(parts).rstrip()
+        if not rest:
+            break
+        for c in clauses:
+            cand = (c.strip() + " " + rest).strip()
+            if not budget or len(cand) <= budget:
+                return cand
+    return None
+
+
+def _taboo_clauses(word: str) -> tuple[str, ...]:
+    if word in _TABOO_CLAUSE_TEMPLATES:
+        return _TABOO_CLAUSE_TEMPLATES[word]
+    # 사전에 없는 금기어(스마트워치·광선검 등)는 조사 없이 결합하는 범용 문장으로 만든다.
+    return (
+        f"{word} 얘기가 나왔다.",
+        f"{word} 때문에 난리다.",
+        f"{word}도 이긴다.",
+        f"{word} 없이 못 산다.",
+        f"{word} 쪽은 모른다.",
+        f"{word} 여부를 따지자.",
+        f"{word} 문제로 난리다.",
+        f"{word} 소리가 들린다.",
+    )
+
+
+def _taboo_fallback(line: str, word: str, sheet: dict[str, Any] | None = None) -> str:
+    """v1.5.6: 금기어 fallback — 문장 뒤에 붙이는 변형을 기본으로 하고 길이 초과 시 앞에 붙이거나 절삭한다."""
+    if word == "과인":
+        out = _fit_append(sheet, line, _rotate_by_hash(_GWOIN_SUFFIX_TEMPLATES, line, "g"))
+        if out:
+            return out
+        out = _fit_prepend(sheet, line, _rotate_by_hash(_GWOIN_PREFIX_TEMPLATES, line, "gp"))
+        if out:
+            return out
+        return line
+    clauses = _taboo_clauses(word)
+    out = _fit_append(sheet, line, _rotate_by_hash(clauses, line, "s"))
+    if out:
+        return out
+    prefix_opts = _TABOO_FALLBACK_PREFIX_TEMPLATES.get(word) or tuple(c + " " for c in clauses[:4])
+    out = _fit_prepend(sheet, line, _rotate_by_hash(prefix_opts, line, "p"))
+    if out:
+        return out
+    return line
 
 
 def _pick_by_hash(options: tuple[str, ...] | list[str], line: str) -> str:
@@ -387,7 +577,7 @@ def _replace_self_with_gwoin(line: str) -> str | None:
 
 
 def corrupt_taboo_word(sheet: dict[str, Any], line: str | None = None) -> str:
-    """세계관 금기어를 문장에 끼워 넣는다(슬랭 제외). v1.5.5: 금기어 유형별 슬롯 규칙."""
+    """세계관 금기어를 문장에 끼워 넣는다(슬랭 제외). v1.5.6: 금기어 유형별 문맥 문장 변형·길이 예산."""
     src = str(sheet["sample_line"]) if line is None else str(line)
     word = _pick_word(sheet, want_slang=False, line=src)
     if not word:
@@ -396,26 +586,33 @@ def corrupt_taboo_word(sheet: dict[str, Any], line: str | None = None) -> str:
         rep = _replace_self_with_gwoin(src)
         if rep is not None:
             return rep
-        return "과인이 이리 말하노라. " + src
+        return _taboo_fallback(src, word, sheet)
     if word in _ENDING_TABOO_CLAUSES:
-        return src.rstrip() + " " + _ENDING_TABOO_CLAUSES[word]
-    return _inject_word(src, word)
+        out = _fit_append(sheet, src, _rotate_by_hash(_ENDING_TABOO_CLAUSE_VARIANTS.get(word, (_ENDING_TABOO_CLAUSES[word],)), src, "e"))
+        return out if out else src
+    return _inject_word(src, word, sheet)
 
 
 def corrupt_modern_slang(sheet: dict[str, Any], line: str | None = None) -> str:
-    """현대 슬랭을 문장에 끼워 넣는다. v1.5.5: 감탄구 접두(문맥 이질성 제거), 길이 초과 시 명사 치환."""
+    """현대 슬랭을 문장에 끼워 넣는다. v1.5.6: 문장 뒤 감탄구를 기본(첫 어절 분산)으로, 길이 초과 시 절삭·앞 접두 순."""
     src = str(sheet["sample_line"]) if line is None else str(line)
     word = _pick_word(sheet, want_slang=True, line=src)
     if not word:
         return src
-    templates = _SLANG_PREFIX_TEMPLATES.get(word)
-    if templates:
-        prefix = _pick_by_hash(templates, src)
-        cand = prefix + src
-        max_chars = sheet.get("max_sentence_chars")
-        if not (isinstance(max_chars, int) and max_chars > 0) or len(cand.strip()) <= max_chars:
-            return cand
-    return _inject_word(src, word)
+    suffix = _SLANG_SUFFIX_TEMPLATES.get(word)
+    prefix = _SLANG_PREFIX_TEMPLATES.get(word)
+    s_clauses = _rotate_by_hash(suffix, src, "ss") if suffix else []
+    p_clauses = _rotate_by_hash(prefix, src, "pp") if prefix else []
+    # 4/5는 문장 뒤(첫 어절을 원문 그대로 둠), 1/5은 문장 앞 접두.
+    prefer_suffix = (int(hashlib.sha1(("pos:" + src).encode("utf-8")).hexdigest()[:8], 16) % 5) != 0
+    order = ((s_clauses, p_clauses) if prefer_suffix else (p_clauses, s_clauses))
+    for clauses in order:
+        if not clauses:
+            continue
+        out = _fit_append(sheet, src, clauses) if clauses is s_clauses else _fit_prepend(sheet, src, clauses)
+        if out:
+            return out
+    return _inject_word(src, word, sheet)
 
 
 # v1.5.4: 금지 종결어미를 문법적으로 성립하는 짧은 문장으로 뒤에 붙인다.

@@ -10,7 +10,7 @@
 3. 재발 방지 자동 회귀 규칙: protest_vs_apology(오탐 g3140 제외) · cs_reply_in_user_sit ·
    ask_vs_offer · rewrite 질문→조언 이탈 — 알려진 과거 불량 샘플은 검출, 현재 데이터는 0건
 4. 검증·산출물: validate 하드 오류 0 · placeholders 0 · eval_style 100.0% · 누수 v1.5.2
-   (7쌍·0.9630·92.22/80.45/22.26/11.99) · SHA256SUMS 41/41 · DPO SHA256 `5c8baa49…` · 3분할 MATCH ·
+   (7쌍·0.9630·92.22/80.48/22.31/12.03) · SHA256SUMS 41/41 · DPO SHA256 `5c8baa49…` · 3분할 MATCH ·
    release_diff v1.5.2(13 변경 · 증감 0) · 차트 4종·v1.5.2 추이 · 아카이브 이동
 5. 문서·버전 1.5.2 통일 · 워크플로/BENCHMARK 무변경
 """
@@ -47,10 +47,10 @@ DIFF_MD = EVAL / "archive" / "release_diff_v1.5.2.md"  # v1.5.3에서 archive/�
 DIFF_JSON = EVAL / "archive" / "release_diff_v1.5.2.json"  # v1.5.3에서 archive/로 이동
 GOLDEN_FILE = DATA / "human_regression" / "golden_108_v1.5.1.jsonl"
 CAND_CSV = EVAL / "human_golden_candidates_styles_108.csv"
-DPO_SHA256 = "560a99e5a07e57c77488665e0d5cb666f3e912202aed4d5b0be703bd60d4e5c3"
-DPO_SIZE = 36772746
-PART_LINES = [8087, 7970, 7637]
-PART_SIZES = [12582636, 12582877, 11607233]
+DPO_SHA256 = "f5106a20b6ea8ff78da96ec6897b85defe0886661e41e5cd25041bf71eeb858a"
+DPO_SIZE = 36824457
+PART_LINES = [8075, 7961, 7658]
+PART_SIZES = [12581971, 12582236, 11660250]
 CHARTS = (
     "style_distribution.svg",
     "channel_track_matrix.svg",
@@ -418,11 +418,11 @@ class ValidationAndArtifactsV152Tests(unittest.TestCase):
         self.assertEqual(AL.build_report(DATA, threshold=0.90)["sft"]["flagged_count"], 18)
         ng = r["sft"]["ngram_overlap"]
         self.assertEqual(ng["char_3"]["containment_pct"], 92.22)
-        self.assertEqual(ng["char_4"]["containment_pct"], 80.45)
-        self.assertEqual(ng["word_3"]["containment_pct"], 22.26)
-        self.assertEqual(ng["word_4"]["containment_pct"], 11.99)
+        self.assertEqual(ng["char_4"]["containment_pct"], 80.48)
+        self.assertEqual(ng["word_3"]["containment_pct"], 22.31)
+        self.assertEqual(ng["word_4"]["containment_pct"], 12.03)
         md = (EVAL / "LEAKAGE_REPORT.md").read_text(encoding="utf-8")
-        self.assertIn("v1.5.5 Train vs Eval Unseen", md)
+        self.assertIn("v1.5.6 Train vs Eval Unseen", md)
         rep = json.loads((EVAL / "leakage_report_v1.json").read_text(encoding="utf-8"))
         self.assertEqual(rep["sft"]["flagged_count"], 7)
 
@@ -524,7 +524,7 @@ class ChartsV152Tests(unittest.TestCase):
     def test_trajectory_has_v152(self):
         text = (ROOT / "docs" / "assets" / "quality_trajectory.svg").read_text(encoding="utf-8")
         self.assertIn("v1.5.3", text)
-        self.assertIn("v1.3.2 → v1.5.5", text)
+        self.assertIn("v1.3.2 → v1.5.6", text)
         self.assertIn(f"{GC.TESTS_V152:,}", text)
 
     def test_readmes_embed_all_charts(self):
@@ -537,16 +537,16 @@ class ChartsV152Tests(unittest.TestCase):
 class ReleaseV152Tests(unittest.TestCase):
     def test_version_bumped_to_1_5_2_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.5.5", citation)
+        self.assertIn("version: 1.5.6", citation)
         self.assertIn("date-released: 2026-12-29", citation)
         self.assertIn("v1.5.2 is", citation)
-        self.assertIn('version = "1.5.5"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.5.6"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
-        self.assertEqual(ko_maltu.__version__, "1.5.5")
+        self.assertEqual(ko_maltu.__version__, "1.5.6")
         import export_game_prompts as GP
-        self.assertEqual(GP.DATA_VERSION, "v1.5.5")
+        self.assertEqual(GP.DATA_VERSION, "v1.5.6")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.5.5")
+        self.assertEqual(sample["data_version"], "v1.5.6")
         self.assertEqual(sample["prompt_count"], 12)
         regenerated = GP.generate_presets(
             split="all", sheet_ids=GP.SAMPLE_SHEET_IDS.split(","), examples_count=4, seed=42
@@ -557,12 +557,12 @@ class ReleaseV152Tests(unittest.TestCase):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         for needle in (
             "v1.5.3",
-            "version-v1.5.5-blue",
-            "## 현재 규모 (v1.5.5)",
+            "version-v1.5.6-blue",
+            "## 현재 규모 (v1.5.6)",
             "golden_108_v1.5.1.jsonl",
             "human: 108 / synthetic_edited: 10,758",
-            "QUALITY_AUDIT_v1.5.5.md",
-            "release_diff_v1.5.5.md",
+            "QUALITY_AUDIT_v1.5.6.md",
+            "release_diff_v1.5.6.md",
             DPO_SHA256,
             "dpo_train_balanced.part1.jsonl",
             "scripts/generate_charts.py",
@@ -572,8 +572,8 @@ class ReleaseV152Tests(unittest.TestCase):
         en = (ROOT / "README.en.md").read_text(encoding="utf-8")
         for needle in (
             "v1.5.3",
-            "version-v1.5.5-blue",
-            "## Current stats (v1.5.5)",
+            "version-v1.5.6-blue",
+            "## Current stats (v1.5.6)",
             "human: 108 / synthetic_edited: 10,758",
             DPO_SHA256,
             "golden_108_v1.5.1.jsonl",
@@ -587,10 +587,10 @@ class ReleaseV152Tests(unittest.TestCase):
     def test_changelog_head_and_v152_section(self):
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         headings = [ln for ln in changelog.splitlines() if ln.startswith("## ")]
-        self.assertTrue(headings[0].startswith("## v1.5.5"), headings[0])
-        self.assertEqual(changelog.count("## v1.5.5 "), 1)
+        self.assertTrue(headings[0].startswith("## v1.5.6"), headings[0])
+        self.assertEqual(changelog.count("## v1.5.6 "), 1)
         self.assertEqual(changelog.count("## v1.5.1 "), 1)
-        self.assertIn("최신 데이터 버전: **v1.5.5**", changelog)
+        self.assertIn("최신 데이터 버전: **v1.5.6**", changelog)
         self.assertIn("human: 108 / synthetic_edited: 10,758", changelog)
         for needle in ("migrate_v1_5_2.py", "golden_108_v1.5.1.jsonl", "generate_charts.py", "95레코드"):
             self.assertIn(needle, changelog, needle)

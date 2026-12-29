@@ -1,9 +1,14 @@
 {
- "version": "v1.5.5",
+ "version": "v1.5.6",
  "records": 10866,
  "generative_responder_role": {
   "count": 0,
   "groups": 0
+ },
+ "job_template_leaks": {
+  "count": 0,
+  "by_style": {},
+  "items": []
  },
  "track_c": {
   "conversations": 1040,
@@ -30,62 +35,62 @@
  "avoid": {
   "avoid_count": 20476,
   "avoid_unique": 20476,
-  "pairs_ge_threshold": 280,
-  "records_with_pair": 279,
+  "pairs_ge_threshold": 90,
+  "records_with_pair": 89,
   "families": {
-   "other": 32,
-   "dangsin": 16,
-   "jinhaeng": 106,
-   "deul": 126
+   "other": 15,
+   "dangsin": 6,
+   "deul": 42,
+   "jinhaeng": 27
   },
-  "max_similarity": 0.989,
-  "first_word_unique": 2046,
+  "max_similarity": 0.9885,
+  "first_word_unique": 2090,
   "first_word_top5": [
    [
-    "지금",
-    374
-   ],
-   [
-    "친구가",
-    336
-   ],
-   [
     "다음",
-    313
+    311
    ],
    [
-    "모임",
-    300
+    "해당",
+    246
    ],
    [
-    "본",
-    265
-   ]
-  ],
-  "first_word_top1_share": 0.0183,
-  "first_char_top5": [
-   [
-    "친",
-    788
+    "배달",
+    244
    ],
    [
-    "동",
-    744
-   ],
-   [
-    "지",
-    731
+    "그",
+    221
    ],
    [
     "이",
-    615
+    191
+   ]
+  ],
+  "first_word_top1_share": 0.0152,
+  "first_char_top5": [
+   [
+    "이",
+    698
    ],
    [
     "아",
-    513
+    613
+   ],
+   [
+    "배",
+    509
+   ],
+   [
+    "오",
+    464
+   ],
+   [
+    "그",
+    379
    ]
   ],
-  "first_char_top1_share": 0.0385
+  "first_char_top1_share": 0.0341
  },
  "dpo": {
   "exists": true,
@@ -94,75 +99,75 @@
   "dup_rejected": 0,
   "by_type": {
    "avoid_example": 16586,
-   "wrong_addressing": 1188,
-   "taboo_word": 2052,
-   "modern_slang": 2052,
+   "wrong_addressing": 1192,
+   "taboo_word": 2050,
+   "modern_slang": 2050,
    "ending_mismatch": 1816
   },
-  "first_word_unique": 2204,
+  "first_word_unique": 2377,
   "first_word_top5": [
    [
-    "당신,",
-    381
+    "오늘",
+    457
    ],
    [
-    "참",
-    365
-   ],
-   [
-    "귀하,",
-    352
-   ],
-   [
-    "지금",
-    322
+    "안녕하세요,",
+    383
    ],
    [
     "다음",
-    318
+    350
+   ],
+   [
+    "이",
+    302
+   ],
+   [
+    "이번",
+    301
    ]
   ],
-  "first_word_top1_share": 0.0161,
-  "first_char_unique": 386,
+  "first_word_top1_share": 0.0193,
+  "first_char_unique": 411,
   "first_char_top5": [
    [
     "이",
-    727
-   ],
-   [
-    "아",
-    688
+    1022
    ],
    [
     "오",
-    666
+    913
    ],
    [
-    "친",
-    665
+    "아",
+    850
    ],
    [
-    "동",
-    661
+    "그",
+    522
+   ],
+   [
+    "안",
+    519
    ]
   ],
-  "first_char_top1_share": 0.0307
+  "first_char_top1_share": 0.0431
  },
  "dpo_sheet_quality": {
   "wrong_addressing": {
-   "count": 1188,
+   "count": 1192,
    "rejected_over_max": 0,
    "chosen_over_max": 0,
    "violation_not_detected": 0
   },
   "taboo_word": {
-   "count": 2052,
+   "count": 2050,
    "rejected_over_max": 0,
    "chosen_over_max": 0,
    "violation_not_detected": 0
   },
   "modern_slang": {
-   "count": 2052,
+   "count": 2050,
    "rejected_over_max": 0,
    "chosen_over_max": 0,
    "violation_not_detected": 0

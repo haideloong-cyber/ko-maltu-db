@@ -4,7 +4,7 @@
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/haideloong-cyber/ko-maltu-db/blob/main/examples/quickstart_colab.ipynb)
 ![Validate Dataset](https://github.com/haideloong-cyber/ko-maltu-db/actions/workflows/validate.yml/badge.svg)
-![version](https://img.shields.io/badge/version-v1.5.5-blue)
+![version](https://img.shields.io/badge/version-v1.5.6-blue)
 ![license](https://img.shields.io/badge/data-CC--BY--4.0-green)
 ![code](https://img.shields.io/badge/code-MIT-blue)
 [![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97-Hugging%20Face-yellow)](https://huggingface.co/datasets/haideloong-cyber/ko-maltu-db)
@@ -17,7 +17,7 @@
 - **Hugging Face**: <https://huggingface.co/datasets/haideloong-cyber/ko-maltu-db>
 - **License**: data & docs **CC-BY-4.0**, code & schema **MIT** (commercial use allowed with attribution)
 
-## Current stats (v1.5.5)
+## Current stats (v1.5.6)
 
 | Item | Value |
 | --- | ---: |
@@ -33,7 +33,7 @@
 | Checksums | `data/SHA256SUMS` — 41 files (39 data + 2 sheet files) |
 | Golden regression snapshot (v1.5.1) | `data/human_regression/golden_108_v1.5.1.jsonl` — 108 human-reviewed records (36 styles × 3), cross-checked 108/108 against the main dataset |
 
-> **v1.5.5** is a Cycle 4 audit release: ① every remaining generative responder-role line (68 record-level hits in 43 groups under the v1.5.4 scanner) was read by hand and **150 records** (`migrate_v1_5_5.py::GEN_TEXT_FIX`, incl. human `g3943`) were rewritten from the speaker's side; the refined detector in `scripts/audit_v1_5_5.py` reports **0 records / 0 groups**, ② DPO `ending_mismatch` pairs over `max_sentence_chars` **319 → 0**, `modern_slang` uses exclamation prefixes, `taboo_word` protects time/place/body/abstract slots, and the `avoid_examples` high-similarity families shrank **750 → 280 pairs** (deul 356→126 · jinhaeng 342→106; 20,476/20,476 unique kept); DPO `rejected` first-char `주` fell from **4.48% → 1.58%** (new top-1 `이` 3.07%), first-word top-1 1.61% (2,204 unique), ③ all 1,040 Track C dialogues / 3,312 turns were re-audited and 2 dialogues with 3× repeated turn openers (`m0952`, `m0660`) were diversified → 0; Track F `out_of_world`/`persona_break` 40 responses re-read (no change). Record counts (10,866 · 39 JSONL · 100 sheets · `human: 108 / synthetic_edited: 10,758`) are unchanged; SFT, DPO, HF package (`dpo_train_balanced.part1~3.jsonl`) were rebuilt (SHA256 `560a99e5…`). See [CHANGELOG.md](CHANGELOG.md) · [eval/QUALITY_AUDIT_v1.5.5.md](eval/QUALITY_AUDIT_v1.5.5.md) · [eval/release_diff_v1.5.5.md](eval/release_diff_v1.5.5.md).
+> **v1.5.6** is a Cycle 5 audit release: ① **45 job-persona template leaks** were rewritten (`migrate_v1_5_6.py::LEAK_TEXT_FIX`; `taxi_driver` 34 incl. human `p0120`, `market_merchant` 10, `parttime_clerk` 1); the job-template scanner in `scripts/audit_v1_5_6.py` reports **0**, ② DPO `taboo_word` fixed fallbacks (`요즘 {word} 얘기가 많다.` 155 · `과인이 이리 말하노라.` 153 · `그렇게 하오/하거라.` 39) were distributed into context clauses → **0 · 0 · 7** pairs, `modern_slang` noun fallback **158 → 6**, double vocative prefixes in `wrong_addressing` **4 → 0**, and all four sheet-violation invariants stay `rejected_over_max 0 / chosen_over_max 0 / not_detected 0`, ③ `avoid_examples` 0.9+ pairs **280 → 90** (deul 42 · jinhaeng 27 · dangsin 6 · other 15; 189 replaced, 20,476/20,476 unique kept) and 2,295 leading phrases were redistributed → avoid first-char top-1 `친` 3.85% → **3.41%** (`이`), first-word top-1 `지금` 1.83% → **1.52%** (`다음`), DPO `rejected` unique first words **2,204 → 2,377**. Record counts (10,866 · 39 JSONL · 100 sheets · `human: 108 / synthetic_edited: 10,758`) are unchanged; SFT, DPO, HF package (`dpo_train_balanced.part1~3.jsonl`) were rebuilt (SHA256 `f5106a20…`). See [CHANGELOG.md](CHANGELOG.md) · [eval/QUALITY_AUDIT_v1.5.6.md](eval/QUALITY_AUDIT_v1.5.6.md) · [eval/release_diff_v1.5.6.md](eval/release_diff_v1.5.6.md).
 
 ### Charts (`docs/assets/`, pure SVG)
 
@@ -43,7 +43,7 @@
 
 ![Provenance coverage](docs/assets/provenance_coverage.svg)
 
-![Quality trajectory v1.3.2 → v1.5.5](docs/assets/quality_trajectory.svg)
+![Quality trajectory v1.3.2 → v1.5.6](docs/assets/quality_trajectory.svg)
 
 Generated with `python3 scripts/generate_charts.py` (standard library only, `--check` supported).
 
@@ -101,14 +101,14 @@ print(bundle["system_prompt"])
 stats = get_stats()
 ```
 
-### 4) DPO `dpo_train_balanced` split files (v1.4.4, refreshed in v1.5.5)
+### 4) DPO `dpo_train_balanced` split files (v1.4.4, refreshed in v1.5.6)
 
-The HF web uploader cannot take the 35.0 MiB single file (`dpo_train_balanced.jsonl`, 23,694 pairs), so the same bytes are published as **lossless line-boundary parts**: `dpo_train_balanced.part1.jsonl` (8,087 rows) · `part2.jsonl` (7,970 rows) · `part3.jsonl` (7,637 rows). Merge them in order:
+The HF web uploader cannot take the 35.0 MiB single file (`dpo_train_balanced.jsonl`, 23,694 pairs), so the same bytes are published as **lossless line-boundary parts**: `dpo_train_balanced.part1.jsonl` (8,075 rows) · `part2.jsonl` (7,961 rows) · `part3.jsonl` (7,658 rows). Merge them in order:
 
 ```bash
 cat dpo_train_balanced.part*.jsonl > dpo_train_balanced.jsonl
 sha256sum dpo_train_balanced.jsonl
-# 560a99e5a07e57c77488665e0d5cb666f3e912202aed4d5b0be703bd60d4e5c3  (identical to dist/dpo_train_balanced.jsonl)
+# f5106a20b6ea8ff78da96ec6897b85defe0886661e41e5cd25041bf71eeb858a  (identical to dist/dpo_train_balanced.jsonl)
 ```
 
 To split or verify locally: `python3 scripts/split_jsonl.py dist/dpo_train_balanced.jsonl` and `python3 scripts/split_jsonl.py --verify dist/dpo_train_balanced.jsonl dist/dpo_train_balanced.part*.jsonl`.
@@ -128,7 +128,7 @@ See [`examples/README.md`](examples/README.md) and [`examples/game_prompts_sampl
 - **Tier 2 blind judging** — [`eval/RUBRIC.md`](eval/RUBRIC.md); prediction format in [`eval/PREDICTIONS_FORMAT.md`](eval/PREDICTIONS_FORMAT.md).
 - **Baseline scores** — [`eval/BENCHMARK.md`](eval/BENCHMARK.md) is a reproducible template and its 4B–8B model scores are **TBD (not run)** because this project has no GPU; no scores are invented. `eval/run_baseline.py` fills the table on a GPU machine.
 - **Leakage audit** — [`eval/LEAKAGE_REPORT.md`](eval/LEAKAGE_REPORT.md) at threshold 0.92: 0 sheet train/eval pairs, 7 flagged SFT pairs (all intended parallel variants, max similarity 0.9630).
-- **Quality audits** — latest [`eval/QUALITY_AUDIT_v1.5.5.md`](eval/QUALITY_AUDIT_v1.5.5.md) (+ [`eval/audit_v1_5_5_summary.json`](eval/audit_v1_5_5_summary.json)); earlier versions (v1.3.2–v1.5.4: [`eval/archive/QUALITY_AUDIT_v1.5.4.md`](eval/archive/QUALITY_AUDIT_v1.5.4.md) · [`eval/archive/QUALITY_AUDIT_v1.5.3.md`](eval/archive/QUALITY_AUDIT_v1.5.3.md) · [`eval/archive/REWRITE_DRIFT_AUDIT_v1.5.3.md`](eval/archive/REWRITE_DRIFT_AUDIT_v1.5.3.md) · [`eval/archive/release_diff_v1.5.4.md`](eval/archive/release_diff_v1.5.4.md) · [`eval/archive/release_diff_v1.5.3.md`](eval/archive/release_diff_v1.5.3.md)) and release diffs (v1.0.0–v1.5.4) live in [`eval/archive/`](eval/archive/README.md).
+- **Quality audits** — latest [`eval/QUALITY_AUDIT_v1.5.6.md`](eval/QUALITY_AUDIT_v1.5.6.md) (+ [`eval/audit_v1_5_6_summary.json`](eval/audit_v1_5_6_summary.json)); earlier versions (v1.3.2–v1.5.5: [`eval/archive/QUALITY_AUDIT_v1.5.5.md`](eval/archive/QUALITY_AUDIT_v1.5.5.md) · [`eval/archive/release_diff_v1.5.5.md`](eval/archive/release_diff_v1.5.5.md) · [`eval/archive/QUALITY_AUDIT_v1.5.4.md`](eval/archive/QUALITY_AUDIT_v1.5.4.md) · [`eval/archive/QUALITY_AUDIT_v1.5.3.md`](eval/archive/QUALITY_AUDIT_v1.5.3.md) · [`eval/archive/REWRITE_DRIFT_AUDIT_v1.5.3.md`](eval/archive/REWRITE_DRIFT_AUDIT_v1.5.3.md) · [`eval/archive/release_diff_v1.5.4.md`](eval/archive/release_diff_v1.5.4.md) · [`eval/archive/release_diff_v1.5.3.md`](eval/archive/release_diff_v1.5.3.md)) and release diffs (v1.0.0–v1.5.5) live in [`eval/archive/`](eval/archive/README.md).
 - **Human golden review** — [`eval/HUMAN_GOLDEN_GUIDE.md`](eval/HUMAN_GOLDEN_GUIDE.md): **108/108 gold records across all 36 styles reviewed** (94 approved as-is + 14 edited; `provenance: human`, `reviewed_by_native: true`); regression pairs for real failure cases in [`eval/HUMAN_REGRESSION_GUIDE.md`](eval/HUMAN_REGRESSION_GUIDE.md) (currently 0 rows).
 
 ## Repository layout
@@ -141,11 +141,11 @@ ko-maltu-db/
 ├─ schema/                       # 8 JSON Schemas
 ├─ scripts/                      # validate · stats · export_sft/dpo/hf · eval_* · audit_leakage · split_jsonl · migrate_v*
 ├─ ko_maltu/                     # stdlib-only Python wrapper + CLI
-├─ eval/                         # RUBRIC · BENCHMARK(TBD) · LEAKAGE_REPORT · QUALITY_AUDIT_v1.5.5 · audit_v1_5_5_summary · human_golden_* · archive/
+├─ eval/                         # RUBRIC · BENCHMARK(TBD) · LEAKAGE_REPORT · QUALITY_AUDIT_v1.5.6 · audit_v1_5_6_summary · human_golden_* · archive/
 ├─ examples/                     # quickstart_colab.ipynb · python_style_prompt.py · game_prompts_sample.json · README.md
 ├─ dataset_card/README.md        # Hugging Face Dataset Card (16 configs)
 ├─ docs/                         # DATA_REFERENCE.md · TOOLS.md
-└─ tests/                        # unittest suite (767 tests)
+└─ tests/                        # unittest suite (803 tests)
 ```
 
 More detail: [`docs/DATA_REFERENCE.md`](docs/DATA_REFERENCE.md) · [`docs/TOOLS.md`](docs/TOOLS.md) · [`CHANGELOG.md`](CHANGELOG.md) · [Korean README](README.md).
@@ -161,7 +161,7 @@ More detail: [`docs/DATA_REFERENCE.md`](docs/DATA_REFERENCE.md) · [`docs/TOOLS.
   author  = {Kim, Jaehyeon (haideloong-cyber) and ko-maltu-db contributors},
   title   = {ko-maltu-db: Korean Everyday Speech Style Parallel Dataset},
   year    = {2026},
-  version = {v1.5.5},
+  version = {v1.5.6},
   license = {CC-BY-4.0},
   url     = {https://github.com/haideloong-cyber/ko-maltu-db}
 }

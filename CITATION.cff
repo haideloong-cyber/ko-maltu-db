@@ -301,13 +301,34 @@ abstract: >-
   containment 92.22/80.45/22.26/11.99%; dpo_train_balanced.jsonl SHA256 is
   now 560a99e5... (23,694 pairs, 36,772,746 bytes; three byte-exact parts
   8,087/7,970/7,637 lines, MATCH: True).
+  v1.5.6 is a Cycle 5 audit release (record count, file count, sheet count and
+  provenance unchanged: 10,866 records, 39 data files, 100 sheets, human 108 /
+  synthetic_edited 10,758). 45 job-persona template leaks were fixed
+  (taxi_driver 34 incl. human p0120_taxi_driver, market_merchant 10,
+  parttime_clerk 1; human review_notes, review sheet, quick30 and golden hg100
+  synced) and the job-template scanner in scripts/audit_v1_5_6.py reports 0.
+  DPO taboo_word fixed fallbacks (요즘 {word} 얘기가 많다. 155, 과인이 이리
+  말하노라. 153, 그렇게 하오/하거라. 39) were distributed into context clauses
+  (0 / 0 / 7 pairs), modern_slang noun fallback fell from 158 to 6, double
+  vocative prefixes in wrong_addressing fell from 4 to 0, and all four sheet
+  violation invariants keep rejected_over_max 0 / chosen_over_max 0 /
+  not_detected 0. avoid_examples 0.9+ pairs shrank from 280 to 90 (deul 42,
+  jinhaeng 27, dangsin 6, other 15; 189 replaced, 20,476/20,476 unique kept)
+  and 2,295 leading phrases were redistributed: avoid first-char top-1 친
+  3.85% -> 3.41% (이), first-word top-1 지금 1.83% -> 1.52% (다음), DPO
+  rejected unique first words 2,204 -> 2,377 (first-char top-1 이 4.31%).
+  Leakage stays at 7 intended parallel pairs (max 0.9630, 0.95: 2, 0.90: 18);
+  SFT char3/char4/word3/word4 containment 92.22/80.48/22.31/12.03%;
+  dpo_train_balanced.jsonl SHA256 is now f5106a20... (23,694 pairs,
+  36,824,457 bytes; three byte-exact parts 8,075/7,961/7,658 lines,
+  MATCH: True).
 authors:
   - family-names: Kim
     given-names: Jaehyeon
     alias: haideloong-cyber
     website: "https://github.com/haideloong-cyber"
 license: CC-BY-4.0
-version: 1.5.5
+version: 1.5.6
 date-released: 2026-12-29
 url: "https://github.com/haideloong-cyber/ko-maltu-db"
 repository-code: "https://github.com/haideloong-cyber/ko-maltu-db"

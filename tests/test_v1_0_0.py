@@ -331,7 +331,7 @@ class ValidateCrossRulesV1Tests(unittest.TestCase):
                     unflagged_hits += 1
             if "sample_line" in rec and V.find_informal_honorific_conflicts(rec["sample_line"], style=None):
                 unflagged_hits += 1
-        self.assertEqual(unflagged_hits, 27)  # v1.5.2: 24 → v1.5.5 응대자 화법 교정 재작성으로 dialect_* 등 예외 3건 순증(예외 스타일이라 validator 통과)
+        self.assertEqual(unflagged_hits, 27)  # v1.5.2: 24 → v1.5.6 응대자 화법 교정 재작성으로 dialect_* 등 예외 3건 순증(예외 스타일이라 validator 통과)
 
     def test_ending_rule_conflicts_detected_and_sheets_clean(self):
         sheets = L.load_sheets(DATA, "all")
