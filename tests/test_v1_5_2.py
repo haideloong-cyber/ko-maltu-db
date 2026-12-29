@@ -47,10 +47,10 @@ DIFF_MD = EVAL / "archive" / "release_diff_v1.5.2.md"  # v1.5.3에서 archive/�
 DIFF_JSON = EVAL / "archive" / "release_diff_v1.5.2.json"  # v1.5.3에서 archive/로 이동
 GOLDEN_FILE = DATA / "human_regression" / "golden_108_v1.5.1.jsonl"
 CAND_CSV = EVAL / "human_golden_candidates_styles_108.csv"
-DPO_SHA256 = "00546e0260e393a51b54f26b774540600399cf3d5da7cf1b91078435cffc267d"
-DPO_SIZE = 36859345
-PART_LINES = [8072, 7958, 7664]
-PART_SIZES = [12582064, 12581413, 11695868]
+DPO_SHA256 = "34bf0dd618d46482a9f4c880d562add59ac95a6a4f31bcfa357db0376d120f3d"
+DPO_SIZE = 36855674
+PART_LINES = [8073, 7959, 7662]
+PART_SIZES = [12582577, 12581627, 11691470]
 CHARTS = (
     "style_distribution.svg",
     "channel_track_matrix.svg",
@@ -422,7 +422,7 @@ class ValidationAndArtifactsV152Tests(unittest.TestCase):
         self.assertEqual(ng["word_3"]["containment_pct"], 22.31)
         self.assertEqual(ng["word_4"]["containment_pct"], 12.03)
         md = (EVAL / "LEAKAGE_REPORT.md").read_text(encoding="utf-8")
-        self.assertIn("v1.5.7 Train vs Eval Unseen", md)
+        self.assertIn("v1.5.8 Train vs Eval Unseen", md)
         rep = json.loads((EVAL / "leakage_report_v1.json").read_text(encoding="utf-8"))
         self.assertEqual(rep["sft"]["flagged_count"], 7)
 
@@ -524,7 +524,7 @@ class ChartsV152Tests(unittest.TestCase):
     def test_trajectory_has_v152(self):
         text = (ROOT / "docs" / "assets" / "quality_trajectory.svg").read_text(encoding="utf-8")
         self.assertIn("v1.5.3", text)
-        self.assertIn("v1.3.2 → v1.5.7", text)
+        self.assertIn("v1.3.2 → v1.5.8", text)
         self.assertIn(f"{GC.TESTS_V152:,}", text)
 
     def test_readmes_embed_all_charts(self):
@@ -537,16 +537,16 @@ class ChartsV152Tests(unittest.TestCase):
 class ReleaseV152Tests(unittest.TestCase):
     def test_version_bumped_to_1_5_2_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.5.7", citation)
+        self.assertIn("version: 1.5.8", citation)
         self.assertIn("date-released: 2026-12-30", citation)
         self.assertIn("v1.5.2 is", citation)
-        self.assertIn('version = "1.5.7"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.5.8"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
-        self.assertEqual(ko_maltu.__version__, "1.5.7")
+        self.assertEqual(ko_maltu.__version__, "1.5.8")
         import export_game_prompts as GP
-        self.assertEqual(GP.DATA_VERSION, "v1.5.7")
+        self.assertEqual(GP.DATA_VERSION, "v1.5.8")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.5.7")
+        self.assertEqual(sample["data_version"], "v1.5.8")
         self.assertEqual(sample["prompt_count"], 12)
         regenerated = GP.generate_presets(
             split="all", sheet_ids=GP.SAMPLE_SHEET_IDS.split(","), examples_count=4, seed=42
@@ -557,12 +557,12 @@ class ReleaseV152Tests(unittest.TestCase):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         for needle in (
             "v1.5.3",
-            "version-v1.5.7-blue",
-            "## 현재 규모 (v1.5.7)",
+            "version-v1.5.8-blue",
+            "## 현재 규모 (v1.5.8)",
             "golden_108_v1.5.1.jsonl",
             "human: 108 / synthetic_edited: 10,758",
-            "QUALITY_AUDIT_v1.5.7.md",
-            "release_diff_v1.5.7.md",
+            "QUALITY_AUDIT_v1.5.8.md",
+            "release_diff_v1.5.8.md",
             DPO_SHA256,
             "dpo_train_balanced.part1.jsonl",
             "scripts/generate_charts.py",
@@ -572,8 +572,8 @@ class ReleaseV152Tests(unittest.TestCase):
         en = (ROOT / "README.en.md").read_text(encoding="utf-8")
         for needle in (
             "v1.5.3",
-            "version-v1.5.7-blue",
-            "## Current stats (v1.5.7)",
+            "version-v1.5.8-blue",
+            "## Current stats (v1.5.8)",
             "human: 108 / synthetic_edited: 10,758",
             DPO_SHA256,
             "golden_108_v1.5.1.jsonl",
@@ -587,10 +587,10 @@ class ReleaseV152Tests(unittest.TestCase):
     def test_changelog_head_and_v152_section(self):
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         headings = [ln for ln in changelog.splitlines() if ln.startswith("## ")]
-        self.assertTrue(headings[0].startswith("## v1.5.7"), headings[0])
-        self.assertEqual(changelog.count("## v1.5.7 "), 1)
+        self.assertTrue(headings[0].startswith("## v1.5.8"), headings[0])
+        self.assertEqual(changelog.count("## v1.5.8 "), 1)
         self.assertEqual(changelog.count("## v1.5.1 "), 1)
-        self.assertIn("최신 데이터 버전: **v1.5.7**", changelog)
+        self.assertIn("최신 데이터 버전: **v1.5.8**", changelog)
         self.assertIn("human: 108 / synthetic_edited: 10,758", changelog)
         for needle in ("migrate_v1_5_2.py", "golden_108_v1.5.1.jsonl", "generate_charts.py", "95레코드"):
             self.assertIn(needle, changelog, needle)

@@ -343,13 +343,34 @@ abstract: >-
   92.22/80.48/22.31/12.03%; dpo_train_balanced.jsonl SHA256 is now 00546e02...
   (23,694 pairs, 36,859,345 bytes; three byte-exact parts 8,072/7,958/7,664
   lines, MATCH: True).
+  v1.5.8 is a Cycle 7 audit release (record count, file count, sheet count and
+  provenance unchanged: 10,866 records, 39 data files, 100 sheets, human 108 /
+  synthetic_edited 10,758; human 108 texts untouched). DPO rejected first-word
+  top-1 went from 안녕하세요, 380 (1.60%) to 내일 220 (0.93%) and first-char
+  top-1 from 그 648 (2.73%) to 어 574 (2.42%) by adding 안/그 to the heavy
+  first-char set (ending_mismatch prepend 323->484, modern_slang prefix
+  738->873, taboo_word differing first char 419->584); unique first words
+  2,397 -> 2,419, unique first chars 423 kept. taboo_word context fallback
+  sentences were expanded from 99 to 395 (magic 93, dragon 93, smartphone 40,
+  internet 43, trust 28, stock 28, robot 20, wifi 20, generic 26, gwoin 24/16):
+  max single-sentence repetition 79 -> 15, 과인이 이리 말하노라. 1 -> 0 pairs,
+  compatible slot substitution 43 kept, incompatible 0, four sheet-violation
+  invariants keep rejected_over_max 0 / chosen_over_max 0 / not_detected 0.
+  avoid_examples 0.9+ pairs shrank from 26 to 3 (v1.2.1 pinned g4003/g4005 +
+  refusal-shard g4597; 23 replaced, 20,476/20,476 unique kept, max 0.987) and
+  saturated 14-char tails were rebalanced (98 tails, max repetition 60 -> 50,
+  per-file max 10 kept). Leakage stays at 7 intended parallel pairs (max
+  0.9630, 0.95: 2, 0.90: 18); SFT char3/char4/word3/word4 containment
+  92.22/80.48/22.31/12.03%; dpo_train_balanced.jsonl SHA256 is now 34bf0dd6...
+  (23,694 pairs, 36,855,674 bytes; three byte-exact parts 8,073/7,959/7,662
+  lines, MATCH: True).
 authors:
   - family-names: Kim
     given-names: Jaehyeon
     alias: haideloong-cyber
     website: "https://github.com/haideloong-cyber"
 license: CC-BY-4.0
-version: 1.5.7
+version: 1.5.8
 date-released: 2026-12-30
 url: "https://github.com/haideloong-cyber/ko-maltu-db"
 repository-code: "https://github.com/haideloong-cyber/ko-maltu-db"

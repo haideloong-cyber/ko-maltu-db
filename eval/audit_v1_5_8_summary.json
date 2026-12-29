@@ -1,5 +1,5 @@
 {
- "version": "v1.5.7",
+ "version": "v1.5.8",
  "records": 10866,
  "generative_responder_role": {
   "count": 0,
@@ -35,15 +35,14 @@
  "avoid": {
   "avoid_count": 20476,
   "avoid_unique": 20476,
-  "pairs_ge_threshold": 26,
-  "records_with_pair": 26,
+  "pairs_ge_threshold": 3,
+  "records_with_pair": 3,
   "families": {
-   "other": 6,
-   "deul": 11,
-   "jinhaeng": 9
+   "other": 1,
+   "deul": 2
   },
   "max_similarity": 0.987,
-  "first_word_unique": 2138,
+  "first_word_unique": 2134,
   "first_word_top5": [
    [
     "그",
@@ -51,11 +50,11 @@
    ],
    [
     "새",
-    184
+    185
    ],
    [
     "배달",
-    171
+    168
    ],
    [
     "약속",
@@ -70,11 +69,11 @@
   "first_char_top5": [
    [
     "배",
-    447
+    444
    ],
    [
     "시",
-    388
+    392
    ],
    [
     "그",
@@ -82,14 +81,43 @@
    ],
    [
     "내",
-    382
+    384
    ],
    [
     "새",
-    368
+    369
    ]
   ],
-  "first_char_top1_share": 0.0218
+  "first_char_top1_share": 0.0217
+ },
+ "avoid_tail_caps": {
+  "tail_len": 14,
+  "distinct_tails": 4985,
+  "max_repeat": 50,
+  "over_50": 0,
+  "per_file_max": 10,
+  "top5": [
+   [
+    "서마다 다를 수 있습니다.",
+    50
+   ],
+   [
+    "절한 안내를 부탁드립니다.",
+    50
+   ],
+   [
+    "후 다시 말씀드리겠습니다.",
+    49
+   ],
+   [
+    "무에 참고하시기 바랍니다.",
+    49
+   ],
+   [
+    "하여 확인을 부탁드립니다.",
+    49
+   ]
+  ]
  },
  "dpo": {
   "exists": true,
@@ -98,59 +126,85 @@
   "dup_rejected": 0,
   "by_type": {
    "avoid_example": 16586,
-   "wrong_addressing": 1192,
+   "wrong_addressing": 1191,
    "taboo_word": 2052,
-   "modern_slang": 2051,
+   "modern_slang": 2052,
    "ending_mismatch": 1813
   },
-  "first_word_unique": 2397,
+  "first_word_unique": 2419,
   "first_word_top5": [
-   [
-    "안녕하세요,",
-    380
-   ],
-   [
-    "그",
-    256
-   ],
    [
     "내일",
     220
    ],
    [
+    "그",
+    198
+   ],
+   [
     "새",
-    172
+    173
    ],
    [
     "다음",
-    171
+    165
+   ],
+   [
+    "당신,",
+    158
    ]
   ],
-  "first_word_top1_share": 0.016,
+  "first_word_top1_share": 0.0093,
   "first_char_unique": 423,
   "first_char_top5": [
    [
-    "그",
-    648
-   ],
-   [
     "어",
-    559
+    574
    ],
    [
-    "안",
-    536
+    "그",
+    551
    ],
    [
     "내",
-    484
+    486
    ],
    [
     "주",
-    475
+    476
+   ],
+   [
+    "다",
+    463
    ]
   ],
-  "first_char_top1_share": 0.0273
+  "first_char_top1_share": 0.0242
+ },
+ "dpo_sheet_quality": {
+  "wrong_addressing": {
+   "count": 1191,
+   "rejected_over_max": 0,
+   "chosen_over_max": 0,
+   "violation_not_detected": 0
+  },
+  "taboo_word": {
+   "count": 2052,
+   "rejected_over_max": 0,
+   "chosen_over_max": 0,
+   "violation_not_detected": 0
+  },
+  "modern_slang": {
+   "count": 2052,
+   "rejected_over_max": 0,
+   "chosen_over_max": 0,
+   "violation_not_detected": 0
+  },
+  "ending_mismatch": {
+   "count": 1813,
+   "rejected_over_max": 0,
+   "chosen_over_max": 0,
+   "violation_not_detected": 0
+  }
  },
  "taboo_slot_quality": {
   "count": 2052,
@@ -165,30 +219,41 @@
   },
   "incompatible_examples": []
  },
- "dpo_sheet_quality": {
-  "wrong_addressing": {
-   "count": 1192,
-   "rejected_over_max": 0,
-   "chosen_over_max": 0,
-   "violation_not_detected": 0
-  },
-  "taboo_word": {
-   "count": 2052,
-   "rejected_over_max": 0,
-   "chosen_over_max": 0,
-   "violation_not_detected": 0
-  },
-  "modern_slang": {
-   "count": 2051,
-   "rejected_over_max": 0,
-   "chosen_over_max": 0,
-   "violation_not_detected": 0
-  },
-  "ending_mismatch": {
-   "count": 1813,
-   "rejected_over_max": 0,
-   "chosen_over_max": 0,
-   "violation_not_detected": 0
-  }
+ "taboo_fallback_variety": {
+  "taboo_pairs": 2052,
+  "slot_substitution": 43,
+  "gwoin_pronoun": 11,
+  "ending_variant": 38,
+  "fallback_pairs": 1960,
+  "distinct_sentences": 395,
+  "max_repeat": 15,
+  "top5": [
+   [
+    "마법 아닌가.",
+    15
+   ],
+   [
+    "드래곤이오.",
+    15
+   ],
+   [
+    "마법 같은 순간이다.",
+    14
+   ],
+   [
+    "마법이 시작됐다.",
+    14
+   ],
+   [
+    "마법이오.",
+    13
+   ]
+  ],
+  "append_pairs": 1306,
+  "append_distinct": 345,
+  "prepend_pairs": 529,
+  "prepend_distinct": 264,
+  "gwoin_consolas_prefix_legacy": 0,
+  "unmatched_fallback": 0
  }
 }
