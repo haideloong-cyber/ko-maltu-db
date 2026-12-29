@@ -321,13 +321,13 @@ python3 scripts/audit_leakage.py --threshold 0.95   # 기준 초과 시 경고 +
 
 ## 시각화 차트 4종 (`docs/assets/`, 순수 SVG · v1.5.1)
 
-![36개 말투 분포](docs/assets/style_distribution.svg)
+![36개 말투 분포](https://raw.githubusercontent.com/haideloong-cyber/ko-maltu-db/main/docs/assets/style_distribution.svg)
 
-![트랙 × 채널 매트릭스](docs/assets/channel_track_matrix.svg)
+![트랙 × 채널 매트릭스](https://raw.githubusercontent.com/haideloong-cyber/ko-maltu-db/main/docs/assets/channel_track_matrix.svg)
 
 ![provenance 구성](docs/assets/provenance_coverage.svg)
 
-![v1.3.2 → v1.5.1 품질 추이](docs/assets/quality_trajectory.svg)
+![v1.3.2 → v1.5.1 품질 추이](https://raw.githubusercontent.com/haideloong-cyber/ko-maltu-db/main/docs/assets/quality_trajectory.svg)
 
 `scripts/generate_charts.py`(표준 라이브러리만, `--check` 지원)로 생성합니다. 같은 파일이 GitHub 저장소 `docs/assets/`에도 있습니다.
 
