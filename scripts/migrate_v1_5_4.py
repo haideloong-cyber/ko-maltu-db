@@ -125,7 +125,7 @@ TURN_FIX: dict[str, dict[int, dict[str, Any]]] = {
 AVOID_FIX: dict[str, list[tuple[str, str]]] = {
     "p0003_dialect_chungcheong": [
         ("여기서 쭉 가시다가 편의점 나오면 왼쪽으로 꺾으셔유. 그려유 조금만 더 가시면 돼유.",
-         "해당 목적지까지의 경로를 알려 드리는 것이 좋겠습니다. 천천히 확인하십시오."),
+         "위 목적지까지의 경로를 알려 드리는 것이 좋겠습니다. 천천히 확인하십시오."),
     ],
     "p0012_dialect_gangwon": [
         ("얼마드래요? 거스름돈도 챙겨 주시우.",

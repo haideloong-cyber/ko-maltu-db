@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ko-maltu-db v1.5.6 Train vs Eval Unseen 누수 감사 (표준 라이브러리만 사용).
+"""ko-maltu-db v1.5.7 Train vs Eval Unseen 누수 감사 (표준 라이브러리만 사용).
 
 두 가지 범위를 감사합니다.
 1. `sheets` — `data/sheets/virtual_sheets_train.jsonl`(80종) vs
@@ -524,7 +524,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
     """누수 감사 결과를 사람이 읽는 Markdown 리포트로 만든다 (--md)."""
     lines: list[str] = []
     add = lines.append
-    add("# ko-maltu-db v1.5.6 Train vs Eval Unseen 누수 감사 리포트")
+    add("# ko-maltu-db v1.5.7 Train vs Eval Unseen 누수 감사 리포트")
     add("")
     add(
         f"- 임계치(threshold): **{report['threshold']}** (기본값 0.99 → 0.92 하향, v1.0.0)"
@@ -608,7 +608,11 @@ def render_markdown_report(report: dict[str, Any]) -> str:
             "SFT char3/char4/word3/word4 containment는 92.22/80.45/22.26/11.99%였다. v1.5.6 Cycle 5 감사"
             "(직업 페르소나 템플릿 누수 45건 교정 · avoid_examples 0.9+ 근접쌍 189건 교체·첫 어절/첫 글자"
             " 2,295건 분산 · human p0120 1건 교정) 이후에도 같은 7쌍(최고 0.9630)·0.95 2쌍·0.90 18쌍(신규 0)이며,"
-            " SFT char3/char4/word3/word4 containment는 92.22/80.48/22.31/12.03%다."
+            " SFT char3/char4/word3/word4 containment는 92.22/80.48/22.31/12.03%였다. v1.5.7 Cycle 6 감사"
+            "(avoid_examples 0.9+ 근접쌍 63건 교체 · 선두 어절 다음/해당/배달 변주 · 첫 글자 이/아/오"
+            " 분산(자연 변주+담화 표지)·DPO hard-negative 의미군 호환 슬롯화·첫 글자 분산 — text 교정 0) 이후에도"
+            " 같은 7쌍(최고 0.9630)·0.95 2쌍·0.90 18쌍(신규 0)이며, SFT char3/char4/word3/word4 containment는"
+            " 92.22/80.48/22.31/12.03%다."
         )
     add("")
     add("## 4. 임계치 이상 전체 쌍 목록")
@@ -639,7 +643,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="ko-maltu-db v1.5.6 Train vs Eval Unseen 누수 감사")
+    ap = argparse.ArgumentParser(description="ko-maltu-db v1.5.7 Train vs Eval Unseen 누수 감사")
     ap.add_argument("--data-dir", type=Path, default=DATA_DIR)
     ap.add_argument(
         "--sft-train",

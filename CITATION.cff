@@ -322,14 +322,35 @@ abstract: >-
   dpo_train_balanced.jsonl SHA256 is now f5106a20... (23,694 pairs,
   36,824,457 bytes; three byte-exact parts 8,075/7,961/7,658 lines,
   MATCH: True).
+  v1.5.7 is a Cycle 6 audit release (record count, file count, sheet count and
+  provenance unchanged: 10,866 records, 39 data files, 100 sheets, human 108 /
+  synthetic_edited 10,758; human 108 texts untouched). avoid_examples 0.9+
+  pairs shrank from 90 to 26 (deul 11, jinhaeng 9, other 6; 63 replaced,
+  20,476/20,476 unique kept, v1.2.1 pinned g4003/g4005 kept, max 0.987) and
+  leading phrases were redistributed (다음 311->99, 해당 246->74, 배달 244->171;
+  816 natural 이/아/오 first-char variations + 187 formal discourse markers):
+  avoid first-char top-1 이 3.41% -> 배 2.18% (447), first-word top-1 다음
+  1.52% -> 그 1.12% (230), unique first words 2,090 -> 2,138. DPO taboo_word
+  hard negatives use semantic-group compatible slots (fantasy->thing,
+  tech->tech, econ->money): noun substitution 1,764 -> 43 (thing 42, money 1),
+  1,998 pairs fall back to natural context clauses, incompatible 0, second
+  pass non-noun substitution removed, 고정 종결 그렇게 하오/하거라 7 -> 0; all
+  four sheet-violation invariants keep rejected_over_max 0 / chosen_over_max 0
+  / not_detected 0. DPO rejected first-char skew recovered: 이 1,022 (4.31%)
+  -> 그 648 (2.73%), unique first chars 411 -> 423, unique first words
+  2,377 -> 2,397. Leakage stays at 7 intended parallel pairs (max 0.9630,
+  0.95: 2, 0.90: 18); SFT char3/char4/word3/word4 containment
+  92.22/80.48/22.31/12.03%; dpo_train_balanced.jsonl SHA256 is now 00546e02...
+  (23,694 pairs, 36,859,345 bytes; three byte-exact parts 8,072/7,958/7,664
+  lines, MATCH: True).
 authors:
   - family-names: Kim
     given-names: Jaehyeon
     alias: haideloong-cyber
     website: "https://github.com/haideloong-cyber"
 license: CC-BY-4.0
-version: 1.5.6
-date-released: 2026-12-29
+version: 1.5.7
+date-released: 2026-12-30
 url: "https://github.com/haideloong-cyber/ko-maltu-db"
 repository-code: "https://github.com/haideloong-cyber/ko-maltu-db"
 identifiers:

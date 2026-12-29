@@ -15,7 +15,7 @@
 <text x="50.0" y="282.0" font-size="13" fill="#1f2933" font-weight="400" text-anchor="start">· 리라이트 36건 + 생성형 72건</text>
 <text x="50.0" y="310.0" font-size="13" fill="#1f2933" font-weight="400" text-anchor="start">· 검수 결과: 원문 통과 94건 + 사람 직접 수정 14건</text>
 <text x="50.0" y="338.0" font-size="13" fill="#1f2933" font-weight="400" text-anchor="start">· 채널: spoken 42 · chat 40 · email 26</text>
-<text x="50.0" y="366.0" font-size="13" fill="#1f2933" font-weight="400" text-anchor="start">· v1.5.1 8건 · v1.5.2 95건 · v1.5.3 43건 · v1.5.4 경험·역할 반전 56건 · avoid 머리말 2,448건 · v1.5.5 응대자 화법 150건 · avoid 반복 가족 452건 · v1.5.6 직업 템플릿 누수 45건 · avoid 반복 가족 189건</text>
+<text x="50.0" y="366.0" font-size="13" fill="#1f2933" font-weight="400" text-anchor="start">· v1.5.1 8건 · v1.5.2 95건 · v1.5.3 43건 · v1.5.4 경험·역할 반전 56건 · avoid 머리말 2,448건 · v1.5.5 응대자 화법 150건 · avoid 반복 가족 452건 · v1.5.6 직업 템플릿 누수 45건 · avoid 반복 가족 189건 · v1.5.7 avoid 0.9+ 63쌍 교체 · 첫 글자 이/아/오 분산 1,003항목</text>
 <rect x="492.0" y="196.0" width="476.0" height="224.0" fill="#f5f8fb" rx="8" opacity="1.0"/>
 <text x="510.0" y="224.0" font-size="16" fill="#1f2933" font-weight="700" text-anchor="start">synthetic_edited 10,758건 구성</text>
 <text x="510.0" y="254.0" font-size="13" fill="#1f2933" font-weight="400" text-anchor="start">· Track A 리라이트 5,000 − human 36 = 4,964건</text>
@@ -23,6 +23,6 @@
 <text x="510.0" y="310.0" font-size="13" fill="#1f2933" font-weight="400" text-anchor="start">· Track C 멀티턴 1,040 대화 · Track D 긴 호흡 26 대화</text>
 <text x="510.0" y="338.0" font-size="13" fill="#1f2933" font-weight="400" text-anchor="start">· Track E 감정 변주 100건 · Track F 거친 입력 방어 100건</text>
 <text x="510.0" y="366.0" font-size="13" fill="#1f2933" font-weight="400" text-anchor="start">· 캐릭터 시트 100종(별도) — 전부 synthetic_edited</text>
-<text x="32.0" y="454.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">데이터: data/ (v1.5.6) · provenance는 모든 레코드에 명시 · 생성: scripts/generate_charts.py</text>
+<text x="32.0" y="454.0" font-size="11" fill="#5b6770" font-weight="400" text-anchor="start">데이터: data/ (v1.5.7) · provenance는 모든 레코드에 명시 · 생성: scripts/generate_charts.py</text>
 </g>
 </svg>

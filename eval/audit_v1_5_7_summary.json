@@ -1,5 +1,5 @@
 {
- "version": "v1.5.6",
+ "version": "v1.5.7",
  "records": 10866,
  "generative_responder_role": {
   "count": 0,
@@ -35,62 +35,61 @@
  "avoid": {
   "avoid_count": 20476,
   "avoid_unique": 20476,
-  "pairs_ge_threshold": 90,
-  "records_with_pair": 89,
+  "pairs_ge_threshold": 26,
+  "records_with_pair": 26,
   "families": {
-   "other": 15,
-   "dangsin": 6,
-   "deul": 42,
-   "jinhaeng": 27
+   "other": 6,
+   "deul": 11,
+   "jinhaeng": 9
   },
-  "max_similarity": 0.9885,
-  "first_word_unique": 2090,
+  "max_similarity": 0.987,
+  "first_word_unique": 2138,
   "first_word_top5": [
    [
-    "다음",
-    311
+    "그",
+    230
    ],
    [
-    "해당",
-    246
+    "새",
+    184
    ],
    [
     "배달",
-    244
+    171
    ],
    [
-    "그",
-    221
+    "약속",
+    163
    ],
    [
-    "이",
-    191
+    "감정은",
+    161
    ]
   ],
-  "first_word_top1_share": 0.0152,
+  "first_word_top1_share": 0.0112,
   "first_char_top5": [
    [
-    "이",
-    698
-   ],
-   [
-    "아",
-    613
-   ],
-   [
     "배",
-    509
+    447
    ],
    [
-    "오",
-    464
+    "시",
+    388
    ],
    [
     "그",
-    379
+    388
+   ],
+   [
+    "내",
+    382
+   ],
+   [
+    "새",
+    368
    ]
   ],
-  "first_char_top1_share": 0.0341
+  "first_char_top1_share": 0.0218
  },
  "dpo": {
   "exists": true,
@@ -100,58 +99,71 @@
   "by_type": {
    "avoid_example": 16586,
    "wrong_addressing": 1192,
-   "taboo_word": 2050,
-   "modern_slang": 2050,
-   "ending_mismatch": 1816
+   "taboo_word": 2052,
+   "modern_slang": 2051,
+   "ending_mismatch": 1813
   },
-  "first_word_unique": 2377,
+  "first_word_unique": 2397,
   "first_word_top5": [
    [
-    "오늘",
-    457
-   ],
-   [
     "안녕하세요,",
-    383
-   ],
-   [
-    "다음",
-    350
-   ],
-   [
-    "이",
-    302
-   ],
-   [
-    "이번",
-    301
-   ]
-  ],
-  "first_word_top1_share": 0.0193,
-  "first_char_unique": 411,
-  "first_char_top5": [
-   [
-    "이",
-    1022
-   ],
-   [
-    "오",
-    913
-   ],
-   [
-    "아",
-    850
+    380
    ],
    [
     "그",
-    522
+    256
+   ],
+   [
+    "내일",
+    220
+   ],
+   [
+    "새",
+    172
+   ],
+   [
+    "다음",
+    171
+   ]
+  ],
+  "first_word_top1_share": 0.016,
+  "first_char_unique": 423,
+  "first_char_top5": [
+   [
+    "그",
+    648
+   ],
+   [
+    "어",
+    559
    ],
    [
     "안",
-    519
+    536
+   ],
+   [
+    "내",
+    484
+   ],
+   [
+    "주",
+    475
    ]
   ],
-  "first_char_top1_share": 0.0431
+  "first_char_top1_share": 0.0273
+ },
+ "taboo_slot_quality": {
+  "count": 2052,
+  "compatible_slot_substitution": 43,
+  "incompatible_slot_substitution": 0,
+  "gwoin_pronoun": 11,
+  "context_fallback": 1998,
+  "legacy_fixed_ending": 0,
+  "slot_classes": {
+   "thing": 42,
+   "money": 1
+  },
+  "incompatible_examples": []
  },
  "dpo_sheet_quality": {
   "wrong_addressing": {
@@ -161,19 +173,19 @@
    "violation_not_detected": 0
   },
   "taboo_word": {
-   "count": 2050,
+   "count": 2052,
    "rejected_over_max": 0,
    "chosen_over_max": 0,
    "violation_not_detected": 0
   },
   "modern_slang": {
-   "count": 2050,
+   "count": 2051,
    "rejected_over_max": 0,
    "chosen_over_max": 0,
    "violation_not_detected": 0
   },
   "ending_mismatch": {
-   "count": 1816,
+   "count": 1813,
    "rejected_over_max": 0,
    "chosen_over_max": 0,
    "violation_not_detected": 0

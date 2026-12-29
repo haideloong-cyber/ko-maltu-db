@@ -124,6 +124,9 @@ _HANGUL_PARTICLES: tuple[str, ...] = (
     "은", "는", "이", "가", "을", "를", "의", "에", "께", "도", "만", "와", "과",
 )
 _EDGE_PUNCT = ",.!?…~\"'“”‘’()[]"
+# v1.5.7: DPO rejected 첫 글자 쏠림(이/오/아) 회복 — 이 문자로 시작하는 chosen은
+# 접두·호명 배치를 선택해 첫 글자를 다른 음절로 분산한다.
+_HEAVY_FIRST_CHARS: frozenset[str] = frozenset({"이", "오", "아"})
 _NOUN_STOPWORDS: frozenset[str] = frozenset({
     "오늘", "내일", "어제", "지금", "이번", "다음", "주말", "오후", "오전", "정말", "너무",
     "좀", "한번", "하나", "둘", "셋", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열",
@@ -185,6 +188,93 @@ _VERB_TAIL_RE = re.compile(
 )
 
 
+# v1.5.7: 금기어 의미군 × 호환 슬롯 클래스 — 의미가 어울리지 않는 명사 자리 치환을 막고,
+# 호환 슬롯이 없으면 문맥 fallback 문장으로 보낸다.
+_TABOO_SEMANTIC_GROUP: dict[str, str] = {
+    "마법": "fantasy", "드래곤": "fantasy", "포션": "fantasy", "마법진": "fantasy", "광선검": "fantasy",
+    "주술": "fantasy", "초능력": "fantasy", "우주선": "fantasy",
+    "스마트폰": "tech", "인터넷": "tech", "와이파이": "tech", "로봇": "tech", "복사기": "tech",
+    "전자결재": "tech", "전기": "tech", "자동문": "tech", "기차": "tech", "드론": "tech",
+    "챗봇": "tech", "스마트워치": "tech", "빨래방앱": "tech", "앱": "tech", "홀로그램": "tech",
+    "사이보그": "tech",
+    "주식": "econ", "신탁": "econ",
+}
+# 슬롯 명사 → 의미 클래스 (여기 없는 명사는 호환 슬롯으로 보지 않는다)
+_SLOT_LEXICON: dict[str, str] = {}
+for _cls, _words in {
+    "person": (
+        "사람", "사람들", "손님", "손님들", "가족", "친구", "동료", "팀장", "팀장님", "기사", "기사님",
+        "의사", "약사", "간호사", "이웃님", "상사", "배달원", "회원", "어른", "할머니", "할아버지",
+        "동생", "주인", "직원", "선생님", "아이", "아이들", "자녀", "엄마", "아빠", "부모님", "후배",
+        "선배", "손주", "사장님", "사장", "원장", "부장", "과장", "대리", "팀원", "고객", "알바",
+        "아르바이트", "아들", "딸", "남편", "아내", "언니", "오빠", "형", "누나", "조카", "사원", "멤버",
+    ),
+    "thing": (
+        "물건", "선물", "사진", "가방", "음료", "서류", "자료", "보고서", "국물", "케이크", "지갑",
+        "제품", "강아지", "신발", "과일", "상자", "소포", "계란", "빵", "김치", "운동화", "시계", "조각",
+        "생선", "고기", "도시락", "도구", "간식", "책", "컵", "꽃", "옷", "사과", "케이블", "열쇠", "봉투",
+        "케이스", "피자", "치킨", "반찬", "재료", "약", "밥", "술", "쿠키", "과자", "머리카락", "유리",
+        "니트", "화분", "선풍기", "가전제품", "식사", "메뉴", "도넛", "아메리카노", "라면",
+        "샌드위치", "필통", "노트", "공책", "펜", "마우스", "키보드", "이불", "베개", "수건", "양말",
+        "모자", "장갑", "목걸이", "반지", "화장품", "사탕", "초콜릿", "아이스크림", "우유", "주스",
+    ),
+    "abstract": (
+        "회의", "마감", "환불", "이사", "기간", "오타", "오류", "모임", "계약", "여행", "야근", "영화",
+        "색상", "포장", "학원", "인사", "등급", "업무", "재택근무", "식대", "운동", "상태", "사용감",
+        "발표", "진료", "구독", "주소", "방식", "상담", "분담", "근무", "파티", "공기", "불편", "수수료",
+        "취소", "등산", "강의", "정산", "회식", "산책", "체크인", "반납", "적용", "예산", "사회", "시험",
+        "불량", "고민", "순서", "휴가", "이슈", "고장", "인원", "제안", "돌봄", "사이즈", "강습", "상품권",
+        "예정일", "집안일", "미팅", "선약", "참석", "숙제", "연회", "진행", "축의금", "농담", "소개팅",
+        "노선", "문서", "연락처", "흐름", "소식", "소음", "정리", "집들이", "수업", "기한", "수술", "장사",
+        "출발", "신청", "내역", "양식", "결제", "냄새", "용량", "나들이", "숙소", "정신", "실수", "차액",
+        "순간", "의견", "일정표", "문의", "활동", "뒷정리", "편집", "정원", "대청소", "변경", "발급",
+        "교환", "보름", "월급", "면접", "소풍", "캠핑", "드라마", "검진", "시술", "연차", "출근", "퇴근",
+        "장보기", "설거지", "청소", "빨래", "요리", "공부", "작업", "과제", "조별과제", "회의록", "보고",
+        "확인", "검토", "수정", "작성", "제출", "공지", "설명", "축하", "위로", "격려", "조언", "부탁",
+        "약속", "드라이브", "등원", "하원", "등교", "퇴근길", "출근길", "복귀", "이동", "수리",
+        "설치", "배차", "운행", "정차", "예매", "발권", "탑승", "하차", "환승",
+    ),
+    "tech": (
+        "전화", "문자", "메시지", "화면", "앱", "인터넷", "컴퓨터", "노트북", "핸드폰", "휴대폰",
+        "파일", "영상", "링크", "코드", "로그", "버그", "프로그램", "기기", "설치", "접속", "계정",
+        "비밀번호", "이메일", "배터리", "충전기", "와이파이", "데이터", "알림", "사진첩", "카메라",
+    ),
+    "money": (
+        "가격", "요금", "환불", "결제", "계좌", "카드", "송금", "입금", "잔액", "비용", "금액", "월급",
+        "세금", "보험", "쿠폰", "포인트", "적립", "위약금", "배송비", "택배비", "정산금", "식대", "용돈",
+        "과태료", "전기요금", "할인", "영수증", "현금영수증", "수수료", "구독료", "예산", "차액", "할부",
+        "배달비", "무료배송", "상품권", "축의금", "보증금", "예약금", "수강료", "회비", "급여", "보상",
+    ),
+    "place": (
+        "회의실", "집", "회사", "학교", "병원", "약국", "가게", "매장", "시장", "카페", "식당", "은행",
+        "역", "공항", "공원", "사무실", "주차장", "강의실", "거실", "주방", "화장실", "마당", "객실",
+        "열람실", "사물함", "뒷줄", "자리", "국밥집", "빵집", "고깃집", "한정식집", "수영장", "도서관",
+        "미용실", "세탁소", "편의점", "펜션", "숙소", "정류장", "터미널", "매표소", "입구", "출구",
+    ),
+}.items():
+    for _w in _words:
+        _SLOT_LEXICON.setdefault(_w, _cls)
+# 의미군별 호환 슬롯 클래스 점수 (0이면 호환 슬롯 아님 → 문맥 fallback)
+# v1.5.7: 의미군 충돌("드래곤 소음"·"인터넷을 떨어뜨렸네")을 막기 위해 판타지=사물,
+# 현대기술=기술, 경제=금전 클래스만 호환으로 둔다.
+_TABOO_SLOT_COMPAT: dict[str, dict[str, int]] = {
+    "fantasy": {"thing": 3},
+    "tech": {"tech": 3},
+    "econ": {"money": 3},
+}
+
+
+def _slot_compat_score(word: str, noun: str) -> int:
+    """금기어 의미군과 슬롯 명사 의미 클래스의 호환 점수(호환 없으면 0)."""
+    group = _TABOO_SEMANTIC_GROUP.get(word)
+    if not group:
+        return 0
+    cls = _SLOT_LEXICON.get(noun)
+    if not cls:
+        return 0
+    return _TABOO_SLOT_COMPAT.get(group, {}).get(cls, 0)
+
+
 def _has_batchim(text: str) -> bool:
     if not text:
         return False
@@ -225,18 +315,18 @@ def _split_particle(token: str) -> tuple[str, str, str]:
 
 
 def _inject_word(line: str, word: str, sheet: dict[str, Any] | None = None) -> str:
-    """v1.5.4: 문법을 해치지 않게 명사 어절 하나를 금기어로 치환한다.
+    """v1.5.7: 조사가 붙은 호환 슬롯 명사 하나에 금기어를 넣고, 없으면 문맥 fallback.
 
-    v1.5.3까지는 첫 어절 뒤에 금기어를 그대로 끼워 넣어 "손님, 빨래방앱 맡기신 코트는…"
-    같은 비문이 4,064쌍 중 대부분을 만들었다. 이제는 (1) 조사가 붙은 명사 어절 하나를
-    금기어(+조사)로 바꾸고, (2) 없으면 명사 어절 하나를 바꾸고, (3) 그래도 없으면
-    마지막 종결어미를 건드리지 않는 짧은 문장을 앞에 붙인다.
+    v1.5.6까지의 2차(조사 없는 어절) 치환은 용언·부사("챙겨→드래곤", "잘못→신탁")를
+    명사로 오인해 비문을 만들었다. v1.5.7은 (1) 조사가 붙은 명사 어절만 후보로 보고
+    (2) 금기어 의미군(판타지/현대기술/경제)과 호환되는 슬롯 클래스(사람·사물·추상·기술·
+    금전·장소) 점수가 가장 높은 자리를 고르고 (3) 호환 슬롯이 없으면 문맥 fallback 문장을 붙인다.
     """
     if word in ("킹받다", "어쩔"):
         prefix = "정말 킹받다. " if word == "킹받다" else "어쩔 수 없다. "
         return prefix + line
     tokens = line.split(" ")
-    # 1차: 조사가 붙은 명사 어절 (v1.5.5: 장소·시간·신체·추상 어절은 보호)
+    best: tuple[int, int] | None = None
     for i, tok in enumerate(tokens):
         if i == 0 and ("," in tok or "!" in tok or "?" in tok):
             continue  # 호칭 어절은 건드리지 않는다
@@ -249,33 +339,17 @@ def _inject_word(line: str, word: str, sheet: dict[str, Any] | None = None) -> s
             continue
         if not all("가" <= ch <= "힣" for ch in noun):
             continue
+        score = _slot_compat_score(word, noun)
+        if score <= 0:
+            continue
+        if best is None or score > best[0]:
+            best = (score, i)
+    if best is not None:
+        i = best[1]
+        noun, particle, tail = _split_particle(tokens[i])
         new_tokens = list(tokens)
         new_tokens[i] = word + _adjust_particle(word, particle) + tail
         return " ".join(new_tokens)
-    # 2차: 조사 없는 명사 어절(용언처럼 보이지 않는 어절)
-    for i, tok in enumerate(tokens):
-        if i == 0 and ("," in tok or "!" in tok or "?" in tok or "…" in tok):
-            continue
-        _n2, _p2, _t2 = _split_particle(tok)
-        if _p2:
-            continue  # 1차에서 보호 목록으로 건너뛴 조사 어절은 2차에서도 건드리지 않는다
-        core = tok.rstrip(_EDGE_PUNCT)
-        tail = tok[len(core):]
-        if len(core) < 2 or core in _NOUN_STOPWORDS or core in _PROTECTED_SLOT_NOUNS:
-            continue
-        if not all("가" <= ch <= "힣" for ch in core):
-            continue
-        if _VERB_TAIL_RE.search(core) or _ADVERB_TAIL_RE.search(core):
-            continue
-        if _has_batchim(word) != _has_batchim(core):
-            # 받침이 다르면 조사 없는 어절에서도 자연스럽게 읽히도록 주제 조사를 붙인다.
-            new_tokens = list(tokens)
-            new_tokens[i] = word + _adjust_particle(word, "은") + tail
-            return " ".join(new_tokens)
-        new_tokens = list(tokens)
-        new_tokens[i] = word + tail
-        return " ".join(new_tokens)
-    # 3차(v1.5.6): 치환할 명사가 없으면 금기어별로 문맥에 어울리는 짧은 문장을 여러 변형 중에서 골라 붙인다.
     return _taboo_fallback(line, word, sheet)
 
 
@@ -325,7 +399,10 @@ def _pick_by_rotation(options: list[str], line: str) -> str:
 
 
 def corrupt_wrong_addressing(sheet: dict[str, Any], line: str | None = None) -> str:
-    """호칭 실수: 유효 호칭을 forbidden_terms로 바꾼다(없으면 명사 어절을 치환)."""
+    """호칭 실수: 유효 호칭을 forbidden_terms로 바꾼다(없으면 명사 어절을 치환).
+
+    v1.5.7: 첫 글자가 쏠린 문자(이/오/아)로 시작하는 문장은 호명을 문장 앞에 두어 첫 글자를 분산한다.
+    """
     src = str(sheet["sample_line"]) if line is None else str(line)
     rules = sheet.get("addressing_rules", {})
     forbidden = [str(x) for x in rules.get("forbidden_terms", []) if x]
@@ -334,6 +411,8 @@ def corrupt_wrong_addressing(sheet: dict[str, Any], line: str | None = None) -> 
     wrong = _pick_by_rotation(forbidden, src)
     target = str(rules.get("target_term", ""))
     self_term = str(rules.get("self_term", ""))
+    if src[:1] in _HEAVY_FIRST_CHARS:
+        return _fallback_wrong_addressing(sheet, src, wrong, prefer_head=True)
     new_line = _replace_standalone_term(src, target, wrong)
     if new_line is None:
         new_line = _replace_standalone_term(src, self_term, wrong)
@@ -350,8 +429,23 @@ _NON_VOCATIVE_HEADS: frozenset[str] = frozenset({
 })
 
 
-def _fallback_wrong_addressing(sheet: dict[str, Any], src: str, wrong: str) -> str:
+def _fallback_wrong_addressing(sheet: dict[str, Any], src: str, wrong: str, prefer_head: bool = False) -> str:
     tokens = src.split(" ")
+    max_chars = sheet.get("max_sentence_chars") if isinstance(sheet, dict) else None
+    budget = max_chars if isinstance(max_chars, int) and not isinstance(max_chars, bool) and max_chars > 0 else 0
+    # v1.5.7: 첫 글자 분산(prefer_head) — 문장 앞 호격 교체나 앞 호명을 먼저 쓴다.
+    if prefer_head:
+        for i, tok in enumerate(tokens[:3]):
+            if tok.endswith(",") and len(tok) > 1:
+                head = tok[:-1].rstrip()
+                if head in _NON_VOCATIVE_HEADS or head.endswith(("습니다", "니다", "요", "까")):
+                    continue
+                new_tokens = list(tokens)
+                new_tokens[i] = wrong + ","
+                return " ".join(new_tokens)
+        head_cand = f"{wrong}, {src}"
+        if not budget or len(head_cand.strip()) <= budget:
+            return head_cand
     # 1) 문장 앞쪽(첫 3어절)에 이미 자리 잡은 호격을 바꾸면 이중 호명이 생기지 않는다.
     for i, tok in enumerate(tokens[:3]):
         if i == 0 and not tok.endswith(","):
@@ -369,8 +463,6 @@ def _fallback_wrong_addressing(sheet: dict[str, Any], src: str, wrong: str) -> s
         if head not in _NON_VOCATIVE_HEADS:
             return wrong + ", " + " ".join(tokens[1:])
     # 3) 문장 끝 호격(자연스러운 호명)이 길이 예산 안에 들면 뒤에 붙이고, 아니면 앞에 붙인다.
-    max_chars = sheet.get("max_sentence_chars") if isinstance(sheet, dict) else None
-    budget = max_chars if isinstance(max_chars, int) and not isinstance(max_chars, bool) and max_chars > 0 else 0
     base = src.rstrip()
     m = re.search(r"([.!?…])$", base)
     if m:
@@ -397,14 +489,17 @@ _SELF_TO_GWOIN: dict[str, str] = {
 }
 _ENDING_TABOO_CLAUSES: dict[str, str] = {"하오": "그렇게 하오.", "하거라": "그렇게 하거라."}
 # v1.5.6: 종결어미 금기어(하오·하거라) 문장을 여러 변형으로 분산
+# v1.5.7: 고정 종결 "그렇게 하오."·"그렇게 하거라."를 변형에서 제거하고 짧은 변형 추가 → 잔여 0
 _ENDING_TABOO_CLAUSE_VARIANTS: dict[str, tuple[str, ...]] = {
     "하오": (
-        "그렇게 하오.", "확인하오.", "알겠소? 그리 하오.", "잘 들어 두오.", "다시 말하오.",
+        "확인하오.", "알겠소? 그리 하오.", "잘 들어 두오.", "다시 말하오.",
         "오늘은 여기까지 하오.", "이만 마치겠소. 그리 하오.", "부디 조심하오.", "알아서 하오.", "명심하오.",
+        "그리 하오.", "잘 챙기시오.", "여기까지 하오.",
     ),
     "하거라": (
-        "그렇게 하거라.", "확인하거라.", "알아서 하거라.", "명심하거라.", "어서 다녀오거라.",
+        "확인하거라.", "알아서 하거라.", "명심하거라.", "어서 다녀오거라.",
         "조심하거라.", "잘 챙기거라.", "다시는 그러지 말거라.", "힘내거라.", "부디 행복하거라.",
+        "잘 들어 두거라.", "어서 가거라.",
     ),
 }
 # v1.5.5: 현대 슬랭은 명사 자리 치환 대신 감탄구 문장으로 문맥 이질성을 없앤다.
@@ -537,8 +632,17 @@ def _taboo_clauses(word: str) -> tuple[str, ...]:
 
 
 def _taboo_fallback(line: str, word: str, sheet: dict[str, Any] | None = None) -> str:
-    """v1.5.6: 금기어 fallback — 문장 뒤에 붙이는 변형을 기본으로 하고 길이 초과 시 앞에 붙이거나 절삭한다."""
+    """v1.5.7: 금기어 fallback — 문장 뒤·앞 중 길이에 맞는 문맥 문장을 붙인다.
+
+    v1.5.6은 뒤 붙임이 기본이었다. v1.5.7은 첫 글자가 이/오/아로 쏠린 문장은 앞 접두를 먼저 시도해
+    DPO rejected 첫 글자를 분산한다.
+    """
+    prefer_prepend = line[:1] in _HEAVY_FIRST_CHARS
     if word == "과인":
+        if prefer_prepend:
+            out = _fit_prepend(sheet, line, _rotate_by_hash(_GWOIN_PREFIX_TEMPLATES, line, "gp"))
+            if out:
+                return out
         out = _fit_append(sheet, line, _rotate_by_hash(_GWOIN_SUFFIX_TEMPLATES, line, "g"))
         if out:
             return out
@@ -547,10 +651,14 @@ def _taboo_fallback(line: str, word: str, sheet: dict[str, Any] | None = None) -
             return out
         return line
     clauses = _taboo_clauses(word)
+    prefix_opts = _TABOO_FALLBACK_PREFIX_TEMPLATES.get(word) or tuple(c + " " for c in clauses[:4])
+    if prefer_prepend:
+        out = _fit_prepend(sheet, line, _rotate_by_hash(prefix_opts, line, "p"))
+        if out:
+            return out
     out = _fit_append(sheet, line, _rotate_by_hash(clauses, line, "s"))
     if out:
         return out
-    prefix_opts = _TABOO_FALLBACK_PREFIX_TEMPLATES.get(word) or tuple(c + " " for c in clauses[:4])
     out = _fit_prepend(sheet, line, _rotate_by_hash(prefix_opts, line, "p"))
     if out:
         return out
@@ -604,7 +712,10 @@ def corrupt_modern_slang(sheet: dict[str, Any], line: str | None = None) -> str:
     s_clauses = _rotate_by_hash(suffix, src, "ss") if suffix else []
     p_clauses = _rotate_by_hash(prefix, src, "pp") if prefix else []
     # 4/5는 문장 뒤(첫 어절을 원문 그대로 둠), 1/5은 문장 앞 접두.
+    # v1.5.7: 첫 글자가 이/오/아로 쏠린 문장은 앞 접두를 택해 첫 글자를 분산한다.
     prefer_suffix = (int(hashlib.sha1(("pos:" + src).encode("utf-8")).hexdigest()[:8], 16) % 5) != 0
+    if src[:1] in _HEAVY_FIRST_CHARS:
+        prefer_suffix = False
     order = ((s_clauses, p_clauses) if prefer_suffix else (p_clauses, s_clauses))
     for clauses in order:
         if not clauses:
@@ -669,6 +780,11 @@ def corrupt_ending_mismatch(sheet: dict[str, Any], line: str | None = None) -> s
     max_chars = sheet.get("max_sentence_chars")
     budget = max_chars if isinstance(max_chars, int) and not isinstance(max_chars, bool) and max_chars > 0 else 0
     base = src.rstrip()
+    # v1.5.7: 첫 글자가 이/오/아로 쏠린 문장은 금지 종결 문장을 문장 앞에 두어 첫 글자를 분산
+    if src[:1] in _HEAVY_FIRST_CHARS:
+        out = _fit_prepend(sheet, src, _rotate_by_hash(clauses, src, "em"))
+        if out:
+            return out
     for clause in clauses:
         cand = base + " " + clause
         if not budget or len(cand.strip()) <= budget:

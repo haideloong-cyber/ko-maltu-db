@@ -1,4 +1,4 @@
-# ko-maltu-db 도구 가이드 (v1.5.6)
+# ko-maltu-db 도구 가이드 (v1.5.7)
 
 이 문서는 `README.md`에서 분리한 상세 도구 사용법입니다. 현재 데이터 규모·빠른 시작은 [README.md](../README.md), 데이터 구성·포맷은 [DATA_REFERENCE.md](DATA_REFERENCE.md), 버전별 변경 기록은 [CHANGELOG.md](../CHANGELOG.md)를 참고하세요.
 
@@ -38,7 +38,7 @@ print(bundle["taboo_words"], bundle["avoid_words"])
 
 ```bash
 python3 scripts/validate.py              # 6트랙 자동 라우팅 검증 · 0 errors면 통계 출력 (v1.2.0 경고는 비치명)
-python3 -m unittest discover -s tests -v # 단위 테스트 전체 (v1.5.6 tests/test_v1_5_6.py 포함 · tests/test_v1_5_5.py · tests/test_v1_5_4.py · tests/test_v1_5_3.py · tests/test_v1_5_2.py 포함)
+python3 -m unittest discover -s tests -v # 단위 테스트 전체 (v1.5.7 tests/test_v1_5_7.py 포함 · tests/test_v1_5_6.py · tests/test_v1_5_5.py · tests/test_v1_5_4.py · tests/test_v1_5_3.py · tests/test_v1_5_2.py 포함)
 ```
 
 `validate.py`는 3개 스키마의 `type`, `required`, `enum`, `minLength`, `maxLength`, `pattern`, `items`, `minItems`, `maxItems`, `uniqueItems`, `additionalProperties`를 모두 실제로 검증합니다. 트랙 A는 추가로 중복 `id`·`(group_id, style)`·`text`, `base_text == text`, 그룹 내 `domain`/`category`/`situation`/`base_text` 일관성을 검사합니다(`relationship` 가변성은 의도된 설계로 제외). 트랙 B·C는 중복 `id`·중복 `text`, 번역투 금지어, `verified: true`, 트랙 C의 턴 번호 연속성·화자 A/B 교대까지 검사하며, 트랙을 넘어 `id`·발화 `text`가 겹치지 않는지도 확인합니다. `validate.py`는 폴더 구조를 보고 자동으로 라우팅합니다(`data/generative/`→생성형, `data/multiturn/`→멀티턴, 그 외→리라이트). v1.0.0부터는 **교차 검증 규칙 3종**(반말 어미+높임 호칭 충돌, 금기어·허용/금지 어미 불일치, `max_sentence_chars` 초과)도 함께 검사합니다. 함수 단위: `find_informal_honorific_conflicts(text, style=)` · `find_ending_rule_conflicts(sheet)` · `validate_constrained_text(...)` · `validate_record_against_sheet(rec, sheet)`.
@@ -119,10 +119,10 @@ python3 scripts/export_dpo.py --sheet-format json --out dist/dpo_all.jsonl --sho
 | `rejection_type` | 건수 | 생성 방식 |
 | --- | ---: | --- |
 | `avoid_example` | 20,024 | 3트랙 10,640건(트랙 D·E·F 제외)의 모든 `avoid_examples` 항목을 `rejected`로 승격, `chosen`은 정답 발화(멀티턴은 첫 응답자 B 턴) |
-| `wrong_addressing` | 1,448 | 시트 `sample_line` 100쌍 + 실제 레코드 기반 1,348쌍: 유효 호칭(`self_term`/`target_term`)을 `forbidden_terms`로 교체(1음절 대명사는 활용형만, 기존 호격 우선 교체·문장 끝/앞 호명 순으로 이중 호명 0; v1.5.6) |
-| `taboo_word` | 2,476 | 시트 `sample_line` 100쌍 + 실제 레코드 기반 2,376쌍: 세계관 금기어(슬랭 제외)를 문장에 삽입(시간·장소·신체·추상·단위·사물 슬롯 보호, 부사·대명사 제외, `과인`은 1인칭 대명사 자리와 서술어 12종·앞 접두 8종, `하오`/`하거라` 10종 종결 문장, fallback 문맥 문장 8종·길이 예산; v1.5.6) |
-| `modern_slang` | 2,476 | 시트 `sample_line` 100쌍 + 실제 레코드 기반 2,376쌍: 현대 슬랭 감탄구를 문장 뒤(기본, 첫 어절 분산)·앞 접두, 길이 초과 시 마지막 문장 절삭(명사 fallback 6쌍; v1.5.6) |
-| `ending_mismatch` | 2,181 | 시트 `sample_line` 100쌍 + 실제 레코드 기반 2,081쌍: `allowed_endings` 종결어미를 `forbidden_endings` 문장으로 교체(`max_sentence_chars` 예산·절삭으로 초과 0; v1.5.5) |
+| `wrong_addressing` | 1,448 | 시트 `sample_line` 100쌍 + 실제 레코드 기반 1,348쌍: 유효 호칭(`self_term`/`target_term`)을 `forbidden_terms`로 교체(1음절 대명사는 활용형만, 기존 호격 우선 교체·문장 끝/앞 호명 순으로 이중 호명 0, 첫 글자 분산을 위해 문장 맨 앞 호명 417쌍; v1.5.7) |
+| `taboo_word` | 2,478 | 시트 `sample_line` 100쌍 + 실제 레코드 기반 2,378쌍: 세계관 금기어(슬랭 제외)를 삽입 — **의미군 호환 슬롯 점수제(v1.5.7)**: 판타지→사물 · 현대기술→기술 · 경제→금전 호환 슬롯이 있을 때만 명사 치환(43쌍), 없으면 문맥 fallback(1,998쌍, `과인` 1인칭 대명사 11쌍 포함, `하오`/`하거라` 고정 종결 0쌍) · 비호환 의미군 치환 0 · 2차 비명사 치환 0 |
+| `modern_slang` | 2,477 | 시트 `sample_line` 100쌍 + 실제 레코드 기반 2,377쌍: 현대 슬랭 감탄구를 문장 뒤·앞 접두(첫 글자 분산으로 접두 738쌍), 길이 초과 시 마지막 문장 절삭(명사 fallback 6쌍; v1.5.7) |
+| `ending_mismatch` | 2,178 | 시트 `sample_line` 100쌍 + 실제 레코드 기반 2,078쌍: `allowed_endings` 종결어미를 `forbidden_endings` 문장으로 교체(`max_sentence_chars` 예산·절삭으로 초과 0; 첫 글자 분산으로 문장 앞 배치 323쌍 · 뒤 1,490쌍; v1.5.7) |
 | **합계** | **28,605** | **시트 위반 비중 30.00% (8,581/28,605)** · train 23,694(시트 위반 7,108 = 30.00%) · eval_unseen 4,911(1,473 = 29.99%) |
 
 - **리밸런싱 규칙**: 스플릿별 `target = round(avoid × 0.30 / 0.70)`로 시트 위반 반례 목표 수를 정하고, `sheet_id × rejection_type` 버킷을 라운드로빈으로 돌며 시트 100종과 위반 유형 4종에 고르게 배분합니다(결정적). 합성 반례는 `chosen`이 해당 지표에서 깨끗한 레코드만 고르고(v1.5.5 `over_max` chosen 제외), `rejected`를 `sheet_lib.analyze_text`로 검사해 의도한 위반이 검출되고 `max_sentence_chars` 안에 드는 것만 채택합니다.
@@ -134,8 +134,8 @@ python3 scripts/split_jsonl.py dist/dpo_train_balanced.jsonl            # 12 MiB
 python3 scripts/split_jsonl.py --verify dist/dpo_train_balanced.jsonl dist/dpo_train_balanced.part*.jsonl
 ```
 
-- Hugging Face 웹 업로더 한도 때문에 단일로 올리지 못하는 `dist/dpo_train_balanced.jsonl`(35.0 MiB · 23,694페어)을 **줄 경계에서만** 나눠 각 조각이 `--max-bytes`(기본 12 MiB) 이하인 `dpo_train_balanced.part1.jsonl`(8,075행 · 12.00 MiB) · `part2.jsonl`(7,961행 · 12.00 MiB) · `part3.jsonl`(7,658행 · 11.12 MiB)로 저장합니다. 모든 줄이 유효한 JSON인지 확인하며 어떤 줄도 중간에서 자르지 않습니다.
-- `cat dpo_train_balanced.part*.jsonl > dpo_train_balanced.jsonl`로 이어 붙이면 원본과 바이트 단위로 같습니다(SHA256 `f5106a20b6ea8ff78da96ec6897b85defe0886661e41e5cd25041bf71eeb858a`, `--verify` → `MATCH: True`).
+- Hugging Face 웹 업로더 한도 때문에 단일로 올리지 못하는 `dist/dpo_train_balanced.jsonl`(35.0 MiB · 23,694페어)을 **줄 경계에서만** 나눠 각 조각이 `--max-bytes`(기본 12 MiB) 이하인 `dpo_train_balanced.part1.jsonl`(8,072행 · 12.00 MiB) · `part2.jsonl`(7,958행 · 12.00 MiB) · `part3.jsonl`(7,664행 · 11.15 MiB)로 저장합니다. 모든 줄이 유효한 JSON인지 확인하며 어떤 줄도 중간에서 자르지 않습니다.
+- `cat dpo_train_balanced.part*.jsonl > dpo_train_balanced.jsonl`로 이어 붙이면 원본과 바이트 단위로 같습니다(SHA256 `00546e0260e393a51b54f26b774540600399cf3d5da7cf1b91078435cffc267d`, `--verify` → `MATCH: True`).
 
 - `prompt`는 배정된 캐릭터 시트(`--sheet-format text|json`) + 레코드의 SFT 사용자 프롬프트(시트 기반 sample_line 페어는 시트 + 대사 요청)입니다.
 - `--sheet-split train|eval_unseen|all`(기본 `all`)로 거르며, `--target-share`(기본 0.30, 권장 0.25~0.35)로 목표 비중을 바꿀 수 있습니다.
@@ -155,14 +155,14 @@ python3 scripts/audit_leakage.py \
 - `--json PATH`로 전체 리포트를, `--md PATH`로 사람이 읽는 분류 리포트를 저장하고, 최고 유사도가 `--threshold`(v1.0.0 기본 **0.92**)를 넘거나 완전 중복이 있으면 경고를 출력하고 종료 코드 2로 끝납니다.
 - v1.0.0부터 `flagged_pairs`(임계치 이상 모든 쌍, 분류 태그 포함)와 `classification_summary`를 리포트에 담습니다. 기본 0.92 실행은 SFT 의도된 병렬 말투 변이 7쌍(최고 0.9630) 때문에 경고·exit code 2로 끝나는 것이 정상이며, 이는 감사가 낮춘 임계치에서 실제로 작동한다는 뜻입니다.
 
-**v1.5.6 실측 감사 결과 (임계치 0.92, 있는 그대로 — `eval/LEAKAGE_REPORT.md`)**
+**v1.5.7 실측 감사 결과 (임계치 0.92, 있는 그대로 — `eval/LEAKAGE_REPORT.md`)**
 
 | 범위 | 표본 | 완전 중복 | char 3-gram | char 4-gram | 어절 3-gram | 어절 4-gram | 최고 유사도 | 0.92 이상 쌍 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `sheets` (시트 80 vs 20) | 100 시트 | 0 | 83.64% | 75.75% | 42.13% | 33.53% | 0.8512 (`cs093` vs `cs016`) | 0 |
 | `sft` 재구성 (sample_line + 배정 chosen) | train 8,882 / eval 1,858 | 0 | 92.22% | 80.48% | 22.31% | 12.03% | 0.9630 (`s0136_casual_blunt@cs086` vs `s0136_senior_blunt@cs047`) | **7** |
 
-- 7쌍 분류(v1.5.6): 전부 `parallel_style_variation` **7쌍**(같은 `group_id` 병렬 레코드가 서로 다른 style의 시트 스플릿으로 나뉜 의도된 말투 변이 — 예: `s0136_casual_blunt` vs `s0136_senior_blunt`, `p0053_dialect_gyeongsang` vs `p0053_dialect_jeju`). v1.4.2에서 다른 트랙의 템플릿 준중복 23쌍(`punctuation_only_repetition` 3 + `near_duplicate_template_repetition` 20, 최고 0.9863)을 실제 상황 디테일이 담긴 표현으로 재작성해 30→7쌍으로 낮췄습니다(완전 중복 0건). v1.4.3에서도 스타일 첫 단어·`avoid_examples` 끝말·spoken 웃음/물결표를 정비한 뒤 임계치 0.92 기준 7쌍(최고 0.9630)·0.95 기준 2쌍·0.90 기준 19→18쌍을 유지합니다. v1.4.4에서도 방언 `region`·`formal_deferential` 끝맺음을 정리한 뒤 같은 7쌍(최고 0.9630)·0.95 2쌍·0.90 18쌍이었고, v1.5.0에서 108건 사람 검수를 반영한 뒤 같은 7쌍(최고 0.9630)·0.95 2쌍·0.90 18쌍이었고, v1.5.1에서 역할 반전 981레코드를 교정한 뒤에도 같은 7쌍(최고 0.9630)·0.95 2쌍·0.90 18쌍(신규 0)이었고, v1.5.2에서 잔여 역할 반전·질문 이탈 95건을 교정한 뒤에도 같은 7쌍(최고 0.9630)·0.95 2쌍·0.90 18쌍(신규 0)이었고, v1.5.3·v1.5.4·v1.5.5 Cycle 감사(avoid 반복 가족 축소·생성형 응대자 화법 150건 교정 등) 이후에도 같은 7쌍(최고 0.9630)·0.95 2쌍·0.90 18쌍(신규 0)이었고, v1.5.6 Cycle 5 감사(직업 템플릿 누수 45건 교정·avoid 0.9+ 189쌍 교체·첫 토큰 2,295항목 분산) 이후에도 같은 7쌍(최고 0.9630)·0.95 2쌍·0.90 18쌍(신규 0)이며 SFT char3/char4/word3/word4는 v1.5.6 기준 92.22% · 80.48% · 22.31% · 12.03%입니다. `eval/LEAKAGE_REPORT.md`·`eval/leakage_report_v1.json`에 전수 공개합니다.
+- 7쌍 분류(v1.5.7): 전부 `parallel_style_variation` **7쌍**(같은 `group_id` 병렬 레코드가 서로 다른 style의 시트 스플릿으로 나뉜 의도된 말투 변이 — 예: `s0136_casual_blunt` vs `s0136_senior_blunt`, `p0053_dialect_gyeongsang` vs `p0053_dialect_jeju`). v1.4.2에서 다른 트랙의 템플릿 준중복 23쌍(`punctuation_only_repetition` 3 + `near_duplicate_template_repetition` 20, 최고 0.9863)을 실제 상황 디테일이 담긴 표현으로 재작성해 30→7쌍으로 낮췄습니다(완전 중복 0건). v1.4.3에서도 스타일 첫 단어·`avoid_examples` 끝말·spoken 웃음/물결표를 정비한 뒤 임계치 0.92 기준 7쌍(최고 0.9630)·0.95 기준 2쌍·0.90 기준 19→18쌍을 유지합니다. v1.4.4에서도 방언 `region`·`formal_deferential` 끝맺음을 정리한 뒤 같은 7쌍(최고 0.9630)·0.95 2쌍·0.90 18쌍이었고, v1.5.0에서 108건 사람 검수를 반영한 뒤 같은 7쌍(최고 0.9630)·0.95 2쌍·0.90 18쌍이었고, v1.5.1에서 역할 반전 981레코드를 교정한 뒤에도 같은 7쌍(최고 0.9630)·0.95 2쌍·0.90 18쌍(신규 0)이었고, v1.5.2에서 잔여 역할 반전·질문 이탈 95건을 교정한 뒤에도 같은 7쌍(최고 0.9630)·0.95 2쌍·0.90 18쌍(신규 0)이었고, v1.5.3·v1.5.4·v1.5.5 Cycle 감사(avoid 반복 가족 축소·생성형 응대자 화법 150건 교정 등) 이후에도 같은 7쌍(최고 0.9630)·0.95 2쌍·0.90 18쌍(신규 0)이었고, v1.5.6 Cycle 5 감사(직업 템플릿 누수 45건 교정·avoid 0.9+ 189쌍 교체·첫 토큰 2,295항목 분산) 이후에도 같은 7쌍(최고 0.9630)·0.95 2쌍·0.90 18쌍(신규 0)이며 SFT char3/char4/word3/word4는 v1.5.6 기준 92.22% · 80.48% · 22.31% · 12.03%입니다. `eval/LEAKAGE_REPORT.md`·`eval/leakage_report_v1.json`에 전수 공개합니다.
 
 ### 2계층 블라인드 평가셋 (`eval/unseen_60_rubric.jsonl` + `eval/RUBRIC.md`, v0.8.0)
 
@@ -257,7 +257,7 @@ python3 scripts/export_game_prompts.py --sheet-ids cs001,cs006,cs016,cs025,cs031
 
 - 캐릭터 시트 렌더링 + 같은 `style`의 실제 대사 예시 3~5개(기본 4개; rewrite 트랙 우선, 서로 다른 상황 `group_id`에서 결정적 선택) + 출력 규칙(호칭·허용/금지 종결어미·금기어·최대 길이)을 하나의 `system_prompt`로 묶습니다.
 - 출력 JSON: `schema: "ko-maltu-db-game-prompts"`, `prompts[]`에 `sheet_id`·`split`·`style`·`rules`·`few_shot_examples`·`system_prompt`. `--md-out`으로 Markdown 미리보기도 가능합니다. Unity/Unreal/Godot의 system prompt 또는 LLM API에 파인튜닝 없이 바로 사용합니다.
-- 추적 샘플 `examples/game_prompts_sample.json`: 12시트(train/eval_unseen 혼합) × 4예시, 약 54KB(`prompt_count: 12`, `data_version: v1.5.6`). `dist/`는 `.gitignore` 대상이므로 샘플은 `examples/`에 둡니다. `--out` 기본값은 하위 호환을 위해 `dist/game_prompts.json`을 유지합니다.
+- 추적 샘플 `examples/game_prompts_sample.json`: 12시트(train/eval_unseen 혼합) × 4예시, 약 54KB(`prompt_count: 12`, `data_version: v1.5.7`). `dist/`는 `.gitignore` 대상이므로 샘플은 `examples/`에 둡니다. `--out` 기본값은 하위 호환을 위해 `dist/game_prompts.json`을 유지합니다.
 
 ### 릴리즈 diff 자동화 (`scripts/release_diff.py`, v1.0.0)
 
@@ -301,7 +301,7 @@ sft = load_dataset("haideloong-cyber/ko-maltu-db", "sft_openai")        # sft_op
 rub = load_dataset("haideloong-cyber/ko-maltu-db", "unseen_60_rubric")   # unseen_60_rubric.jsonl (eval)
 ```
 
-- **HF `configs` 16종 (v1.2.0 갱신, v1.5.6 기준 유지)**: `default` · `generative` · `multiturn` · `long_horizon_v11`(26대화 · 240턴) · `emotion_matrix_v11`(100) · `noise_oof_defense_v11`(100) · `character_sheets_train` · `character_sheets_eval_unseen` · `sft_openai` · `sft_sharegpt` · `sft_sheet_train_openai` · `sft_sheet_eval_unseen_openai` · `dpo_stage1_translationese` · `dpo_stage2_sheet_compliance` · `dpo_eval_unseen_balanced` · `unseen_60_rubric`. 실제 HF 저장소 루트에 올라가 있는 JSONL 16개와 1:1입니다. v1.4.4에서 추가한 `dpo_train_balanced.part1~3.jsonl`은 병합용 분할 조각이라 `configs`에 넣지 않았습니다(v1.5.1에서 역할 반전 978건, v1.5.2에서 잔여 95건 교정을 반영해 내용·SHA256을 갱신). 전체 표와 행 수는 `dataset_card/README.md`(→ `dist/README.md`)에 있습니다.
+- **HF `configs` 16종 (v1.2.0 갱신, v1.5.7 기준 유지)**: `default` · `generative` · `multiturn` · `long_horizon_v11`(26대화 · 240턴) · `emotion_matrix_v11`(100) · `noise_oof_defense_v11`(100) · `character_sheets_train` · `character_sheets_eval_unseen` · `sft_openai` · `sft_sharegpt` · `sft_sheet_train_openai` · `sft_sheet_eval_unseen_openai` · `dpo_stage1_translationese` · `dpo_stage2_sheet_compliance` · `dpo_eval_unseen_balanced` · `unseen_60_rubric`. 실제 HF 저장소 루트에 올라가 있는 JSONL 16개와 1:1입니다. v1.4.4에서 추가한 `dpo_train_balanced.part1~3.jsonl`은 병합용 분할 조각이라 `configs`에 넣지 않았습니다(v1.5.1에서 역할 반전 978건, v1.5.2에서 잔여 95건 교정을 반영해 내용·SHA256을 갱신). 전체 표와 행 수는 `dataset_card/README.md`(→ `dist/README.md`)에 있습니다.
 
 ### 인간 검수 골든 시트 & `provenance: human` 반영 (v1.0.1)
 
@@ -317,6 +317,8 @@ python3 scripts/validate.py && python3 -m unittest discover -s tests
 - `scripts/migrate_v1_5_0.py`: 108건 검수 결과(14건 `text` 교체 + 108건 `provenance: "human"`·`reviewed_by_native: true` + 두 시트 동기화)를 반영하는 v1.5.0 마이그레이션(`--check` 멱등).
 - `scripts/migrate_v1_5_1.py`: v1.5.1 역할 반전 교정(978 text + Track C participants 3 + human 8건 `review_notes`) — `--check` 멱등.
 - `scripts/migrate_v1_5_2.py`: v1.5.2 잔여 역할 반전·질문 이탈 교정(95 text: seed customer_support 75 + protest_vs_apology 3 + ask_vs_offer 1 + rewrite 이탈 9 + generative customer_support 7 + human 1건 `review_notes`) — `--check` 멱등.
+- `scripts/migrate_v1_5_7.py`: v1.5.7 Cycle 6 감사 교정 — `FAMILY_REPLACE_TEMPLATES`(avoid 0.9+ 63쌍 교체, `FAMILY_KEEP_IDS` g4003·g4005 유지) · `START_REBALANCE_157`(선두 어절 `다음`/`해당`/`배달` 변주 458) · `FIRST_CHAR_REBALANCE_157`(첫 글자 `이/아/오` 자연 변주 816) · `MARKER_PREPEND_157`(문어체 문장 담화 표지 32종 · 해시 1/4 = 187항목 — `in_character_refusal_v9.jsonl` 제외) — `--check` 멱등.
+- `scripts/audit_v1_5_7.py`: v1.5.7 감사 스캐너 — `scan_taboo_slot_quality`(호환 슬롯 치환 43 · 비호환 0 · 문맥 fallback 1,998 · 구 고정 종결 0) + `audit_v1_5_6.py`의 직업 템플릿 누수·응대자 화법·Track C/F·avoid·DPO·시트 품질 지표 승계.
 - `scripts/migrate_v1_5_6.py`: v1.5.6 Cycle 5 감사 교정 — `LEAK_TEXT_FIX`(직업 템플릿 누수 45: taxi_driver 34 · market_merchant 10 · parttime_clerk 1, human `p0120` 포함) · `FAMILY_REPLACE_TEMPLATES`(avoid 0.9+ 189쌍 교체, `FAMILY_KEEP_IDS` g4003·g4005 유지) · `START_REBALANCE_156`(첫 어절·첫 글자 2,295항목 분산) — `--check` 멱등.
 - `scripts/audit_v1_5_6.py`: v1.5.6 감사 스캐너 — `scan_job_template_leaks`(직업 페르소나 템플릿 누수 0건 · 과거 불량 샘플 검출) + `audit_v1_5_5.py`의 응대자 화법·Track C/F·avoid·DPO·시트 품질 지표 승계. `--json` 요약 저장.
 - `scripts/migrate_v1_5_5.py`: v1.5.5 Cycle 4 감사 교정 — `GEN_TEXT_FIX`(150, human `g3943` 포함 · human `review_notes`·검수 시트·골든 동기화) · `TURN_FIX`(m0952·m0660 4턴 필드) · `FAMILY_REPLACE_TEMPLATES`(avoid 0.9+ `-들`/`진행` 반복 가족 452건 교체, `FAMILY_KEEP_IDS` g4003·g4005 유지) · `START_REBALANCE`(`'주말'` 시작 785항목 변주) — `--check` 멱등.

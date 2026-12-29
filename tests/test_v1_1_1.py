@@ -364,8 +364,8 @@ class DataFixRegressionTests(unittest.TestCase):
     def test_emotion_matrix_intents_not_contradicted_literally(self):
         # v1.1.1에서 고친 em0002 cynical/angry의 새 avoid_examples가 텍스트와 맞는지 확인
         idx = _index()
-        self.assertIn("이사 도움에 감사를 표하는 것입니다.", idx["em0002_cynical"]["avoid_examples"])
-        self.assertIn("이사 도움에 대한 감사의 말씀을 드리는 것으로 대신하겠습니다.", idx["em0002_angry"]["avoid_examples"])  # v1.5.3 중복 청소
+        self.assertIn("짐 옮기기 도움에 감사를 표하는 것입니다.", idx["em0002_cynical"]["avoid_examples"])
+        self.assertIn("짐 옮기기 도움에 대한 감사의 말씀을 드리는 것으로 대신하겠습니다.", idx["em0002_angry"]["avoid_examples"])  # v1.5.3 중복 청소
 
     def test_adv0002_aligned_with_pickup_input(self):
         rec = _index()["adv0002"]
@@ -476,23 +476,23 @@ class ReleaseV111Tests(unittest.TestCase):
 
     def test_version_bumped_to_1_1_1_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.5.6", citation)
-        self.assertIn("date-released: 2026-12-29", citation)
-        self.assertIn('version = "1.5.6"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn("version: 1.5.7", citation)
+        self.assertIn("date-released: 2026-12-30", citation)
+        self.assertIn('version = "1.5.7"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.5.6")
+        self.assertEqual(ko_maltu.__version__, "1.5.7")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.5.6")
+        self.assertEqual(GP.DATA_VERSION, "v1.5.7")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.5.6")
+        self.assertEqual(sample["data_version"], "v1.5.7")
 
     def test_docs_mention_v111(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8") + "\n" + (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         for needle in (
             "v1.1.1",
-            "version-v1.5.6-blue",
+            "version-v1.5.7-blue",
             "eval/archive/release_diff_v1.1.1.md",
             "migrate_v1_1_1.py",
             "밤사이",
