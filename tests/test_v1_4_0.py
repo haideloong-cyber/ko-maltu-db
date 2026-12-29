@@ -371,39 +371,39 @@ class AuditAndArtifactTests(unittest.TestCase):
 class ReleaseV140Tests(unittest.TestCase):
     def test_version_bumped_to_1_4_0_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.4.3", citation)
+        self.assertIn("version: 1.4.4", citation)
         self.assertIn("v1.4.0 is an audit-driven quality release", citation)
-        self.assertIn('version = "1.4.3"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.4.4"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.4.3")
+        self.assertEqual(ko_maltu.__version__, "1.4.4")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.4.3")
+        self.assertEqual(GP.DATA_VERSION, "v1.4.4")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.4.3")
+        self.assertEqual(sample["data_version"], "v1.4.4")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("version-v1.4.3-blue", readme)
-        self.assertIn("## 현재 규모 (v1.4.3)", readme)
+        self.assertIn("version-v1.4.4-blue", readme)
+        self.assertIn("## 현재 규모 (v1.4.4)", readme)
         self.assertIn("QUALITY_AUDIT_v1.4.0.md", readme)
-        self.assertIn("release_diff_v1.4.3.md", readme)
+        self.assertIn("release_diff_v1.4.4.md", readme)
         self.assertIn("release_diff_v1.4.0.md", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))
 
     def test_docs_and_changelog_mention_v140(self):
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         headings = [ln for ln in changelog.splitlines() if ln.startswith("## ")]
-        self.assertTrue(headings[0].startswith("## v1.4.3"), headings[0])
-        self.assertIn("최신 데이터 버전: **v1.4.3**", changelog)
+        self.assertTrue(headings[0].startswith("## v1.4.4"), headings[0])
+        self.assertIn("최신 데이터 버전: **v1.4.4**", changelog)
         for needle in ("137", "80건", "209레코드", "1,011", "97.2%", "migrate_v1_4_0.py", "test_v1_4_0.py"):
             self.assertIn(needle, changelog, needle)
         for doc in ("README.md", "docs/DATA_REFERENCE.md", "docs/TOOLS.md"):
             text = (ROOT / doc).read_text(encoding="utf-8")
-            self.assertIn("v1.4.3", text, doc)
+            self.assertIn("v1.4.4", text, doc)
         card = (ROOT / "dataset_card" / "README.md").read_text(encoding="utf-8")
-        self.assertIn("(v1.4.3,", card)
-        self.assertIn("버전 `v1.4.3`", card)
+        self.assertIn("(v1.4.4,", card)
+        self.assertIn("버전 `v1.4.4`", card)
         self.assertIn("1,011/1,040 (97.2%)", card)
-        self.assertIn("version = {v1.4.3}", card)
+        self.assertIn("version = {v1.4.4}", card)
         self.assertIn("v1.4.0 감사 기반 품질 개선", card)
         taxonomy = (ROOT / "taxonomy.md").read_text(encoding="utf-8")
         self.assertIn("2종 이상이면 `true`", taxonomy)

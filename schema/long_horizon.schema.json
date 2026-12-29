@@ -129,6 +129,18 @@
       ],
       "description": "B의 말투. 같은 시나리오의 모든 B 턴은 이 말투를 유지하고 sheet의 style과 일치해야 한다."
     },
+    "region": {
+      "type": "string",
+      "enum": [
+        "standard",
+        "gyeongsang",
+        "jeolla",
+        "chungcheong",
+        "gangwon",
+        "jeju"
+      ],
+      "description": "선택. 방언 말투(dialect_*) 레코드의 권역(v1.4.4)."
+    },
     "relationship": {
       "type": "string",
       "minLength": 1

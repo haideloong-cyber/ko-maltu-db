@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ko-maltu-db v1.4.3 Train vs Eval Unseen 누수 감사 (표준 라이브러리만 사용).
+"""ko-maltu-db v1.4.4 Train vs Eval Unseen 누수 감사 (표준 라이브러리만 사용).
 
 두 가지 범위를 감사합니다.
 1. `sheets` — `data/sheets/virtual_sheets_train.jsonl`(80종) vs
@@ -524,7 +524,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
     """누수 감사 결과를 사람이 읽는 Markdown 리포트로 만든다 (--md)."""
     lines: list[str] = []
     add = lines.append
-    add("# ko-maltu-db v1.4.3 Train vs Eval Unseen 누수 감사 리포트")
+    add("# ko-maltu-db v1.4.4 Train vs Eval Unseen 누수 감사 리포트")
     add("")
     add(
         f"- 임계치(threshold): **{report['threshold']}** (기본값 0.99 → 0.92 하향, v1.0.0)"
@@ -621,7 +621,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="ko-maltu-db v1.4.3 Train vs Eval Unseen 누수 감사")
+    ap = argparse.ArgumentParser(description="ko-maltu-db v1.4.4 Train vs Eval Unseen 누수 감사")
     ap.add_argument("--data-dir", type=Path, default=DATA_DIR)
     ap.add_argument(
         "--sft-train",

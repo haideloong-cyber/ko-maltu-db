@@ -164,13 +164,27 @@ abstract: >-
   remaining 7 spoken laughter tails and 27 spoken tildes were cleaned (chat
   헤헤 kept). Leakage stayed at 7 intended parallel pairs (max 0.9630); SFT
   char3/char4/word3/word4 containment 91.97/79.64/19.60/9.97%.
+  v1.4.4 is a small-cleanup and HF-packaging release (record count, file
+  count and provenance unchanged): the 13 non-sheet dialect_* records that
+  lacked a region field (10 adversarial + 3 long_horizon) now carry the
+  existing lowercase region value (gyeongsang/jeolla/jeju) right after style,
+  and the adversarial and long_horizon schemas gained the optional region
+  property; the top-1 6-char ending of formal_deferential utterances
+  '탁드립니다.' fell from 117/341 (34.3%) to 45/341 (13.2%) by rewriting the
+  final sentence of 72 utterances (71 single-text records + one multiturn turn)
+  into context-fitting formal endings while keeping email closing regexes and
+  100% gold style fit. For Hugging Face, dist/dpo_train_balanced.jsonl (35.0
+  MiB, 23,694 pairs) is shipped as three byte-exact line-boundary parts
+  (dpo_train_balanced.part1-3.jsonl) whose concatenation SHA256 equals the
+  original (6b9863ca...). Leakage stayed at 7 intended parallel pairs (max
+  0.9630); SFT char3/char4/word3/word4 containment 91.97/79.65/19.48/9.88%.
 authors:
   - family-names: Kim
     given-names: Jaehyeon
     alias: haideloong-cyber
     website: "https://github.com/haideloong-cyber"
 license: CC-BY-4.0
-version: 1.4.3
+version: 1.4.4
 date-released: 2026-12-29
 url: "https://github.com/haideloong-cyber/ko-maltu-db"
 repository-code: "https://github.com/haideloong-cyber/ko-maltu-db"

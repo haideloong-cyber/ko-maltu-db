@@ -123,6 +123,18 @@
       ],
       "description": "응답하는 캐릭터의 말투. sheet의 style과 일치해야 한다."
     },
+    "region": {
+      "type": "string",
+      "enum": [
+        "standard",
+        "gyeongsang",
+        "jeolla",
+        "chungcheong",
+        "gangwon",
+        "jeju"
+      ],
+      "description": "선택. 방언 말투(dialect_*) 레코드의 권역(v1.4.4)."
+    },
     "sheet_id": {
       "type": "string",
       "pattern": "^cs[0-9]{3}$",
