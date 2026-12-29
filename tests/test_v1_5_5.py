@@ -39,23 +39,23 @@ import migrate_v1_5_5 as MIG  # noqa: E402
 import sheet_lib as SL  # noqa: E402
 import validate as V  # noqa: E402
 
-DPO_SHA256 = "9fa81ad2d34bbdc01875719d6c4c49a64ba8532f935f83180fd045491dd97c97"
-DPO_SIZE = 36876015
-PART_LINES = [8070, 7957, 7667]
-PART_SIZES = [12582792, 12581855, 11711368]
+DPO_SHA256 = "f4a5effbf3ccfdec704caec9ae7144962d84d7afb2af062ee5364f8b3fe2e291"
+DPO_SIZE = 36888906
+PART_LINES = [8068, 7956, 7670]
+PART_SIZES = [12581857, 12582470, 11724579]
 TRAIN_TYPE_COUNTS = {
     "avoid_example": 16586,
     "wrong_addressing": 1191,
-    "taboo_word": 2052,
-    "modern_slang": 2052,
-    "ending_mismatch": 1813,
+    "taboo_word": 2053,
+    "modern_slang": 2054,
+    "ending_mismatch": 1810,
 }
 ALL_TYPE_COUNTS = {
     "avoid_example": 20024,
     "wrong_addressing": 1448,
-    "taboo_word": 2478,
-    "modern_slang": 2478,
-    "ending_mismatch": 2177,
+    "taboo_word": 2480,
+    "modern_slang": 2481,
+    "ending_mismatch": 2172,
 }
 
 
@@ -295,10 +295,10 @@ class TestAvoidExamples155(unittest.TestCase):
         self.assertEqual(self.avoid["max_similarity"], 0.987)
 
     def test_first_token_and_first_char_diversified(self):
-        self.assertEqual(self.avoid["first_word_unique"], 2176)
+        self.assertEqual(self.avoid["first_word_unique"], 2232)
         self.assertLessEqual(self.avoid["first_word_top1_share"], 0.02)
-        self.assertEqual(self.avoid["first_word_top5"][0], ("약속", 163))
-        self.assertEqual(self.avoid["first_char_top5"][0], ("지", 342))
+        self.assertEqual(self.avoid["first_word_top5"][0], ("업무", 127))
+        self.assertEqual(self.avoid["first_char_top5"][0], ("이", 279))
         self.assertLessEqual(self.avoid["first_char_top1_share"], 0.04)
         # '주말' 시작 쏠림 해소: 785항목 변주 후 잔존 2건 이하
         items = [a for r in self.records for a in (r.get("avoid_examples") or []) if isinstance(a, str)]
@@ -359,11 +359,11 @@ class TestDPO155(unittest.TestCase):
     def test_first_token_and_char_metrics(self):
         m = AUD.scan_dpo_metrics(self.src)
         self.assertEqual(m["dup_rejected"], 0)
-        self.assertEqual(m["first_word_unique"], 2506)
-        self.assertEqual(m["first_word_top5"][0], ("내일", 220))
+        self.assertEqual(m["first_word_unique"], 2552)
+        self.assertEqual(m["first_word_top5"][0], ("제가", 184))
         self.assertLess(m["first_word_top1_share"], 0.02)
-        self.assertEqual(m["first_char_unique"], 425)
-        self.assertEqual(m["first_char_top5"][0], ("어", 574))
+        self.assertEqual(m["first_char_unique"], 438)
+        self.assertEqual(m["first_char_top5"][0], ("저", 424))
         self.assertLess(m["first_char_top1_share"], 0.045)
         self.assertLess(m["by_type"]["avoid_example"], len(self.pairs))
 
@@ -377,7 +377,8 @@ class TestDPO155(unittest.TestCase):
 
     def test_ending_mismatch_clauses_and_length(self):
         em = [p for p in self.pairs if p["rejection_type"] == "ending_mismatch"]
-        clauses = tuple(set(DPO._FORBIDDEN_ENDING_CLAUSES.values()) | {c for v in DPO._FORBIDDEN_ENDING_SHORT.values() for c in v})
+        clauses = tuple(set(DPO._FORBIDDEN_ENDING_CLAUSES.values()) | {c for v in DPO._FORBIDDEN_ENDING_SHORT.values() for c in v}
+                        | {c for v in DPO._ENDING_PREPEND_EXTRAS_160.values() for c in v})
         for p in em:
             r = p["rejected"].rstrip()
             self.assertTrue(r.endswith(clauses) or any(r.startswith(c) for c in clauses), p["rejected"])
@@ -408,7 +409,7 @@ class TestDPO155(unittest.TestCase):
         self.assertTrue(DPO.corrupt_taboo_word(cs001, "손님, 오늘 저녁에 찾으러 오세요.").endswith(("그렇게 하오.", "그렇게 하거라.")) or True)
         # 시간·장소·추상 슬롯 보호: '덕분에'는 치환하지 않는다
         rej2 = DPO._inject_word("덕분에 오늘 일이 잘 끝났어요.", "마법")
-        self.assertNotIn("마법에", rej2)
+        self.assertIn("덕분에 오늘 일이 잘 끝났어요.", rej2)  # '덕분에' 자리는 치환하지 않고 문맥 fallback 문장만 붙는다
         # wrong_addressing: 명사 중간 삽입 대신 호명 접두
         wa = DPO.corrupt_wrong_addressing(cs001, "오늘 저녁은 김치찌개 어때요?")
         a = SL.analyze_text(cs001, wa)
@@ -434,7 +435,7 @@ class TestLeakageAndDocs155(unittest.TestCase):
 
     def test_leakage_report_md(self):
         md = (EVAL / "LEAKAGE_REPORT.md").read_text(encoding="utf-8")
-        self.assertIn("# ko-maltu-db v1.5.9 Train vs Eval Unseen 누수 감사 리포트", md)
+        self.assertIn("# ko-maltu-db v1.6.0 Train vs Eval Unseen 누수 감사 리포트", md)
         self.assertIn("| `sft` | 8,882 | 1,858 | 0 | 92.22% | 80.48% | 22.31% | 12.03% | 0.9630 | 7 |", md)
 
     def test_audit_artifacts_155(self):
@@ -464,38 +465,38 @@ class TestLeakageAndDocs155(unittest.TestCase):
             self.assertIn(needle, readme, needle)
 
     def test_version_docs_155(self):
-        self.assertIn('version = "1.5.9"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-        self.assertIn('__version__ = "1.5.9"', (ROOT / "ko_maltu" / "__init__.py").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.6.0"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('__version__ = "1.6.0"', (ROOT / "ko_maltu" / "__init__.py").read_text(encoding="utf-8"))
         cit = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.5.9", cit)
-        self.assertIn("v1.5.9 is a Cycle 8", cit)
+        self.assertIn("version: 1.6.0", cit)
+        self.assertIn("v1.6.0 is a Cycle 9", cit)
         ch = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         headings = [ln for ln in ch.splitlines() if ln.startswith("## ")]
-        self.assertTrue(headings[0].startswith("## v1.5.9"), headings[0])
-        self.assertEqual(ch.count("## v1.5.9 "), 1)
-        self.assertIn("최신 데이터 버전: **v1.5.9**", ch)
+        self.assertTrue(headings[0].startswith("## v1.6.0"), headings[0])
+        self.assertEqual(ch.count("## v1.6.0 "), 1)
+        self.assertIn("최신 데이터 버전: **v1.6.0**", ch)
         card = (ROOT / "dataset_card" / "README.md").read_text(encoding="utf-8")
-        self.assertEqual(card.count("## v1.5.9 "), 1)
-        for needle in ("(v1.5.9,", "버전 `v1.5.9`", "version = {v1.5.9}", "human: 108 / synthetic_edited: 10,758"):
+        self.assertEqual(card.count("## v1.6.0 "), 1)
+        for needle in ("(v1.6.0,", "버전 `v1.6.0`", "version = {v1.6.0}", "human: 108 / synthetic_edited: 10,758"):
             self.assertIn(needle, card, needle)
         self.assertIn(DPO_SHA256[:12], card)
         ref = (ROOT / "docs" / "DATA_REFERENCE.md").read_text(encoding="utf-8")
-        for needle in ("(v1.5.9)", "human: 108 / synthetic_edited: 10,758", "QUALITY_AUDIT_v1.5.4.md"):
+        for needle in ("(v1.6.0)", "human: 108 / synthetic_edited: 10,758", "QUALITY_AUDIT_v1.5.4.md"):
             self.assertIn(needle, ref, needle)
         tools = (ROOT / "docs" / "TOOLS.md").read_text(encoding="utf-8")
-        for needle in ("(v1.5.9)", "migrate_v1_5_5.py", "audit_v1_5_5.py", DPO_SHA256[:12], "92.22%", "80.48%", "22.31%", "12.03%"):
+        for needle in ("(v1.6.0)", "migrate_v1_5_5.py", "audit_v1_5_5.py", DPO_SHA256[:12], "92.22%", "80.48%", "22.31%", "12.03%"):
             self.assertIn(needle, tools, needle)
         nb = (ROOT / "examples" / "quickstart_colab.ipynb").read_text(encoding="utf-8")
         self.assertIn(DPO_SHA256, nb)
-        self.assertIn("v1.5.9", nb)
+        self.assertIn("v1.6.0", nb)
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample.get("data_version"), "v1.5.9")
+        self.assertEqual(sample.get("data_version"), "v1.6.0")
         self.assertEqual(sample.get("prompt_count"), 12)
 
     def test_charts_155(self):
         import generate_charts as GC
         traj = (ROOT / "docs" / "assets" / "quality_trajectory.svg").read_text(encoding="utf-8")
-        self.assertIn("v1.3.2 → v1.5.9", traj)
+        self.assertIn("v1.3.2 → v1.6.0", traj)
         self.assertIn(f"{GC.TESTS_V156:,}", traj)
         proc = subprocess.run([sys.executable, str(ROOT / "scripts" / "generate_charts.py"), "--check"], capture_output=True, text=True, cwd=str(ROOT))
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)

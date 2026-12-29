@@ -388,13 +388,47 @@ abstract: >-
   char3/char4/word3/word4 containment 92.22/80.48/22.31/12.03%;
   dpo_train_balanced.jsonl SHA256 is now 9fa81ad2... (23,694 pairs, 36,876,015
   bytes; three byte-exact parts 8,070/7,957/7,667 lines, MATCH: True).
+  v1.6.0 is a Cycle 9 audit release (record count, file count, sheet count
+  and provenance unchanged: 10,866 records, 39 data files, 100 sheets, human
+  108 / synthetic_edited 10,758; human 108 texts untouched; 1,924 records
+  changed in avoid_examples only, 2,388 entries). DPO rejected first-char
+  top-1 fell from eo 574 (2.42%) to jeo 424 (1.79%) and first-word top-1
+  from naeil 220 (0.93%) to jega 184 (0.78%): the heavy-first-char set grew
+  from {i,o,a,an,geu} to {i,o,a,an,geu,eo,ju,da,nae,u}, so chosen lines
+  starting with those syllables now get the violation clause prepended, and
+  the ending-mismatch prepend pool gained five new clause variants
+  (ending_mismatch prepends 484 -> 693, modern_slang prefixes 873 -> 1,081,
+  taboo_word different-first-char 583 -> 821, wrong_addressing head
+  vocatives 466 -> 607 across 18 terms; unique first chars 425 -> 438,
+  unique first words 2,506 -> 2,552, dup_rejected 0). The taboo_word
+  situation-aware fallback gate rose from 2/5 to 4/5 and the 15 scene pools
+  grew from 18 to 31-58 clauses each (619 clauses total, plus 12 short
+  clauses for magic and dragon each -> 135, and gwoin templates 24/16 ->
+  44/30): situation-aware fallback pairs rose from 697 (35.6%) to 1,396
+  (71.2%, 807 distinct, 78/78 eligible train sheets), fallback distinct
+  sentences rose 761 -> 1,130 and the max single-sentence repetition fell
+  13 -> 6; the audit scanner now attributes scene clauses before generic
+  clauses (a scene clause containing a generic clause as a substring was
+  previously misattributed). avoid_examples heavy openings were varied with
+  OPENING_RULES_160 (68 rules: yaksok 163, gamjeongeun 161, uri 159,
+  swineun nal 155, byeongwon 147, junggo-georae 143, bumonim 131, ...):
+  first-word top-1 went from yaksok 163 (0.80%) to eopmu 127 (0.62%),
+  first-char top-1 from ji/hwoe 342 (1.67%) to i 279 (1.36%), unique first
+  words 2,176 -> 2,232 and unique first chars 409 -> 421 (12 new), with
+  20,476/20,476 unique kept, the same 3 pairs at >=0.9 similarity (max
+  0.987) and 14-char tail max 36 (0 tails over 40, per-file max 10).
+  Leakage stays at 7 intended parallel pairs (max 0.9630, 0.95: 2, 0.90:
+  18); SFT char3/char4/word3/word4 containment 92.22/80.48/22.31/12.03%;
+  dpo_train_balanced.jsonl SHA256 is now f4a5effb... (23,694 pairs,
+  36,888,906 bytes; three byte-exact parts 8,068/7,956/7,670 lines,
+  MATCH: True).
 authors:
   - family-names: Kim
     given-names: Jaehyeon
     alias: haideloong-cyber
     website: "https://github.com/haideloong-cyber"
 license: CC-BY-4.0
-version: 1.5.9
+version: 1.6.0
 date-released: 2026-12-30
 url: "https://github.com/haideloong-cyber/ko-maltu-db"
 repository-code: "https://github.com/haideloong-cyber/ko-maltu-db"

@@ -1,5 +1,5 @@
 {
- "version": "v1.5.9",
+ "version": "v1.6.0",
  "records": 10866,
  "generative_responder_role": {
   "count": 0,
@@ -42,57 +42,57 @@
    "deul": 2
   },
   "max_similarity": 0.987,
-  "first_word_unique": 2176,
+  "first_word_unique": 2232,
   "first_word_top5": [
    [
-    "약속",
-    163
+    "업무",
+    127
    ],
    [
-    "감정은",
-    161
+    "문의하신",
+    108
    ],
    [
-    "우리",
-    159
+    "팀",
+    108
    ],
    [
-    "쉬는",
-    155
+    "금일",
+    108
    ],
    [
-    "병원",
-    147
+    "혹시",
+    107
    ]
   ],
-  "first_word_top1_share": 0.008,
+  "first_word_top1_share": 0.0062,
   "first_char_top5": [
    [
-    "지",
-    342
+    "이",
+    279
    ],
    [
-    "회",
-    342
+    "저",
+    275
    ],
    [
-    "주",
-    329
+    "아",
+    273
    ],
    [
-    "부",
-    311
+    "예",
+    262
    ],
    [
-    "중",
-    296
+    "가",
+    261
    ]
   ],
-  "first_char_top1_share": 0.0167
+  "first_char_top1_share": 0.0136
  },
  "avoid_tail_caps": {
   "tail_len": 14,
-  "distinct_tails": 5195,
+  "distinct_tails": 5196,
   "max_repeat": 36,
   "tail_cap": 40,
   "over_cap": 0,
@@ -128,58 +128,58 @@
   "by_type": {
    "avoid_example": 16586,
    "wrong_addressing": 1191,
-   "taboo_word": 2052,
-   "modern_slang": 2052,
-   "ending_mismatch": 1813
+   "taboo_word": 2053,
+   "modern_slang": 2054,
+   "ending_mismatch": 1810
   },
-  "first_word_unique": 2506,
+  "first_word_unique": 2552,
   "first_word_top5": [
    [
-    "내일",
-    220
+    "제가",
+    184
    ],
    [
-    "우리",
-    164
+    "한",
+    178
    ],
    [
-    "다음",
-    160
+    "당신,",
+    166
    ],
    [
-    "주문한",
-    156
+    "예약",
+    141
    ],
    [
-    "다시",
-    144
+    "귀하,",
+    127
    ]
   ],
-  "first_word_top1_share": 0.0093,
-  "first_char_unique": 425,
+  "first_word_top1_share": 0.0078,
+  "first_char_unique": 438,
   "first_char_top5": [
    [
-    "어",
-    574
+    "저",
+    424
    ],
    [
-    "주",
-    471
+    "그",
+    378
    ],
    [
-    "다",
-    460
+    "당",
+    361
    ],
    [
-    "내",
-    382
+    "제",
+    321
    ],
    [
-    "회",
-    381
+    "동",
+    319
    ]
   ],
-  "first_char_top1_share": 0.0242
+  "first_char_top1_share": 0.0179
  },
  "dpo_sheet_quality": {
   "wrong_addressing": {
@@ -189,30 +189,30 @@
    "violation_not_detected": 0
   },
   "taboo_word": {
-   "count": 2052,
+   "count": 2053,
    "rejected_over_max": 0,
    "chosen_over_max": 0,
    "violation_not_detected": 0
   },
   "modern_slang": {
-   "count": 2052,
+   "count": 2054,
    "rejected_over_max": 0,
    "chosen_over_max": 0,
    "violation_not_detected": 0
   },
   "ending_mismatch": {
-   "count": 1813,
+   "count": 1810,
    "rejected_over_max": 0,
    "chosen_over_max": 0,
    "violation_not_detected": 0
   }
  },
  "taboo_slot_quality": {
-  "count": 2052,
+  "count": 2053,
   "compatible_slot_substitution": 43,
   "incompatible_slot_substitution": 0,
   "gwoin_pronoun": 11,
-  "context_fallback": 1998,
+  "context_fallback": 1999,
   "legacy_fixed_ending": 0,
   "slot_classes": {
    "thing": 42,
@@ -221,129 +221,135 @@
   "incompatible_examples": []
  },
  "taboo_fallback_variety": {
-  "taboo_pairs": 2052,
+  "taboo_pairs": 2053,
   "slot_substitution": 43,
   "gwoin_pronoun": 11,
   "ending_variant": 38,
-  "fallback_pairs": 1960,
-  "distinct_sentences": 761,
-  "max_repeat": 13,
+  "fallback_pairs": 1961,
+  "distinct_sentences": 1130,
+  "max_repeat": 6,
   "top5": [
    [
-    "과인이 허락하겠다.",
-    13
+    "과인이 직접 처리한다.",
+    6
    ],
    [
-    "마법을 건 드는구나.",
-    10
+    "회사에 마법이 났다.",
+    6
    ],
    [
-    "과인이 지시한다.",
-    9
+    "시장에 드래곤이 있다.",
+    6
    ],
    [
-    "시장 상인들이 마법을 찾는다.",
-    9
+    "과인이 손수 나선다.",
+    6
    ],
    [
-    "드래곤이오.",
-    9
+    "마을에서 스마트폰이 화제다.",
+    6
    ]
   ],
-  "append_pairs": 1254,
-  "append_distinct": 608,
-  "prepend_pairs": 506,
-  "prepend_distinct": 359,
+  "append_pairs": 1004,
+  "append_distinct": 709,
+  "prepend_pairs": 704,
+  "prepend_distinct": 543,
   "gwoin_consolas_prefix_legacy": 0,
   "unmatched_fallback": 0,
-  "scene_aware_pairs": 697,
-  "scene_aware_distinct": 353,
+  "scene_aware_pairs": 1396,
+  "scene_aware_distinct": 807,
   "scene_aware_top5": [
    [
-    "시장 상인들이 마법을 찾는다.",
-    9
-   ],
-   [
-    "시장에 마법이 떴다.",
-    8
-   ],
-   [
-    "시장에 마법이 어울린다.",
-    7
-   ],
-   [
-    "회사에도 마법이 있다.",
+    "회사에 마법이 났다.",
     6
    ],
    [
-    "학교에 마법이 떴다.",
+    "시장에 드래곤이 있다.",
     6
+   ],
+   [
+    "마을에서 스마트폰이 화제다.",
+    6
+   ],
+   [
+    "여관에 인터넷이 떴다.",
+    6
+   ],
+   [
+    "동네 문 앞에 마법이 앉아 있다.",
+    5
    ]
   ],
   "scene_pairs_by_scene": {
-   "시장": 106,
-   "판타지": 95,
-   "SF": 80,
-   "회사": 77,
-   "사극": 57,
-   "학교": 55,
-   "동네": 55,
-   "식당": 43,
-   "운동": 38,
-   "카페": 25,
-   "편의점": 22,
-   "빵집": 19,
-   "세탁소": 17,
-   "택배": 8
+   "시장": 206,
+   "판타지": 176,
+   "회사": 174,
+   "SF": 142,
+   "학교": 127,
+   "동네": 112,
+   "사극": 105,
+   "운동": 94,
+   "식당": 83,
+   "세탁소": 43,
+   "편의점": 41,
+   "카페": 40,
+   "빵집": 38,
+   "택배": 15
   },
-  "scene_coverage_sheets": 78
+  "scene_coverage_sheets": 78,
+  "scene_share_pct": 71.2,
+  "gwoin_fallback_pairs": 170,
+  "gwoin_distinct": 67,
+  "gwoin_max_repeat": 6,
+  "scene_eligible_sheets": 78,
+  "scene_eligible_covered_sheets": 78
  },
  "wrong_addressing_vocative": {
-  "head_pairs": 466,
+  "head_pairs": 607,
   "head_top10": [
    [
     "당신",
-    134
+    166
    ],
    [
     "귀하",
-    103
+    127
    ],
    [
     "고객님",
-    56
-   ],
-   [
-    "그대",
-    39
+    69
    ],
    [
     "자네",
+    49
+   ],
+   [
+    "그대",
+    49
+   ],
+   [
+    "손님",
     33
    ],
    [
     "선생님",
-    25
+    32
    ],
    [
     "학생",
-    21
-   ],
-   [
-    "손님",
-    19
+    28
    ],
    [
     "노인",
-    7
+    11
    ],
    [
-    "그쪽",
-    6
+    "사장님",
+    8
    ]
   ],
   "head_kinds": 18,
-  "head_top1_share": 0.2876,
+  "head_top1_share": 0.2735,
   "all_top10": [
    [
     "당신",

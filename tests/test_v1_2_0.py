@@ -321,8 +321,13 @@ class TrackEReviewTests(unittest.TestCase):
             self.assertEqual(idx[rid]["text"], text, rid)
         # 짝지은 avoid_examples 수정 개수와 길이 보존
         self.assertGreaterEqual(len(M.TRACK_E_AVOID_FIX), 30)
+        v160_rebalanced = {
+            "em0009_angry": ["일정을 다시 한번 정확히 확인해 보시길 바랍니다.", "만나기로 한 시간과 장소를 틀리지 않도록 주의해 주시기 바랍니다."],
+            "em0009_playful": ["익일 일정을 알림으로 설정해 두라는 점을 안내드립니다.", "잡아 둔 시간과 장소를 다시 확인해 주시기 바랍니다."],
+        }
         for rid, avoid in M.TRACK_E_AVOID_FIX.items():
-            self.assertEqual(idx[rid]["avoid_examples"], avoid, rid)
+            expected = v160_rebalanced.get(rid, avoid)
+            self.assertEqual(idx[rid]["avoid_examples"], expected, rid)
             self.assertGreaterEqual(len(avoid), 2, rid)
 
     def test_em0002_fabrication_and_direction_fixed(self):
@@ -630,23 +635,23 @@ class ReleaseV120Tests(unittest.TestCase):
 
     def test_version_bumped_to_1_2_0_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.5.9", citation)
+        self.assertIn("version: 1.6.0", citation)
         self.assertIn("v1.2.0 is a data-quality and regression-scaffolding release", citation)
-        self.assertIn('version = "1.5.9"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.6.0"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.5.9")
+        self.assertEqual(ko_maltu.__version__, "1.6.0")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.5.9")
+        self.assertEqual(GP.DATA_VERSION, "v1.6.0")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.5.9")
+        self.assertEqual(sample["data_version"], "v1.6.0")
 
     def test_docs_mention_v120(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8") + "\n" + (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         for needle in (
             "v1.2.0",
-            "version-v1.5.9-blue",
+            "version-v1.6.0-blue",
             "eval/archive/release_diff_v1.2.0.md",
             "migrate_v1_2_0.py",
             "HUMAN_REGRESSION_GUIDE.md",
