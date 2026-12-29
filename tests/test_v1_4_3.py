@@ -7,7 +7,7 @@
    · 고유 20,189→20,208 · 최대 반복 2회 · 골격 ≤5/파일 · v0.9 샤드 불변식 유지
 3. 잔여 spoken 웃음 꼬리 7→0 · spoken 물결표 `~` 27→0 · `chat` 헤헤 2건 유지
 4. `scripts/migrate_v1_4_3.py` 멱등성·편집 표 크기(720 + 12 + 6 + 턴 2 + avoid 4,007) · 이전 마이그레이션 멱등성 유지
-5. `eval/QUALITY_AUDIT_v1.4.3.md` · `release_diff_v1.4.3.*` · `LEAKAGE_REPORT.md` v1.4.3 표기 · 버전 1.4.3 정합성
+5. `eval/archive/QUALITY_AUDIT_v1.4.3.md` · `release_diff_v1.4.3.*` · `LEAKAGE_REPORT.md` v1.4.3 표기 · 버전 1.4.3 정합성
    · 10,866건 · `synthetic_edited` 100% · `human` 0건 · `.github/workflows/validate.yml`·`eval/BENCHMARK.md`(TBD) 무변경
 """
 from __future__ import annotations
@@ -35,7 +35,7 @@ import migrate_v1_4_2 as M142  # noqa: E402
 import migrate_v1_4_3 as M143  # noqa: E402
 import validate as V  # noqa: E402
 
-AUDIT_MD = EVAL / "QUALITY_AUDIT_v1.4.3.md"
+AUDIT_MD = EVAL / "archive" / "QUALITY_AUDIT_v1.4.3.md"
 QUICK_CSV = EVAL / "human_golden_quick30.csv"
 CAND_CSV = EVAL / "human_golden_candidates_styles_108.csv"
 
@@ -351,8 +351,8 @@ class ArtifactV143Tests(unittest.TestCase):
             self.assertIn(needle, text, needle)
 
     def test_release_diff_artifact_v142_to_v143(self):
-        md_path = EVAL / "release_diff_v1.4.3.md"
-        json_path = EVAL / "release_diff_v1.4.3.json"
+        md_path = EVAL / "archive" / "release_diff_v1.4.3.md"
+        json_path = EVAL / "archive" / "release_diff_v1.4.3.json"
         self.assertTrue(md_path.exists())
         self.assertTrue(json_path.exists())
         d = json.loads(json_path.read_text(encoding="utf-8"))
@@ -448,7 +448,7 @@ class ReleaseV143Tests(unittest.TestCase):
         self.assertIn("## 현재 규모 (v1.4.4)", readme)
         self.assertIn("QUALITY_AUDIT_v1.4.4.md", readme)
         self.assertIn("release_diff_v1.4.4.md", readme)
-        self.assertIn("eval/QUALITY_AUDIT_v1.4.2.md", readme)
+        self.assertIn("eval/archive/QUALITY_AUDIT_v1.4.2.md", readme)
 
     def test_docs_and_changelog_mention_v143(self):
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")

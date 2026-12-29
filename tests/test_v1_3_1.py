@@ -14,7 +14,7 @@
 4. `validate.py` 규칙 12 (반말 턴 존댓말 종결 · 사물 존칭 · 방언 인사 충돌) 합성 양성/음성 +
    실제 데이터 0 errors · `eval_placeholders --scan-all` 0건
 5. `scripts/migrate_v1_3_1.py` 멱등성 · 편집 표 크기
-6. 버전 1.3.1 · `eval/release_diff_v1.3.1.md/.json` · SHA256SUMS 41개 ·
+6. 버전 1.3.1 · `eval/archive/release_diff_v1.3.1.md/.json` · SHA256SUMS 41개 ·
    `dataset_card/README.md` 머리말 `v1.3.1` 정합성 · 문서/CITATION · provenance 정직(10,866 · human 0)
 """
 from __future__ import annotations
@@ -474,8 +474,8 @@ class MigrateV131Tests(unittest.TestCase):
 # ---------------------------------------------------------------------------
 class ReleaseV131Tests(unittest.TestCase):
     def test_release_diff_artifact_v130_to_v131(self):
-        md_path = EVAL / "release_diff_v1.3.1.md"
-        json_path = EVAL / "release_diff_v1.3.1.json"
+        md_path = EVAL / "archive" / "release_diff_v1.3.1.md"
+        json_path = EVAL / "archive" / "release_diff_v1.3.1.json"
         self.assertTrue(md_path.exists())
         self.assertTrue(json_path.exists())
         d = json.loads(json_path.read_text(encoding="utf-8"))
@@ -540,7 +540,7 @@ class ReleaseV131Tests(unittest.TestCase):
         for needle in (
             "v1.3.1",
             "version-v1.4.4-blue",
-            "eval/release_diff_v1.3.1.md",
+            "eval/archive/release_diff_v1.3.1.md",
             "migrate_v1_3_1.py",
             "test_v1_3_1.py",
             "271개 발화",

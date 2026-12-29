@@ -35,7 +35,7 @@ sys.path.insert(0, str(ROOT))
 import migrate_v1_4_1 as M141  # noqa: E402
 import validate as V  # noqa: E402
 
-AUDIT_MD = EVAL / "QUALITY_AUDIT_v1.4.1.md"
+AUDIT_MD = EVAL / "archive" / "QUALITY_AUDIT_v1.4.1.md"
 QUICK_CSV = EVAL / "human_golden_quick30.csv"
 CAND_CSV = EVAL / "human_golden_candidates_styles_108.csv"
 FORMAL = set(V.EMAIL_FORMAL_STYLES)
@@ -388,8 +388,8 @@ class AuditAndArtifactTests(unittest.TestCase):
             self.assertIn(needle, text, needle)
 
     def test_release_diff_artifact_v140_to_v141(self):
-        md_path = EVAL / "release_diff_v1.4.1.md"
-        json_path = EVAL / "release_diff_v1.4.1.json"
+        md_path = EVAL / "archive" / "release_diff_v1.4.1.md"
+        json_path = EVAL / "archive" / "release_diff_v1.4.1.json"
         self.assertTrue(md_path.exists())
         self.assertTrue(json_path.exists())
         d = json.loads(json_path.read_text(encoding="utf-8"))
@@ -455,7 +455,7 @@ class ReleaseV141Tests(unittest.TestCase):
         self.assertIn("## 현재 규모 (v1.4.4)", readme)
         self.assertIn("QUALITY_AUDIT_v1.4.4.md", readme)
         self.assertIn("release_diff_v1.4.4.md", readme)
-        self.assertIn("eval/QUALITY_AUDIT_v1.4.1.md", readme)
+        self.assertIn("eval/archive/QUALITY_AUDIT_v1.4.1.md", readme)
 
     def test_docs_and_changelog_mention_v141(self):
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")

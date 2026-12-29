@@ -6,7 +6,7 @@
 2. 잔여 `situation`↔`channel` 불일치 38→0건(spoken→chat 14 · chat→spoken 24) · `spoken` 5,592 / `chat` 4,963 / `email` 311
 3. 비격식 `email` 4건 정비: `both` 233 · `none` 61 · 한쪽만 17 · 격식 6말투 228/228 `both`
 4. 누수 감사 임계치 0.92 이상 30→7쌍(전부 의도된 `parallel_style_variation`) · 최고 0.9630 · `LEAKAGE_REPORT.md` v1.4.2 표기
-5. `scripts/migrate_v1_4_2.py` 멱등성·편집 표 크기 · `eval/QUALITY_AUDIT_v1.4.2.md` · `release_diff_v1.4.2.*` · 버전 1.4.2 정합성
+5. `scripts/migrate_v1_4_2.py` 멱등성·편집 표 크기 · `eval/archive/QUALITY_AUDIT_v1.4.2.md` · `release_diff_v1.4.2.*` · 버전 1.4.2 정합성
    · 10,866건 · `synthetic_edited` 100% · `human` 0건 · `.github/workflows/validate.yml`·`eval/BENCHMARK.md`(TBD) 무변경
 """
 from __future__ import annotations
@@ -34,7 +34,7 @@ import migrate_v1_4_1 as M141  # noqa: E402
 import migrate_v1_4_2 as M142  # noqa: E402
 import validate as V  # noqa: E402
 
-AUDIT_MD = EVAL / "QUALITY_AUDIT_v1.4.2.md"
+AUDIT_MD = EVAL / "archive" / "QUALITY_AUDIT_v1.4.2.md"
 QUICK_CSV = EVAL / "human_golden_quick30.csv"
 CAND_CSV = EVAL / "human_golden_candidates_styles_108.csv"
 
@@ -324,8 +324,8 @@ class AuditAndArtifactV142Tests(unittest.TestCase):
             self.assertIn(needle, text, needle)
 
     def test_release_diff_artifact(self):
-        md_path = EVAL / "release_diff_v1.4.2.md"
-        json_path = EVAL / "release_diff_v1.4.2.json"
+        md_path = EVAL / "archive" / "release_diff_v1.4.2.md"
+        json_path = EVAL / "archive" / "release_diff_v1.4.2.json"
         self.assertTrue(md_path.exists())
         self.assertTrue(json_path.exists())
         d = json.loads(json_path.read_text(encoding="utf-8"))
@@ -404,7 +404,7 @@ class ReleaseV142Tests(unittest.TestCase):
         self.assertIn("## 현재 규모 (v1.4.4)", readme)
         self.assertIn("QUALITY_AUDIT_v1.4.4.md", readme)
         self.assertIn("release_diff_v1.4.4.md", readme)
-        self.assertIn("eval/QUALITY_AUDIT_v1.4.1.md", readme)
+        self.assertIn("eval/archive/QUALITY_AUDIT_v1.4.1.md", readme)
 
     def test_docs_and_changelog_mention_v142(self):
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")

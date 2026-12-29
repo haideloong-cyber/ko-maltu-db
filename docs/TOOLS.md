@@ -263,13 +263,13 @@ python3 scripts/export_game_prompts.py --sheet-ids cs001,cs006,cs016,cs025,cs031
 
 ```bash
 python3 scripts/release_diff.py --prev-ref v0.9.0 --to-version v1.0.0 \\
-  --out eval/release_diff_v1.0.0.md --json eval/release_diff_v1.0.0.json
+  --out eval/archive/release_diff_v1.0.0.md --json eval/archive/release_diff_v1.0.0.json
 python3 scripts/release_diff.py --prev-stats prev_stats.json --prev-sha256 prev_SHA256SUMS
 python3 scripts/stats.py --json stats_snapshot.json --version v1.0.0   # 스냅샷 저장
 ```
 
 - 비교: 전체 레코드·트랙별(A 리라이트 / B 생성형 / C 멀티턴 대화·턴) 증감, 상황·말투·파일·시트 수, style/tension/emotion/provenance 분포 변화(변경 항목만 표), `data/SHA256SUMS` 기준 추가/삭제/변경/동일 파일.
-- `v0.9.0 → v1.0.0` 결과(`eval/release_diff_v1.0.0.md`): 전체 10,640 → 10,640(0), 모든 분포 동일, provenance만 `(미기재)` 10,640 → `synthetic_edited` 10,640, 38개 파일 전부 변경(추가·삭제 0). 이 Markdown을 v1.0.0 GitHub Release 노트에 첨부합니다.
+- `v0.9.0 → v1.0.0` 결과(`eval/archive/release_diff_v1.0.0.md`): 전체 10,640 → 10,640(0), 모든 분포 동일, provenance만 `(미기재)` 10,640 → `synthetic_edited` 10,640, 38개 파일 전부 변경(추가·삭제 0). 이 Markdown을 v1.0.0 GitHub Release 노트에 첨부합니다.
 
 ### Few-shot 프롬프트 빌더
 

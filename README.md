@@ -1,5 +1,8 @@
 # ko-maltu-db (한국어 사람 말투 병렬 데이터셋)
 
+**한국어** | [English](README.en.md)
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/haideloong-cyber/ko-maltu-db/blob/main/examples/quickstart_colab.ipynb)
 ![Validate Dataset](https://github.com/haideloong-cyber/ko-maltu-db/actions/workflows/validate.yml/badge.svg)
 ![version](https://img.shields.io/badge/version-v1.4.4-blue)
 ![license](https://img.shields.io/badge/data-CC--BY--4.0-green)
@@ -49,17 +52,6 @@ sha256sum dpo_train_balanced.jsonl   # 6b9863cabac5e6362d6026d3d597c7f50e72f674d
 
 로컬에서 직접 만들거나 검증할 때는 `python3 scripts/split_jsonl.py dist/dpo_train_balanced.jsonl` · `python3 scripts/split_jsonl.py --verify dist/dpo_train_balanced.jsonl dist/dpo_train_balanced.part*.jsonl`를 씁니다.
 
-### Hugging Face `dpo_train_balanced` 분할 파일 (v1.4.4)
-
-Hugging Face 웹 업로더 한도 때문에 35.0 MiB 단일 파일(`dpo_train_balanced.jsonl`, 23,694페어)이 루트에 올라가지 않아, 같은 내용을 **줄 경계에서 무손실 3분할**해 `dpo_train_balanced.part1.jsonl`(8,086행 · 12.00 MiB) · `dpo_train_balanced.part2.jsonl`(7,970행 · 12.00 MiB) · `dpo_train_balanced.part3.jsonl`(7,638행 · 11.02 MiB)로 제공합니다. 세 조각을 순서대로 합치면 로컬 `dist/dpo_train_balanced.jsonl`과 바이트 단위로 같습니다.
-
-```bash
-cat dpo_train_balanced.part*.jsonl > dpo_train_balanced.jsonl
-sha256sum dpo_train_balanced.jsonl   # 6b9863cabac5e6362d6026d3d597c7f50e72f674d02a64d7976ccd22aa04d370 (dist/dpo_train_balanced.jsonl과 동일)
-```
-
-로컬에서 직접 만들거나 검증할 때는 `python3 scripts/split_jsonl.py dist/dpo_train_balanced.jsonl` · `python3 scripts/split_jsonl.py --verify dist/dpo_train_balanced.jsonl dist/dpo_train_balanced.part*.jsonl`를 씁니다.
-
 ## 퀵스타트
 
 ```bash
@@ -89,6 +81,8 @@ gen = load_dataset("haideloong-cyber/ko-maltu-db", "generative")  # native_ko_v1
 sft = load_dataset("haideloong-cyber/ko-maltu-db", "sft_openai")  # sft_openai.jsonl (10,640)
 ```
 
+**클릭 한 번으로 실행** — [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/haideloong-cyber/ko-maltu-db/blob/main/examples/quickstart_colab.ipynb) [`examples/quickstart_colab.ipynb`](examples/quickstart_colab.ipynb)는 HF 다운로드 → `dpo_train_balanced.part1~3` 병합·SHA256 검증 → 통계·말투별 분포 미리보기 → `eval_sheet.py` 규칙 채점 → (선택) `Qwen/Qwen2.5-7B-Instruct` LoRA SFT까지 차례로 안내합니다. 게임·LLM API에 말투를 붙이는 최소 예제는 [`examples/python_style_prompt.py`](examples/python_style_prompt.py) · [`examples/game_prompts_sample.json`](examples/game_prompts_sample.json) · [examples/README.md](examples/README.md)를 보세요.
+
 ## 주요 특징
 
 - **일상 대화 전반 커버**: 안부·부탁·거절·사과·칭찬·불만·일정·결제/예약·메신저·이메일 등 실제 자주 쓰는 상황 중심(16개 도메인, 299개 상황)
@@ -110,7 +104,7 @@ sft = load_dataset("haideloong-cyber/ko-maltu-db", "sft_openai")  # sft_openai.j
 | `channel: email` | **36건** (0.7%) | **233건** (5.1%) | **32대화** (3.1%) |
 | `style: customer_support` | **80건** (1.6%) | **163건** (3.5%) | **245턴** / 195대화 (18.8%) |
 
-세 트랙을 합치면 `email`은 301건(+트랙 E 10건 = 311건), `customer_support`는 레코드 243건 + 멀티턴 245턴입니다. `email` 채널 인사·맺음말 현황과 최신 감사 기준선은 [eval/QUALITY_AUDIT_v1.4.4.md](eval/QUALITY_AUDIT_v1.4.4.md)·[eval/QUALITY_AUDIT_v1.4.3.md](eval/QUALITY_AUDIT_v1.4.3.md)·[eval/QUALITY_AUDIT_v1.4.2.md](eval/QUALITY_AUDIT_v1.4.2.md)·[eval/QUALITY_AUDIT_v1.4.1.md](eval/QUALITY_AUDIT_v1.4.1.md)·[eval/QUALITY_AUDIT_v1.4.0.md](eval/QUALITY_AUDIT_v1.4.0.md)에 있습니다.
+세 트랙을 합치면 `email`은 301건(+트랙 E 10건 = 311건), `customer_support`는 레코드 243건 + 멀티턴 245턴입니다. `email` 채널 인사·맺음말 현황과 최신 감사 기준선은 [eval/QUALITY_AUDIT_v1.4.4.md](eval/QUALITY_AUDIT_v1.4.4.md)·[eval/archive/QUALITY_AUDIT_v1.4.3.md](eval/archive/QUALITY_AUDIT_v1.4.3.md)·[eval/archive/QUALITY_AUDIT_v1.4.2.md](eval/archive/QUALITY_AUDIT_v1.4.2.md)·[eval/archive/QUALITY_AUDIT_v1.4.1.md](eval/archive/QUALITY_AUDIT_v1.4.1.md)·[eval/archive/QUALITY_AUDIT_v1.4.0.md](eval/archive/QUALITY_AUDIT_v1.4.0.md)에 있습니다.
 
 ## 폴더 구조
 
@@ -132,10 +126,11 @@ ko-maltu-db/
 ├─ schema/                    # 8개 JSON Schema (maltu·generative·multiturn·sheet·long_horizon·emotion_matrix·adversarial·human_regression)
 ├─ scripts/                   # validate·stats·export_sft·export_dpo·export_hf·eval_*·audit_leakage·release_diff·migrate_v* 등
 ├─ ko_maltu/                  # stdlib-only Python 래퍼·CLI (pyproject.toml)
-├─ eval/                      # RUBRIC·BENCHMARK(TBD)·LEAKAGE_REPORT·QUALITY_AUDIT_v1.4.4·human_golden_quick30·release_diff_v*
+├─ eval/                      # RUBRIC·BENCHMARK(TBD)·LEAKAGE_REPORT·QUALITY_AUDIT_v1.4.4·human_golden_quick30·release_diff_v1.4.4
+│  └─ archive/                # 과거 버전 감사 리포트(QUALITY_AUDIT v1.3.2~v1.4.3) · release_diff v1.0.0~v1.4.3
 ├─ dataset_card/README.md     # Hugging Face Dataset Card (configs 16종)
 ├─ docs/                      # DATA_REFERENCE.md · TOOLS.md
-├─ examples/                  # examples/game_prompts_sample.json · human_regression_template.jsonl
+├─ examples/                  # quickstart_colab.ipynb · python_style_prompt.py · game_prompts_sample.json · README.md · human_regression_template.jsonl
 ├─ tests/                     # unittest 전체 (test_validate ~ test_v1_4_4)
 └─ .github/                   # workflows/validate.yml · ISSUE_TEMPLATE/review-fix.yml
 ```
@@ -154,9 +149,9 @@ ko-maltu-db/
 | 시트 주입 SFT | `python3 scripts/export_sft.py --format openai --with-sheet --sheet-split train --out dist/sft_sheet_train_openai.jsonl` |
 | DPO 페어 (stage1/2/balanced) | `python3 scripts/export_dpo.py --stage all` |
 | DPO 대용량 분할 (HF 업로더 한도) | `python3 scripts/split_jsonl.py dist/dpo_train_balanced.jsonl` |
-| DPO 대용량 분할 (HF 업로더 한도) | `python3 scripts/split_jsonl.py dist/dpo_train_balanced.jsonl` |
 | Few-shot 프롬프트 | `python3 scripts/build_fewshot.py --style casual_friend --limit 3` |
 | 게임 엔진용 system prompt | `python3 scripts/export_game_prompts.py --split all --out dist/game_prompts.json` |
+| 말투별 system prompt → OpenAI 페이로드 | `python3 examples/python_style_prompt.py --style polite_warm --dry-run` |
 | HF 패키징(로컬 dist/) | `python3 scripts/export_hf.py` |
 | 누수 감사 (임계치 0.92) | `python3 scripts/audit_leakage.py` |
 | 스타일·번역투 경량 평가 | `python3 scripts/eval_style.py --self-test` |
@@ -173,7 +168,7 @@ ko-maltu-db/
 
 - **검수 시트**: `eval/human_golden_quick30.csv`·`.md` — 실전 핵심 말투 **10종 × 3건 = 30건**(`polite_warm`·`polite_neutral`·`formal_soft`·`casual_friend`·`casual_playful`·`casual_blunt`·`senior_blunt`·`customer_support`·`empathy_care`·`chat_short`). 전체 36말투 × 3건 = 108건 시트는 `eval/human_golden_candidates_styles_108.csv`·`.md`.
 - **승인 규칙**: CSV의 `approved` 열이 비어 있으면 절대 반영되지 않습니다. 사람이 `TRUE` 등으로 표시한 행만 `provenance: "human"`·`reviewed_by_native: true`가 됩니다(`--dry-run` 지원). 절차는 [eval/HUMAN_GOLDEN_GUIDE.md](eval/HUMAN_GOLDEN_GUIDE.md).
-- **감사 리포트**: [eval/QUALITY_AUDIT_v1.4.4.md](eval/QUALITY_AUDIT_v1.4.4.md) — v1.4.3→v1.4.4 전후 비교: 방언 `dialect_*` `region` 누락 **13→0건**(`adversarial` 10 + `long_horizon` 3, `gyeongsang` 6·`jeju` 6·`jeolla` 1), `formal_deferential` 끝말 `'탁드립니다.'` **117/341(34.3%)→45/341(13.2%)**(단일 71 + 멀티턴 1턴, 72발화 재작성 · 다음 순위 `' 주십시오.'` 43(12.6%)·`' 바랍니다.'` 36(10.6%)), 누수 임계치 0.92 이상 **7쌍 유지**(전부 의도된 병렬 변이, 최고 0.9630 · char4 79.65 · word3 19.48 · word4 9.88%), HF `dpo_train_balanced` 3분할 합산 SHA256 일치. 이전 기준선은 [eval/QUALITY_AUDIT_v1.4.3.md](eval/QUALITY_AUDIT_v1.4.3.md)·[eval/QUALITY_AUDIT_v1.4.2.md](eval/QUALITY_AUDIT_v1.4.2.md)·[eval/QUALITY_AUDIT_v1.4.1.md](eval/QUALITY_AUDIT_v1.4.1.md)·[eval/QUALITY_AUDIT_v1.4.0.md](eval/QUALITY_AUDIT_v1.4.0.md)·[eval/QUALITY_AUDIT_v1.3.2.md](eval/QUALITY_AUDIT_v1.3.2.md).
+- **감사 리포트**: [eval/QUALITY_AUDIT_v1.4.4.md](eval/QUALITY_AUDIT_v1.4.4.md) — v1.4.3→v1.4.4 전후 비교: 방언 `dialect_*` `region` 누락 **13→0건**(`adversarial` 10 + `long_horizon` 3, `gyeongsang` 6·`jeju` 6·`jeolla` 1), `formal_deferential` 끝말 `'탁드립니다.'` **117/341(34.3%)→45/341(13.2%)**(단일 71 + 멀티턴 1턴, 72발화 재작성 · 다음 순위 `' 주십시오.'` 43(12.6%)·`' 바랍니다.'` 36(10.6%)), 누수 임계치 0.92 이상 **7쌍 유지**(전부 의도된 병렬 변이, 최고 0.9630 · char4 79.65 · word3 19.48 · word4 9.88%), HF `dpo_train_balanced` 3분할 합산 SHA256 일치. 이전 기준선은 [eval/archive/QUALITY_AUDIT_v1.4.3.md](eval/archive/QUALITY_AUDIT_v1.4.3.md)·[eval/archive/QUALITY_AUDIT_v1.4.2.md](eval/archive/QUALITY_AUDIT_v1.4.2.md)·[eval/archive/QUALITY_AUDIT_v1.4.1.md](eval/archive/QUALITY_AUDIT_v1.4.1.md)·[eval/archive/QUALITY_AUDIT_v1.4.0.md](eval/archive/QUALITY_AUDIT_v1.4.0.md)·[eval/archive/QUALITY_AUDIT_v1.3.2.md](eval/archive/QUALITY_AUDIT_v1.3.2.md).
 - **회귀셋**: 실제 게임·소설 작성 중 사람이 고친 `ai_text → human_text` 쌍은 `data/human_regression/`에 추가합니다(현재 0건, [eval/HUMAN_REGRESSION_GUIDE.md](eval/HUMAN_REGRESSION_GUIDE.md)).
 - **벤치마크**: GPU가 없어 4B~8B 모델 점수는 [eval/BENCHMARK.md](eval/BENCHMARK.md)에 **TBD(미실행)** 그대로 두었습니다. 추정치를 채우지 않습니다.
 - **이메일 채널 경고**: `channel: "email"` 레코드는 대표 발화 1건 중심 설계라 인사·맺음말 누락을 하드 오류가 아닌 경고로 집계합니다. v1.4.4 기준으로 격식 6말투 이메일 228건 전부와 일반 비격식 이메일 5건이 인사·맺음말을 모두 갖췄고(`both` 233/311), 남은 경고(누락 61건 · 한쪽만 17건)는 방언·캐릭터 말투 비격식 이메일입니다.
@@ -184,14 +179,17 @@ ko-maltu-db/
 
 | 문서 | 내용 |
 | --- | --- |
+| [README.en.md](README.en.md) | English README — overview, stats, quickstart, evaluation, license & citation |
+| [examples/README.md](examples/README.md) | Colab 원클릭 노트북 · 게임·LLM 연동 최소 예제 사용법 |
 | [CHANGELOG.md](CHANGELOG.md) | v0.1.0~v1.4.4 버전별 패치노트·로드맵 연혁 |
 | [docs/DATA_REFERENCE.md](docs/DATA_REFERENCE.md) | 트랙·파일별 현황, provenance, 분포, 레코드 포맷·스키마 |
 | [docs/TOOLS.md](docs/TOOLS.md) | 검증·변환·평가·감사·릴리즈 도구 상세 사용법 |
 | [taxonomy.md](taxonomy.md) · [CONTRIBUTING.md](CONTRIBUTING.md) | 36종 말투 분류 체계·작성 기준, 기여·검수 가이드 |
 | [dataset_card/README.md](dataset_card/README.md) | Hugging Face Dataset Card (YAML `configs` 16종·사용법) |
 | [eval/RUBRIC.md](eval/RUBRIC.md) · [eval/HUMAN_GOLDEN_GUIDE.md](eval/HUMAN_GOLDEN_GUIDE.md) | 2계층 블라인드 평가 루브릭, 인간 검수 2단계 절차 |
-| [eval/LEAKAGE_REPORT.md](eval/LEAKAGE_REPORT.md) · [eval/QUALITY_AUDIT_v1.4.4.md](eval/QUALITY_AUDIT_v1.4.4.md) | 누수 감사 7쌍(의도된 병렬 변이) 분류, v1.4.3 → v1.4.4 품질 감사 비교 (이전 비교는 `eval/QUALITY_AUDIT_v1.4.3.md`) |
+| [eval/LEAKAGE_REPORT.md](eval/LEAKAGE_REPORT.md) · [eval/QUALITY_AUDIT_v1.4.4.md](eval/QUALITY_AUDIT_v1.4.4.md) | 누수 감사 7쌍(의도된 병렬 변이) 분류, v1.4.3 → v1.4.4 품질 감사 비교 (이전 비교는 `eval/archive/QUALITY_AUDIT_v1.4.3.md`) |
 | [eval/release_diff_v1.4.4.md](eval/release_diff_v1.4.4.md) | v1.4.3 → v1.4.4 데이터 diff (20개 파일 · 85레코드) |
+| [eval/archive/README.md](eval/archive/README.md) | 과거 버전 감사 리포트(v1.3.2~v1.4.3) · 릴리즈 diff(v1.0.0~v1.4.3) 아카이브 색인 |
 
 ## 라이선스 & 인용
 

@@ -87,16 +87,21 @@ configs:
 
 # ko-maltu-db
 
+**한국어** | [English](https://huggingface.co/datasets/haideloong-cyber/ko-maltu-db/blob/main/README.en.md)
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/haideloong-cyber/ko-maltu-db/blob/main/examples/quickstart_colab.ipynb)
+[GitHub 저장소](https://github.com/haideloong-cyber/ko-maltu-db) · [examples/README.md](https://github.com/haideloong-cyber/ko-maltu-db/blob/main/examples/README.md) — Colab 노트북 · 게임·LLM 연동 예제
+
 **한국어 사람 말투 데이터셋 (v1.4.4, 3트랙 + v1.1.0 신규 3트랙 · 10,866건 + 캐릭터 시트 100종)** — 리라이트 병렬 데이터 5,000건(299개 상황)에 더해, `base_text` 없이 상황·의도에서 바로 자연스러운 한국어 대사를 생성하는 생성형 4,600건과, 감정·긴장 변화에 따라 말투가 흔들리는 멀티턴 대화 1,040개(3,312턴)를 담았습니다. v0.7.0에서는 **가상 캐릭터 시트 100종(80 train / 20 eval_unseen)**과 시트 주입 SFT(`--with-sheet`)·DPO 변환기(`export_dpo.py`)·자동 채점기(`eval_sheet.py`)를 추가했습니다. v0.8.0에서는 희소 구간 보강(+200 생성형 · +40 멀티턴), **DPO 리밸런싱(시트 위반 30.00%)과 2단계 분리(`--stage`)**, **누수 감사(`scripts/audit_leakage.py`)**, **2계층 블라인드 평가셋 60건(`eval/unseen_60_rubric.jsonl` + `eval/RUBRIC.md`)**을 추가했습니다. v0.9.0에서는 **초단문·리액션 160건(`short_reactions_v9`)**, **치환자·조사 보존 120건(`placeholder_josa_v9`) + `eval_placeholders.py`**, **모름/거절 120건(`in_character_refusal_v9`)**, **4B~8B 재현용 `eval/run_baseline.py` + 미실행(TBD) `eval/BENCHMARK.md`**를 추가했습니다. v1.0.0에서는 모든 스키마·레코드·시트에 **`provenance`**(`human`/`synthetic_edited`/`synthetic_raw`) 필드를 추가하고 전 데이터를 정직하게 `synthetic_edited`로 태깅했습니다. 누수 감사 기본 임계치 0.92 하향(`eval/LEAKAGE_REPORT.md`), `validate.py` 교차 규칙 3종, Track A 희소 구간(`email`·`customer_support`) 정책 명문화, `eval_placeholders.py` 조사·잔재·대괄호 태그 정밀 검사(`--scan-all` 0건), GPU 없는 `scripts/eval_predictions.py` + `eval/PREDICTIONS_FORMAT.md`, 게임 프롬프트 프리셋 `scripts/export_game_prompts.py`, 릴리즈 diff `scripts/release_diff.py`를 추가했습니다(데이터 10,640건·36개 파일·시트 100종 유지). v1.0.1에서는 **`CITATION.cff`(CFF 1.2.0)**, 게임 프롬프트 샘플의 추적 경로 `examples/game_prompts_sample.json`, Hugging Face 카드의 13개 `configs`(리라이트·생성형·멀티턴·시트·SFT·DPO·평가셋) 명시, **인간 검수용 골든 후보 108건 시트 + `scripts/apply_human_golden.py`**를 추가했습니다. `provenance: human`은 사람이 직접 검수·승인한 레코드에만 반영되며, v1.0.1 시점에는 자동으로 바꾼 레코드가 없습니다. v1.1.0에서는 **긴 호흡 8~12턴 시나리오 26대화·240턴(`long_horizon_v11.jsonl`, 턴별 `affection`·`stage`·`tension` 추적)**, **감정 변주 매트릭스 20그룹×5감정=100건(`emotion_matrix_v11.jsonl`)**, **거친 입력 방어 스트레스 테스트 100건(`noise_oof_defense_v11.jsonl`, `typo`·`slang`·`code_mix`·`out_of_world`·`persona_break`)**, **GitHub Issue Form `.github/ISSUE_TEMPLATE/review-fix.yml`**, **표준 라이브러리 전용 Python 래퍼·CLI(`pyproject.toml` + `ko_maltu/`)**를 추가했습니다. 같은 릴리즈에서 `avoid_examples` 복붙 보일러플레이트 16,407항목 교체(최대 반복 2회), `친절한 상담원` 페르소나 35건·사과/항의 역전 16건·방언 혼용 16건 정비, `m1011`·`m1013`·`s0063`·`placeholder_josa` ㄹ 받침 힌트 44건을 바로잡았으며, 신규·수정 레코드 전부 `provenance: "synthetic_edited"`를 유지합니다. v1.1.1에서는 전역 검증 규칙 5종(인용 정답 누수·메타-래퍼·조사 범위 확대·방언 어미 교차·`long_horizon` 단계 정합성)을 `scripts/validate.py`에 추가하고 템플릿성 `avoid_examples` 18,387개(9,228레코드)를 문어체/번역투 대조문으로 재작성했으며(스캔 위반 31,133건 → 0건), Track D 26개 대화 단계 및 `lh0001` turn 7/8·Track E `em0001`/`em0002`/`em0008`·Track F `adv0002`를 바로잡았습니다. v1.2.0에서는 `avoid_examples` 골격 반복(>5/파일)·2단계 상투어 차단 규칙과 3,548개 항목의 미묘한 번역투 하드 네거티브 재생성, Track E 20그룹×5감정 100건 전수 재검수(47레코드 수정), 과장된 사투리 밈(`~잉`·`~당께요` 등) 남용 정리·검사, `email` 채널 인사·맺음말 경고, 실제 대사 실패 사례 `human` 회귀셋 스캐폴드(`data/human_regression/`, 현재 0건), HF `configs` 16종 정리를 반영했습니다(모든 10,866레코드는 `synthetic_edited` 유지, `human` 0건). v1.2.1에서는 v1.2.0이 자동 치환하며 문장 앞·중간에 끼워 넣은 기계적 스플라이스(`저는 …`, `당신의 {category}에 대해 말씀드리면`, `…을 통해 말씀드리면`, `이 연락을 통해 전달드리면` 등)와 `…대응이 필요하다고 판단됩니다` 상투어 3,375항목(2,920레코드 · 28개 파일)을 실제 구문 변환 기반의 깨끗한 문어체/번역투 문장으로 정리하고, `scripts/validate.py`에 재발 방지 규칙 3종(카테고리/연락 스플라이스 · 주어만 덧붙이기 · `long_horizon` 자기 호출)을 추가했습니다. v1.3.0은 고퀄화 정비 릴리즈로, 자동 치환이 덮어쓴 `in_character_refusal_v9.jsonl` 120건의 AI 회귀 대조문을 240문장으로 전량 복원하고 `뵙니`·`요청 요청`·`중고거래 거래 확정`·`g4003_dialect_jeolla`를 정리했으며, 상투어 어미·접두·이중 수동 `avoid_examples` 5,662개 항목(4,473레코드)을 상황 기반 하드 네거티브로 재작성(최대 어미 874→121, 고유 20,187종)하고 `validate.py` 규칙 11(AI 회귀 보존·`뵙니`·중복 어절)을 추가했습니다.
- v1.3.1에서는 멀티턴 `casual_friend`/`casual_playful`/`casual_blunt` 턴이 존댓말로 끝나던 불일치 345턴을 정리해 친구·배우자·같은 반 학생의 55턴은 반말로, 동료·이웃·회원·고객·업체 상대 290턴은 `polite_warm`/`polite_neutral`/`formal_soft`로 바로잡았고(단일 스타일이 된 26개 대화 `style_shift:false` → 998/1,040, 96.0%), `dialect_*` 271개 발화의 호칭 충돌·교차 방언·0% 표준어를 가볍게 사투리 결을 살려 다시 썼으며, 사물 존칭 `확인되셨나요?` → `확인하셨나요?`, 번역투 `당신의 편에서` → `곁에서 끝까지 함께`를 고치고 `validate.py` 규칙 12를 추가했습니다. v1.3.2는 문서·감사·검수 시트 정비 릴리즈로, README를 퀵스타트 중심으로 다이어트하고 v0.1.0~v1.3.1 패치노트를 `CHANGELOG.md`로 분리했으며, `eval/QUALITY_AUDIT_v1.3.2.md` 감사 리포트(`email` 313건 중 204건 인사·맺음말 둘 다 없음 · `style_shift` 998/1,040 96.0% · 텍스트 단위 `polite_warm` 1,075 vs `casual_blunt` 307)와 핵심 말투 10종×3건 인간 검수 시트 `eval/human_golden_quick30.csv`·`.md`를 추가했습니다(데이터 10,866건·39개 파일·전부 `synthetic_edited` 유지, `human` 0건).
-v1.4.0은 v1.3.2 감사 리포트(`eval/QUALITY_AUDIT_v1.3.2.md`) 기반 품질 개선 릴리즈로, 격식 6말투 이메일 224건 전부에 상황·관계에 맞는 인사·맺음말을 정비했습니다(둘 다 없음 137→0건 · 한쪽만 80→0건 · 격식 이메일 224/224 `both`). `style_shift`를 "대화 안 턴 `style`이 2종 이상이면 `true`"로 정의를 통일해 불일치 13대화를 바로잡았고(1,011/1,040, 97.2%), 비격식 메신저 발화 10건은 `chat`, 전화 문의 상황 8건은 `spoken`으로 `channel`을 정리했습니다(`email` 313→295건).
+ v1.3.1에서는 멀티턴 `casual_friend`/`casual_playful`/`casual_blunt` 턴이 존댓말로 끝나던 불일치 345턴을 정리해 친구·배우자·같은 반 학생의 55턴은 반말로, 동료·이웃·회원·고객·업체 상대 290턴은 `polite_warm`/`polite_neutral`/`formal_soft`로 바로잡았고(단일 스타일이 된 26개 대화 `style_shift:false` → 998/1,040, 96.0%), `dialect_*` 271개 발화의 호칭 충돌·교차 방언·0% 표준어를 가볍게 사투리 결을 살려 다시 썼으며, 사물 존칭 `확인되셨나요?` → `확인하셨나요?`, 번역투 `당신의 편에서` → `곁에서 끝까지 함께`를 고치고 `validate.py` 규칙 12를 추가했습니다. v1.3.2는 문서·감사·검수 시트 정비 릴리즈로, README를 퀵스타트 중심으로 다이어트하고 v0.1.0~v1.3.1 패치노트를 `CHANGELOG.md`로 분리했으며, `eval/archive/QUALITY_AUDIT_v1.3.2.md` 감사 리포트(`email` 313건 중 204건 인사·맺음말 둘 다 없음 · `style_shift` 998/1,040 96.0% · 텍스트 단위 `polite_warm` 1,075 vs `casual_blunt` 307)와 핵심 말투 10종×3건 인간 검수 시트 `eval/human_golden_quick30.csv`·`.md`를 추가했습니다(데이터 10,866건·39개 파일·전부 `synthetic_edited` 유지, `human` 0건).
+v1.4.0은 v1.3.2 감사 리포트(`eval/archive/QUALITY_AUDIT_v1.3.2.md`) 기반 품질 개선 릴리즈로, 격식 6말투 이메일 224건 전부에 상황·관계에 맞는 인사·맺음말을 정비했습니다(둘 다 없음 137→0건 · 한쪽만 80→0건 · 격식 이메일 224/224 `both`). `style_shift`를 "대화 안 턴 `style`이 2종 이상이면 `true`"로 정의를 통일해 불일치 13대화를 바로잡았고(1,011/1,040, 97.2%), 비격식 메신저 발화 10건은 `chat`, 전화 문의 상황 8건은 `spoken`으로 `channel`을 정리했습니다(`email` 313→295건).
 LLM·챗봇·창작 도구가 번역투 없는 자연스러운 한국어 말투를 학습하거나 Few-shot으로 참고할 수 있도록 만들었습니다.
 
 v1.4.1은 v1.4.0 심층 감사에서 확인된 결함 1~4번을 일괄 정비한 릴리즈입니다. `spoken` 채널에 메신저 자모(`ㅋㅋ/ㅎㅎ/ㅠㅠ/ㅜㅜ`, lone `ㅠ`·`ㅇㅋ` 포함 196레코드)가 있던 발화를 정리해 Track F 등 메시지 상황 68건은 `chat`으로 통일하고 196레코드는 레코드별 구두 표현(웃음·숨·감탄·자연스러운 종결)으로 재작성했으며(`validate.py` 규칙 14), Track F `situation` 명사 중복 39건을 재작성하고 45건을 `chat`으로 통일했습니다. `situation`↔`channel` 불일치 47건(메일 16→`email` · 전화 31→`spoken`)을 정리하고, `avoid_examples` 상위 5개 끝맺음(597/301/299/279/276→117/102/102/106/105)과 120건 초과 14개 프레임을 120건 이하로 분산했습니다(고유 20,189종 · 최대 121회).
 
 v1.4.2는 v1.4.1 이후 남아 있던 어색한 구어·채널·누수 결함을 레코드 단위로 다듬은 릴리즈입니다. `spoken` 발화에 남아 있던 쉼표 웃음 꼬리(`, 하하.`·`, 후후.`·`, 호호.`·`, 히히.`·`, 허허.`) 113건(단일 87 + 멀티턴 26턴)을 문맥에 맞게 다시 써 0건으로 정리하고, 잔여 `situation`↔`channel` 불일치 38건(단톡방·채팅 14→`chat` · 엘리베이터·전화·식당 대면 24→`spoken`)을 바로잡았으며, 비격식 `email` 4건(`g0282`·`g0598`·`s0127_senior_blunt`·`s0138_senior_blunt`)을 메일 문맥에 맞게 고쳤습니다. `train`↔`eval_unseen` 템플릿 준중복 23쌍은 실제 상황 디테일이 담긴 표현으로 재작성해 누수 임계치(0.92) 이상 쌍이 30→7쌍(의도된 병렬 변이 7, 최고 유사도 0.9863→0.9630)이 되었습니다.
 
-v1.4.3은 v1.4.2 감사에서 남은 스타일 첫 단어 쏠림·`avoid_examples` 끝말 쏠림·잔여 `spoken` 웃음/물결표를 정비한 릴리즈입니다. `sports_caster` `자,`(216→`아,` 20) · `casual_shy` `저기…`(213→57)와 끝말 `?…`/`요…`(194→38) · `parttime_clerk` `아,`(121→10) · `elder_grandma` `아이고,`(118→30) · `boss_oldschool` `거,`(98→9)로 첫 단어를 분산하고, `avoid_examples` 14자 끝말 프레임을 전역 ≤60건·파일 내 ≤10건으로 낮췄으며(최대 121→60), `spoken` 웃음 꼬리 7건·물결표 27건을 정리했습니다. 자세한 내용은 `CHANGELOG.md` · `eval/QUALITY_AUDIT_v1.4.3.md`.
+v1.4.3은 v1.4.2 감사에서 남은 스타일 첫 단어 쏠림·`avoid_examples` 끝말 쏠림·잔여 `spoken` 웃음/물결표를 정비한 릴리즈입니다. `sports_caster` `자,`(216→`아,` 20) · `casual_shy` `저기…`(213→57)와 끝말 `?…`/`요…`(194→38) · `parttime_clerk` `아,`(121→10) · `elder_grandma` `아이고,`(118→30) · `boss_oldschool` `거,`(98→9)로 첫 단어를 분산하고, `avoid_examples` 14자 끝말 프레임을 전역 ≤60건·파일 내 ≤10건으로 낮췄으며(최대 121→60), `spoken` 웃음 꼬리 7건·물결표 27건을 정리했습니다. 자세한 내용은 `CHANGELOG.md` · `eval/archive/QUALITY_AUDIT_v1.4.3.md`.
 
 v1.4.4는 작은 정리 2건과 Hugging Face 패키징을 담은 릴리즈입니다. 방언 `dialect_*` 레코드 중 `region`이 빠져 있던 13건(`adversarial` 10 · `long_horizon` 3)을 기존 권역 값으로 채워 누락 0건으로 맞췄고, `formal_deferential` 끝맺음 `'탁드립니다.'` 쏠림은 117/341(34.3%)에서 45/341(13.2%)로 낮췄으며(72발화의 끝 문장만 문맥에 맞게 다양화), HF 업로더 한도에 막혀 빠져 있던 `dpo_train_balanced.jsonl`은 줄 경계 무손실 3분할(`dpo_train_balanced.part1~3.jsonl`, 합산 SHA256 일치)로 올렸습니다. 자세한 내용은 `CHANGELOG.md` · `eval/QUALITY_AUDIT_v1.4.4.md`.
 
@@ -160,7 +165,7 @@ rub = load_dataset("haideloong-cyber/ko-maltu-db", "unseen_60_rubric")          
 - 자세한 2단계 절차는 저장소의 `eval/HUMAN_GOLDEN_GUIDE.md`를 참고하세요. 이 데이터셋 카드 시점의 모든 레코드는 여전히 `synthetic_edited`입니다.
 - (v1.2.0) 실제 게임·소설 작성 중 사람이 직접 고친 "AI가 어색하게 쓴 문장 → 고친 문장" 쌍은 `data/human_regression/`에 `schema/human_regression.schema.json` 형식(`provenance: "human"` 고정)으로 추가합니다 — 현재 0건, 절차는 `eval/HUMAN_REGRESSION_GUIDE.md`.
 - (v1.2.0) HF `configs`는 `long_horizon_v11`·`emotion_matrix_v11`·`noise_oof_defense_v11`을 포함한 **16종**입니다.
-- (v1.3.2) 빠른 검수용 `eval/human_golden_quick30.csv`·`.md` — 실전 핵심 말투 10종 × 3건 = **30건**. 전체 108건 시트와 같은 열 구성을 가지며 `approved` 전부 빈칸·`current_provenance` 전부 `synthetic_edited`입니다. 감사 리포트는 `eval/QUALITY_AUDIT_v1.4.2.md`·`eval/QUALITY_AUDIT_v1.4.1.md`·`eval/QUALITY_AUDIT_v1.4.0.md`·`eval/QUALITY_AUDIT_v1.3.2.md`, 상세 데이터 레퍼런스는 `docs/DATA_REFERENCE.md`·`docs/TOOLS.md`, 전체 버전 기록은 `CHANGELOG.md`.
+- (v1.3.2) 빠른 검수용 `eval/human_golden_quick30.csv`·`.md` — 실전 핵심 말투 10종 × 3건 = **30건**. 전체 108건 시트와 같은 열 구성을 가지며 `approved` 전부 빈칸·`current_provenance` 전부 `synthetic_edited`입니다. 감사 리포트는 `eval/archive/QUALITY_AUDIT_v1.4.2.md`·`eval/archive/QUALITY_AUDIT_v1.4.1.md`·`eval/archive/QUALITY_AUDIT_v1.4.0.md`·`eval/archive/QUALITY_AUDIT_v1.3.2.md`, 상세 데이터 레퍼런스는 `docs/DATA_REFERENCE.md`·`docs/TOOLS.md`, 전체 버전 기록은 `CHANGELOG.md`.
 
 ### 캐릭터 시트 100종 (v0.7.0 · 80 train / 20 eval_unseen)
 
@@ -322,7 +327,7 @@ python3 scripts/audit_leakage.py --threshold 0.95   # 기준 초과 시 경고 +
 - **스타일 첫 단어 쏠림 분산(720레코드)**: `sports_caster` `자,` 216(84.7%)→`아,` 20(7.8%) · `casual_shy` `저기…` 213(72.2%)→57(19.3%)와 끝말 `?…`/`요…` 194(65.8%)→38(12.9%) · `parttime_clerk` `아,` 121→`안녕하세요,` 10(3.9%) · `elder_grandma` `아이고,` 118→`어머,` 30(11.4%) · `boss_oldschool` `거,` 98→`어,` 9(3.4%). 골드 스타일 적합도 100.0% 유지.
 - **`avoid_examples` 끝말 프레임 분산(4,007항목 · 3,549레코드)**: 14자 끝말 프레임 전역 ≤60건 · 파일 내 ≤10건(최대 121→60, 60건 초과 91→0, `short_reactions_v9`의 ` 문의해 주시기 바랍니다.` 120→10), 고유 20,189→20,208종, 최대 반복 2회 유지.
 - **잔여 spoken 웃음 꼬리·물결표**: `spoken` 웃음 꼬리 7건→0 · `spoken` 물결표 `~` 27건(단일 26 + 턴 1)→0. `chat`의 `헤헤` 2건 유지.
-- **릴리즈 산출물**: `eval/QUALITY_AUDIT_v1.4.3.md`, `eval/release_diff_v1.4.3.md`·`.json`(41개 파일 중 35개 변경 · 4,013레코드), `data/SHA256SUMS`, `scripts/migrate_v1_4_3.py`, `tests/test_v1_4_3.py`, `CITATION.cff` version `1.4.3`. 데이터 10,866건·39개 파일·전 레코드 `synthetic_edited` 유지(`human` 0건).
+- **릴리즈 산출물**: `eval/archive/QUALITY_AUDIT_v1.4.3.md`, `eval/archive/release_diff_v1.4.3.md`·`.json`(41개 파일 중 35개 변경 · 4,013레코드), `data/SHA256SUMS`, `scripts/migrate_v1_4_3.py`, `tests/test_v1_4_3.py`, `CITATION.cff` version `1.4.3`. 데이터 10,866건·39개 파일·전 레코드 `synthetic_edited` 유지(`human` 0건).
 
 ## v1.4.2 어색한 웃음 꼬리 · 잔여 채널 불일치 · 비격식 이메일 · 누수 준중복 정비
 
@@ -330,7 +335,7 @@ python3 scripts/audit_leakage.py --threshold 0.95   # 기준 초과 시 경고 +
 - **잔여 `situation`↔`channel` 불일치 38건**: 단톡방 첫인사·치과 예약 채팅 확인 14건 `spoken`→`chat`, 아침 엘리베이터 인사·부모님 전화·전화 착오 사과·식당 대면 24건 `chat`→`spoken`(자모가 남은 4건은 구두 표현으로 정리). `spoken` 5,582→5,592 · `chat` 4,973→4,963 · `email` 311.
 - **비격식 `email` 4건 정비**: `g0282_casual_playful`(거래처 첫 인사 메일) · `g0598_casual_friend`(사업 제안 거절 메일) · `s0127_senior_blunt`·`s0138_senior_blunt`(학원 환불·농장 예약 문의 메일의 `방법 알려 줘라` 표현). `both` 232→233 · `none` 64→61 · 격식 6말투 이메일 228/228 `both` 유지.
 - **누수 준중복 23쌍 정비**: `train`↔`eval_unseen`의 `near_duplicate_template_repetition` 20 · `punctuation_only_repetition` 3쌍을 어휘 변주가 아닌 실제 상황 디테일이 담긴 표현으로 재작성(21건 eval 쪽 + 2건 train 쪽)해 임계치 0.92 이상 쌍 30→7쌍(의도된 `parallel_style_variation` 7, 최고 0.9863→0.9630, char3 92.07→91.97%). `eval/LEAKAGE_REPORT.md` 헤더/본문의 `v1.0.0` 표기도 `v1.4.2`로 갱신했습니다.
-- **릴리즈 산출물**: `eval/QUALITY_AUDIT_v1.4.2.md`, `eval/release_diff_v1.4.2.md`·`.json`(24개 파일 · 178레코드 변경), `data/SHA256SUMS`, `scripts/migrate_v1_4_2.py`, `tests/test_v1_4_2.py`, `CITATION.cff` version `1.4.2`. 데이터 10,866건·39개 파일·전 레코드 `synthetic_edited` 유지(`human` 0건).
+- **릴리즈 산출물**: `eval/archive/QUALITY_AUDIT_v1.4.2.md`, `eval/archive/release_diff_v1.4.2.md`·`.json`(24개 파일 · 178레코드 변경), `data/SHA256SUMS`, `scripts/migrate_v1_4_2.py`, `tests/test_v1_4_2.py`, `CITATION.cff` version `1.4.2`. 데이터 10,866건·39개 파일·전 레코드 `synthetic_edited` 유지(`human` 0건).
 
 ## v1.4.1 심층 감사 결함 1~4번 일괄 개선 (spoken 자모 · Track F · `channel` · `avoid_examples` 분산)
 
@@ -338,29 +343,29 @@ python3 scripts/audit_leakage.py --threshold 0.95   # 기준 초과 시 경고 +
 - **Track F 정비**: `situation` 명사 중복 39건 재작성 · Track F 45건 `channel: \"chat\"` 통일(`chat` 100).
 - **`situation` ↔ `channel` 47건**: 메일 작성 16건 `email`(격식 이메일 인사·맺음말 228/228 `both` 유지) · 전화 31건 `spoken`.
 - **`avoid_examples` 끝맺음 분산**: 상위 5개 프레임 117/102/102/106/105건(597/301/299/279/276에서), 120건 초과 프레임 14→1건(최대 121 · `short_reactions_v9` 키워드 보호), 고유 20,189종 · 최대 반복 2회 · 1,473항목 재작성.
-- **릴리즈 산출물**: `eval/QUALITY_AUDIT_v1.4.1.md`, `eval/release_diff_v1.4.1.md`·`.json`(32개 파일 변경), `data/SHA256SUMS`, `scripts/migrate_v1_4_1.py`, `tests/test_v1_4_1.py`, `CITATION.cff` version `1.4.1`. 데이터 10,866건·39개 파일·전 레코드 `synthetic_edited` 유지(`human` 0건).
+- **릴리즈 산출물**: `eval/archive/QUALITY_AUDIT_v1.4.1.md`, `eval/archive/release_diff_v1.4.1.md`·`.json`(32개 파일 변경), `data/SHA256SUMS`, `scripts/migrate_v1_4_1.py`, `tests/test_v1_4_1.py`, `CITATION.cff` version `1.4.1`. 데이터 10,866건·39개 파일·전 레코드 `synthetic_edited` 유지(`human` 0건).
 
 ## v1.4.0 감사 기반 품질 개선 (이메일 인사·맺음말 · `style_shift` · `channel`)
 
 - **격식 6말투 이메일 인사·맺음말 정비**: `formal_deferential`·`formal_soft`·`dry_logical`·`customer_support`·`polite_neutral`·`polite_warm`의 `channel: email` 232건 중 둘 다 없음 137건·한쪽만 80건을 정비했습니다(전화 문의 상황 4건은 `spoken` 정리, 209레코드에 인사·맺음말 추가). 격식 이메일 224/224건 `both`, 이메일 전체 `both` 15→224건·누락 204→57건(방언 44 + Track A 캐릭터 13).
 - **`style_shift` 정합성**: 정의를 "대화 안 턴 `style` 2종 이상이면 `true`"로 통일하고, `false`+혼합 13대화를 `true`로 바로잡았습니다(998→1,011/1,040, 97.2%). `validate.py` 규칙 13 경고 추가.
 - **`channel` 정리**: Track A `s0127`·`s0138` 비격식 10건 `chat` · 전화 문의 8건 `spoken` → `email` 313→295건. 방언 55건·캐릭터 14건은 의도된 조합으로 유지.
-- **릴리즈 산출물**: `eval/QUALITY_AUDIT_v1.4.0.md`, `eval/release_diff_v1.4.0.md`·`.json`, `data/SHA256SUMS`(16개 파일 변경), `scripts/migrate_v1_4_0.py`, `tests/test_v1_4_0.py`, `CITATION.cff` version `1.4.0`. 데이터 10,866건·39개 파일·전 레코드 `synthetic_edited` 유지(`human` 0건).
+- **릴리즈 산출물**: `eval/archive/QUALITY_AUDIT_v1.4.0.md`, `eval/archive/release_diff_v1.4.0.md`·`.json`, `data/SHA256SUMS`(16개 파일 변경), `scripts/migrate_v1_4_0.py`, `tests/test_v1_4_0.py`, `CITATION.cff` version `1.4.0`. 데이터 10,866건·39개 파일·전 레코드 `synthetic_edited` 유지(`human` 0건).
 
 ## v1.3.2 문서·감사·검수 시트 정비 (데이터 무변경)
 
 - **README 다이어트 + `CHANGELOG.md` 분리**: README를 퀵스타트 중심 개요로 재구성하고 v0.1.0~v1.3.1 패치노트·로드맵 연혁을 원문 그대로 `CHANGELOG.md`로 옮겼습니다. 상세 데이터 레퍼런스는 `docs/DATA_REFERENCE.md`, 도구 사용법은 `docs/TOOLS.md`로 분리했습니다.
 - **구버전 수치 정리**: `3트랙 10,640건` 카운트·`4,000건/1,000대화` 로드 주석·이전 버전 domain/채움률 표를 v1.3.2(10,866건 · 39개 데이터 파일) 기준으로 바로잡았습니다. `export_sft.py` 기본 3트랙 변환(10,640 샘플)은 트랙 D·E·F 226건을 제외한 수치입니다.
-- **`eval/QUALITY_AUDIT_v1.3.2.md`**: `email` 채널 인사·맺음말 누락(313건 중 204건 = 65.2% 둘 다 없음 — greeting-only 29 · closing-only 65 · both 15)과 반말/`style_shift` 분포(998/1,040 = 96.0%, 텍스트 단위 `polite_warm` 1,075 vs `casual_blunt` 307)를 실측·대표 예시와 함께 기록했습니다.
+- **`eval/archive/QUALITY_AUDIT_v1.3.2.md`**: `email` 채널 인사·맺음말 누락(313건 중 204건 = 65.2% 둘 다 없음 — greeting-only 29 · closing-only 65 · both 15)과 반말/`style_shift` 분포(998/1,040 = 96.0%, 텍스트 단위 `polite_warm` 1,075 vs `casual_blunt` 307)를 실측·대표 예시와 함께 기록했습니다.
 - **`eval/human_golden_quick30.csv`·`.md`**: 핵심 말투 10종 × 3건 = 30건 검수 시트(`polite_warm`·`polite_neutral`·`formal_soft`·`casual_friend`·`casual_playful`·`casual_blunt`·`senior_blunt`·`customer_support`·`empathy_care`·`chat_short`). 전 행 `approved` 빈칸, `provenance`는 `synthetic_edited` 유지.
-- **릴리즈 산출물**: `eval/release_diff_v1.3.2.md`·`.json`(데이터 변경 0), `data/SHA256SUMS`(41개 파일, 변경 없음), `CITATION.cff` version `1.3.2`(date-released `2026-12-28`), `examples/game_prompts_sample.json`(`data_version: "v1.3.2"`), `tests/test_v1_3_2.py`. 데이터 10,866건·39개 파일·전 레코드 `synthetic_edited` 유지(`human` 0건).
+- **릴리즈 산출물**: `eval/archive/release_diff_v1.3.2.md`·`.json`(데이터 변경 0), `data/SHA256SUMS`(41개 파일, 변경 없음), `CITATION.cff` version `1.3.2`(date-released `2026-12-28`), `examples/game_prompts_sample.json`(`data_version: "v1.3.2"`), `tests/test_v1_3_2.py`. 데이터 10,866건·39개 파일·전 레코드 `synthetic_edited` 유지(`human` 0건).
 
 ## v1.3.0 품질 수정 (고퀄화 정비)
 
 - **AI 회귀 거절문 전량 복원**: `data/generative/in_character_refusal_v9.jsonl` 120건의 `avoid_examples`를 240문장의 프롬프트별 AI 회귀/탈캐릭터(OOC) 거절문으로 복원했습니다(강한 AI 표지 9/120 → 120/120). `validate.py` 규칙 11a가 재발을 막습니다.
 - **한국어 오류·어색한 문장 수정**: `g1802_polite_warm`·`g1808_casual_shy`의 `뵙니` → `뵈니까`, `s0035_witty_deadpan`의 중복 `요청 요청` 제거, `m0993` category `중고거래 확정`, `g4003_dialect_jeolla`의 `어서 오세요. 처음 뵙는디 반갑구만요. 맡길 옷 있으시면 말씀하셔요.` 정리. 규칙 11b·11c(`뵙니` 오타·사고성 인접 중복 어절) 차단.
 - **상투어·이중 수동 `avoid_examples` 정리**: 3단어 어미 프레임 상한 120(최대 874→121), `지금 제 상태는`·`이번 연락의 목적은`·`현재 필요한 사항은` 접두 0건, `~되어졌`/`~되어집`/`에 관한 안내`/`진행하고자 합니다` 0건 — **5,662개 항목(4,473레코드)**을 상황·발화 기반 하드 네거티브로 재작성(고유 20,187종, 최대 반복 2회, 골격 ≤5/파일).
-- **릴리즈 산출물**: `eval/release_diff_v1.3.0.md`·`.json`, `data/SHA256SUMS`(41개 파일), `CITATION.cff` version `1.3.0`, `examples/game_prompts_sample.json`(data_version `v1.3.0`), `tests/test_v1_3_0.py`. 전 레코드 `synthetic_edited` 유지(`human` 0건).
+- **릴리즈 산출물**: `eval/archive/release_diff_v1.3.0.md`·`.json`, `data/SHA256SUMS`(41개 파일), `CITATION.cff` version `1.3.0`, `examples/game_prompts_sample.json`(data_version `v1.3.0`), `tests/test_v1_3_0.py`. 전 레코드 `synthetic_edited` 유지(`human` 0건).
 
 ## v1.3.1 자연스러운 한국어 다듬기
 
@@ -368,7 +373,7 @@ python3 scripts/audit_leakage.py --threshold 0.95   # 기준 초과 시 경고 +
 - **`dialect_*` 사투리 자연스러움**: 5개 지역 방언 1,480개 발화 중 호칭 충돌(`안녕하세요`+반말, 팀장님·선생님·고객에게 반말)·교차 방언·사투리 표지 0% 문장 **271개 발화**를 과장 밈(`~당께요`·`~드래요`) 없이 가볍게 사투리 결을 살려 다시 썼습니다.
 - **사물 존칭·번역투 수정**: `m0279#t3` `확인되셨나요?` → `확인하셨나요?`, `p0007_sports_caster` `당신의 편에서 계속 응원합니다!` → `곁에서 끝까지 함께 응원합니다!`. 전 코퍼스 `확인되셨`류 0건, 비사극 `당신의`/`그녀의`/`그들의` 0건.
 - **재발 방지 규칙**: `scripts/validate.py` 규칙 12 — 반말 말투 턴의 존댓말 종결 차단 · 사물 존칭 차단 · `dialect_*`의 `안녕하세요`+반말 충돌 차단.
-- **릴리즈 산출물**: `eval/release_diff_v1.3.1.md`·`.json`, `data/SHA256SUMS`(41개 파일), `CITATION.cff` version `1.3.1`, `examples/game_prompts_sample.json`(data_version `v1.3.1`), `tests/test_v1_3_1.py`. 데이터 10,866건·39개 파일·전 레코드 `synthetic_edited` 유지(`human` 0건). relabel로 B 턴 style이 바뀐 레코드의 시트 배정이 갱신되어 DPO 28,606→28,605페어(시트 위반 8,581, 비중 30.00% 유지; train 23,694·eval_unseen 4,911, stage1 16,586·stage2 7,108), 시트 주입 SFT 8,797/1,843→8,802/1,838, 누수 감사 0.92 기준 34→32쌍(병렬 변이 9→7)이 되었고 `eval/leakage_report_v1.json`·`eval/LEAKAGE_REPORT.md`를 재생성했습니다.
+- **릴리즈 산출물**: `eval/archive/release_diff_v1.3.1.md`·`.json`, `data/SHA256SUMS`(41개 파일), `CITATION.cff` version `1.3.1`, `examples/game_prompts_sample.json`(data_version `v1.3.1`), `tests/test_v1_3_1.py`. 데이터 10,866건·39개 파일·전 레코드 `synthetic_edited` 유지(`human` 0건). relabel로 B 턴 style이 바뀐 레코드의 시트 배정이 갱신되어 DPO 28,606→28,605페어(시트 위반 8,581, 비중 30.00% 유지; train 23,694·eval_unseen 4,911, stage1 16,586·stage2 7,108), 시트 주입 SFT 8,797/1,843→8,802/1,838, 누수 감사 0.92 기준 34→32쌍(병렬 변이 9→7)이 되었고 `eval/leakage_report_v1.json`·`eval/LEAKAGE_REPORT.md`를 재생성했습니다.
 
 ## v1.2.1 품질 수정 (스플라이스 정리 · 지정 문구)
 
@@ -376,7 +381,7 @@ python3 scripts/audit_leakage.py --threshold 0.95   # 기준 초과 시 경고 +
 - **원인 버그 3개 수정 (`scripts/migrate_v1_2_0.py`)**: 9종 접두·삽입 후보 제거 · `derived` 이중 스플라이싱 제거 · `flagged_indices` 레코드별 인덱스 수정.
 - **재발 방지 규칙 3종 (`scripts/validate.py`)**: 카테고리/연락 스플라이스 차단 · 주어만 덧붙이기(80% 이상 원문 유지) 차단 · `long_horizon` 자기 호출 차단.
 - **지정 문구 수정**: `g4005_dialect_gangwon`·`g4003_dialect_jeolla` 스플라이스 교체, `g4201_polite_neutral` → `확인하였습니다. 요청하신 사항을 처리하도록 하겠습니다.`, `em0002_playful` → `단골님, 이사 도와주셔서 정말 살았어요! 다음에 저희 빵집에 오시면 갓 구운 빵 하나 꼭 챙겨 드릴게요.`, `m1002` 상투어 제거, `lh0003` Turn 1 `도현아, 오늘은 같이 오 분 페이스로 열 킬로미터 완주해 보자.`, `g0203_polite_warm` → `안녕하세요! 아침에 뵈니까 반갑네요. 오늘도 좋은 하루 보내세요.`.
-- **릴리즈 산출물**: `eval/release_diff_v1.2.1.md`·`.json`, `data/SHA256SUMS`(41개 파일), `CITATION.cff` version `1.2.1`, `tests/test_v1_2_1.py`.
+- **릴리즈 산출물**: `eval/archive/release_diff_v1.2.1.md`·`.json`, `data/SHA256SUMS`(41개 파일), `CITATION.cff` version `1.2.1`, `tests/test_v1_2_1.py`.
 
 ## v1.2.0 품질 수정 (하드 네거티브 · Track E 전수 검수 · 회귀셋 스캐폴드)
 
@@ -385,7 +390,7 @@ python3 scripts/audit_leakage.py --threshold 0.95   # 기준 초과 시 경고 +
 - **과장된 사투리 밈 남용 검사**: `~잉`·`~당께요`·`~당께`·`~랑께` 등이 다른 말투에 섞이거나 한 레코드에 2회 이상이면 하드 오류, 방언 스타일 안은 경고. `dialect_jeolla`의 `~잉` 130건 → 7건, `~당께요` 2건 → 0건으로 정리.
 - **`email` 채널 인사·맺음말 검사(경고)**: 313건 전수 감사 — 15건이 둘 다 갖춤(Track E email 10건 포함), 204건은 둘 다 없음(대표 발화 1건 중심 설계라 비치명 경고).
 - **실제 대사 실패 회귀셋 스캐폴드**: `schema/human_regression.schema.json` · `data/human_regression/README.md`(0건) · `eval/HUMAN_REGRESSION_GUIDE.md` · `examples/human_regression_template.jsonl`. 사람이 직접 고친 `ai_text → human_text` 쌍을 `provenance: "human"`으로 추가할 자리이며 **가짜 `human` 레코드는 0건**입니다.
-- **릴리즈 산출물**: `eval/release_diff_v1.2.0.md`·`.json`, `data/SHA256SUMS`(41개 파일), `CITATION.cff` version `1.2.0`, `tests/test_v1_2_0.py`.
+- **릴리즈 산출물**: `eval/archive/release_diff_v1.2.0.md`·`.json`, `data/SHA256SUMS`(41개 파일), `CITATION.cff` version `1.2.0`, `tests/test_v1_2_0.py`.
 
 ## v1.1.1 품질 수정 (전역 규칙 5종 · avoid_examples 재작성)
 
@@ -393,7 +398,7 @@ python3 scripts/audit_leakage.py --threshold 0.95   # 기준 초과 시 경고 +
 - **`avoid_examples` 전면 재작성**: v0.4~v0.9 배치 26개 파일 + 위반 항목 **18,387개 · 9,228레코드**를 레코드의 상황·카테고리·의도·감정·도메인에 맞는 문어체/번역투 대조문으로 교체(고유 20,416종, 전역 최대 반복 2회). `scripts/migrate_v1_1_1.py`로 재현 가능하며 전부 `synthetic_edited` 유지.
 - **지정 문구 및 정합성 수정**: `g4005_dialect_gangwon`·`g4003_dialect_jeolla` text, `m1004`·`g4002_dialect_gyeongsang` `avoid_examples`, `g4149_dialect_gangwon` 제주 어미(`수월했수다`→`수월했소`), Track D 26개 대화 stage 재배치 + `lh0001` turn 7/8(직원 B가 코트를 발견), Track E `em0001` 톤 · `em0002` cynical/angry/playful · `em0008_angry`, Track F `adv0002` 카테고리·상황 정렬.
 - **조사 오탐 예외**: `밤사이`·`특가`·`연이은` · 방언 종결 어미(`-데이`, `-당가`)를 조사 오류로 보지 않도록 `eval_placeholders.py` 보강.
-- **릴리즈 산출물**: `eval/release_diff_v1.1.1.md`·`.json`, `data/SHA256SUMS`(41개 파일), `CITATION.cff` version `1.1.1`, `tests/test_v1_1_1.py`.
+- **릴리즈 산출물**: `eval/archive/release_diff_v1.1.1.md`·`.json`, `data/SHA256SUMS`(41개 파일), `CITATION.cff` version `1.1.1`, `tests/test_v1_1_1.py`.
 
 ## v1.1.0 신규 트랙(D·E·F) · 품질 정비 · 검수 폼 · Python 래퍼
 
@@ -404,7 +409,7 @@ python3 scripts/audit_leakage.py --threshold 0.95   # 기준 초과 시 경고 +
 - **v1.1.0 데이터 품질 정비**: ① `avoid_examples` 복붙 보일러플레이트 948종(16,407항목)을 발화별 표현으로 교체(최종 동일 문자열 최대 반복 2회, 금지 템플릿 0건), ② `native_ko_rare_v8`의 잘못 붙은 `친절한 상담원` 페르소나 35건 교체, ③ 응답자 사과/안내 발화에 항의 메타데이터가 붙은 16건 수정(`g4073` 등 `rare_v8` 10건 + `batch3/7/8` 6건), ④ `conversations_rare_v8` 동일 화자 방언 혼용 16건을 일관된 방언 화자로 정리하고 `m1013` turn 3을 지정 표준 존댓말 문장으로 교체, ⑤ `m1011` 이메일 형식 확장·`conversations_batch3` `m0437` 화자 역할 수정, ⑥ `s0063_senior_blunt` 지정 문장 반영, ⑦ `placeholder_josa_v9`의 `으로/로` 힌트 44건에 ㄹ 받침 예외(`서울로`, `칼로`) 명시. 신규·수정 레코드 전부 `provenance: "synthetic_edited"` 유지(`human`·`synthetic_raw` 0건).
 - **외부 검수용 GitHub Issue Form**: `.github/ISSUE_TEMPLATE/review-fix.yml` — 대상 스타일 드롭다운 36종 + 기타, 선택 레코드 ID, 어색한 문장, 고친 문장, 선택 사유/상황. JSONL 편집·PR 없이 제보할 수 있습니다.
 - **Python 래퍼·CLI (`pyproject.toml` + `ko_maltu/`)**: 표준 라이브러리 전용. `ko-maltu list-styles|sheet|prompt|stats`(`--json` 지원, `python -m ko_maltu` 동일). API: `get_sheet`, `list_styles`, `get_fewshot_examples`, `get_taboo_words`, `get_avoid_examples`, `get_prompt_bundle(style_or_sheet_id, emotion=None, k=3)`, `get_stats`. 데이터 경로는 `KO_MALTU_DATA_DIR`로 지정합니다.
-- **릴리즈 diff**: `eval/release_diff_v1.1.0.md`·`.json` (`v1.0.1 → v1.1.0`).
+- **릴리즈 diff**: `eval/archive/release_diff_v1.1.0.md`·`.json` (`v1.0.1 → v1.1.0`).
 
 ## v0.9.0 실전 투입력 샤드 · 치환자 검증기 · 베이스라인
 

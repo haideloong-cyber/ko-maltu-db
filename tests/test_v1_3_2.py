@@ -4,12 +4,12 @@
 검증 항목
 1. README 다이어트 + `CHANGELOG.md` 분리 (구버전 패치노트 원문 보존, README 구버전 수치 정리)
 2. `docs/DATA_REFERENCE.md` · `docs/TOOLS.md` 분리 문서 · README 로컬 링크 존재
-3. `eval/QUALITY_AUDIT_v1.3.2.md` — email 인사·맺음말 누락(204/313) · `style_shift` 998/1,040(96.0%) ·
+3. `eval/archive/QUALITY_AUDIT_v1.3.2.md` — email 인사·맺음말 누락(204/313) · `style_shift` 998/1,040(96.0%) ·
    텍스트 단위 `polite_warm` 1,075 vs `casual_blunt` 307 실측과 일치
 4. `eval/human_golden_quick30.csv`·`.md` — 핵심 10말투 × 3건 = 30건, approved 빈칸, provenance 보존,
    `scripts/build_human_golden_quick30.py --check` 일치
 5. 버전 1.3.2 정합성 (`CITATION.cff`·`pyproject.toml`·`ko_maltu`·`export_game_prompts`·README 배지·dataset card)
-6. `eval/release_diff_v1.3.2.md/.json` (변경 0) · 데이터/워크플로/BENCHMARK 불변 · provenance 정직(human 0)
+6. `eval/archive/release_diff_v1.3.2.md/.json` (변경 0) · 데이터/워크플로/BENCHMARK 불변 · provenance 정직(human 0)
 """
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ import validate as V  # noqa: E402
 
 QUICK_CSV = EVAL / "human_golden_quick30.csv"
 QUICK_MD = EVAL / "human_golden_quick30.md"
-AUDIT_MD = EVAL / "QUALITY_AUDIT_v1.3.2.md"
+AUDIT_MD = EVAL / "archive" / "QUALITY_AUDIT_v1.3.2.md"
 CHANGELOG = ROOT / "CHANGELOG.md"
 README = ROOT / "README.md"
 
@@ -86,7 +86,7 @@ class ReadmeAndChangelogTests(unittest.TestCase):
             "CHANGELOG.md",
             "docs/DATA_REFERENCE.md",
             "docs/TOOLS.md",
-            "eval/QUALITY_AUDIT_v1.3.2.md",
+            "eval/archive/QUALITY_AUDIT_v1.3.2.md",
             "eval/human_golden_quick30.csv",
             "examples/game_prompts_sample.json",
             "CITATION.cff",
@@ -311,8 +311,8 @@ class ReleaseV132Tests(unittest.TestCase):
         self.assertEqual(card.count("  - config_name: "), 16)
 
     def test_release_diff_artifact_v131_to_v132(self):
-        md_path = EVAL / "release_diff_v1.3.2.md"
-        json_path = EVAL / "release_diff_v1.3.2.json"
+        md_path = EVAL / "archive" / "release_diff_v1.3.2.md"
+        json_path = EVAL / "archive" / "release_diff_v1.3.2.json"
         self.assertTrue(md_path.exists())
         self.assertTrue(json_path.exists())
         d = json.loads(json_path.read_text(encoding="utf-8"))

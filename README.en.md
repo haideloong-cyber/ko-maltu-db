@@ -1,0 +1,155 @@
+# ko-maltu-db — Korean Everyday Speech Style Parallel Dataset
+
+[한국어](README.md) | **English**
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/haideloong-cyber/ko-maltu-db/blob/main/examples/quickstart_colab.ipynb)
+![Validate Dataset](https://github.com/haideloong-cyber/ko-maltu-db/actions/workflows/validate.yml/badge.svg)
+![version](https://img.shields.io/badge/version-v1.4.4-blue)
+![license](https://img.shields.io/badge/data-CC--BY--4.0-green)
+![code](https://img.shields.io/badge/code-MIT-blue)
+[![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97-Hugging%20Face-yellow)](https://huggingface.co/datasets/haideloong-cyber/ko-maltu-db)
+
+## What is `ko-maltu-db`?
+
+`ko-maltu-db` is an open dataset of **natural, translationese-free everyday Korean speech**, built for LLM fine-tuning, chatbots, games, and creative tools. It pairs the **same intent across 36 speaking styles** side by side (`group_id`), adds intent-to-utterance generation, multi-turn conversations with shifting style/emotion/tension, and 100 structured character sheets that make rule-based evaluation and prompt injection possible.
+
+- **GitHub**: <https://github.com/haideloong-cyber/ko-maltu-db>
+- **Hugging Face**: <https://huggingface.co/datasets/haideloong-cyber/ko-maltu-db>
+- **License**: data & docs **CC-BY-4.0**, code & schema **MIT** (commercial use allowed with attribution)
+
+## Current stats (v1.4.4)
+
+| Item | Value |
+| --- | ---: |
+| Total records | **10,866** |
+| Data JSONL files | **39** (`data/`, plus 2 character-sheet files under `data/sheets/`) |
+| Speaking styles | **36** (18 everyday + 12 character/regional dialect + 6 concept characters) |
+| Domains / situations | **16** domains · **299** situations (Track A) |
+| Character sheets | **100** (`data/sheets/`: train 80 `cs001`–`cs080` / eval_unseen 20 `cs081`–`cs100`) |
+| Provenance | `synthetic_edited` **10,866 (100%)** · `human` **0** — **human golden review is in progress** |
+| SFT samples (`sft_openai.jsonl`) | **10,640** (sheet-injected: train **8,802** / eval_unseen **1,838**) |
+| DPO preference pairs | **28,605** (sheet violations **8,581 = 30.00%**; train 23,694 / eval_unseen 4,911) |
+| Blind evaluation set | **60** items (`eval/unseen_60_rubric.jsonl`, 20 unseen sheets × 3 situations) |
+| Checksums | `data/SHA256SUMS` — 41 files (39 data + 2 sheet files) |
+
+> **Honest provenance**: every record is tagged `provenance: "synthetic_edited"`; there are **0 `human`-reviewed records** so far. Only rows a native reviewer explicitly approves in `eval/human_golden_quick30.csv` (30 rows) or `eval/human_golden_candidates_styles_108.csv` (108 rows) become `provenance: "human"` + `reviewed_by_native: true` via `scripts/apply_human_golden.py`. **Human golden review is currently in progress.**
+
+### Track overview
+
+| Track | Folder (files) | What it is | Records |
+| --- | --- | --- | ---: |
+| **A · Rewrite** | `data/seed/`, `data/personas/` (15) | Same `group_id` intent rewritten into parallel styles | **5,000** |
+| **B · Generative** | `data/generative/` (15) | `situation` + `intent` → utterance, with `tension` | **4,600** |
+| **C · Multi-turn** | `data/multiturn/` (7) | 2–4 turn dialogues, per-turn `style`·`emotion`·`tension` · `style_shift` 1,011/1,040 (97.2%) | **1,040 dialogues / 3,312 turns** |
+| **D · Long horizon** | `data/multiturn/long_horizon_v11.jsonl` | 8–12 turn scenarios with `affection`·`stage` progression | **26 dialogues / 240 turns** |
+| **E · Emotion matrix** | `data/emotion_matrix/emotion_matrix_v11.jsonl` | 20 (style, intent) groups × 5 emotions | **100** |
+| **F · Adversarial input** | `data/adversarial/noise_oof_defense_v11.jsonl` | 20 sheets × 5 noise types (`typo`·`slang`·`code_mix`·`out_of_world`·`persona_break`) | **100** |
+| **Total** | **39 JSONL** | 36 styles · 16 domains · 299 situations | **10,866** |
+
+Each record also carries hard-negative `avoid_examples` (translationese / awkward counter-examples) for few-shot negative anchors and DPO `rejected` pairs.
+
+## Quickstart
+
+### 1) Colab (one click)
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/haideloong-cyber/ko-maltu-db/blob/main/examples/quickstart_colab.ipynb) — [`examples/quickstart_colab.ipynb`](examples/quickstart_colab.ipynb) walks through ① HF download → ② merging `dpo_train_balanced.part1~3.jsonl` with SHA256 verification → ③ stats, style distribution and samples → ④ `scripts/eval_sheet.py` rule-scoring demo → ⑤ (optional) `Qwen/Qwen2.5-7B-Instruct` LoRA SFT. Steps ①–④ run on CPU; ⑤ needs a GPU.
+
+### 2) Hugging Face `datasets`
+
+```python
+from datasets import load_dataset
+
+ds = load_dataset("haideloong-cyber/ko-maltu-db")                 # default · ko_maltu_db.jsonl (5,000)
+gen = load_dataset("haideloong-cyber/ko-maltu-db", "generative")  # native_ko_v1.jsonl (4,600)
+mt = load_dataset("haideloong-cyber/ko-maltu-db", "multiturn")    # conversations_v1.jsonl (1,040)
+sft = load_dataset("haideloong-cyber/ko-maltu-db", "sft_openai")  # sft_openai.jsonl (10,640)
+```
+
+The dataset card defines **16 configs** (tracks, character sheets, SFT/DPO exports, `unseen_60_rubric`).
+
+### 3) Clone & run locally (standard library only)
+
+```bash
+git clone https://github.com/haideloong-cyber/ko-maltu-db.git && cd ko-maltu-db
+python3 scripts/validate.py                       # schema, duplicates, forbidden translationese, ... (stdlib only)
+sha256sum -c data/SHA256SUMS                      # 41/41 OK
+python3 -m ko_maltu list-styles                   # 36 styles + character sheets
+python3 -m ko_maltu prompt casual_friend --emotion playful --k 3   # ready-to-paste system prompt
+python3 examples/python_style_prompt.py --style polite_warm --dry-run   # OpenAI-compatible payload (no API key)
+```
+
+```python
+from ko_maltu import get_prompt_bundle, get_fewshot_examples, get_stats
+
+bundle = get_prompt_bundle("casual_friend", emotion="playful", k=3)  # or a sheet ID like "cs005"
+print(bundle["system_prompt"])
+stats = get_stats()
+```
+
+### 4) DPO `dpo_train_balanced` split files (v1.4.4)
+
+The HF web uploader cannot take the 35.0 MiB single file (`dpo_train_balanced.jsonl`, 23,694 pairs), so the same bytes are published as **lossless line-boundary parts**: `dpo_train_balanced.part1.jsonl` (8,086 rows) · `part2.jsonl` (7,970 rows) · `part3.jsonl` (7,638 rows). Merge them in order:
+
+```bash
+cat dpo_train_balanced.part*.jsonl > dpo_train_balanced.jsonl
+sha256sum dpo_train_balanced.jsonl
+# 6b9863cabac5e6362d6026d3d597c7f50e72f674d02a64d7976ccd22aa04d370  (identical to dist/dpo_train_balanced.jsonl)
+```
+
+To split or verify locally: `python3 scripts/split_jsonl.py dist/dpo_train_balanced.jsonl` and `python3 scripts/split_jsonl.py --verify dist/dpo_train_balanced.jsonl dist/dpo_train_balanced.part*.jsonl`.
+
+### 5) Game · LLM integration in 10 lines
+
+```bash
+python3 examples/python_style_prompt.py --style boss_oldschool --user "또 늦었네?" --dry-run
+OPENAI_API_KEY=sk-... python3 examples/python_style_prompt.py --style polite_warm --send
+```
+
+See [`examples/README.md`](examples/README.md) and [`examples/game_prompts_sample.json`](examples/game_prompts_sample.json) (12 ready-to-drop system prompts, 4 few-shot lines each).
+
+## Evaluation
+
+- **Tier 1 rule scoring** — `scripts/eval_sheet.py` checks taboo words, modern slang, allowed/forbidden endings, addressing rules, and max sentence length against character sheets (`--self-test`, `--predictions preds.jsonl`).
+- **Tier 2 blind judging** — [`eval/RUBRIC.md`](eval/RUBRIC.md); prediction format in [`eval/PREDICTIONS_FORMAT.md`](eval/PREDICTIONS_FORMAT.md).
+- **Baseline scores** — [`eval/BENCHMARK.md`](eval/BENCHMARK.md) is a reproducible template and its 4B–8B model scores are **TBD (not run)** because this project has no GPU; no scores are invented. `eval/run_baseline.py` fills the table on a GPU machine.
+- **Leakage audit** — [`eval/LEAKAGE_REPORT.md`](eval/LEAKAGE_REPORT.md) at threshold 0.92: 0 sheet train/eval pairs, 7 flagged SFT pairs (all intended parallel variants, max similarity 0.9630).
+- **Quality audits** — latest [`eval/QUALITY_AUDIT_v1.4.4.md`](eval/QUALITY_AUDIT_v1.4.4.md); earlier versions (v1.3.2–v1.4.3) and release diffs (v1.0.0–v1.4.3) live in [`eval/archive/`](eval/archive/README.md).
+- **Human golden review** — [`eval/HUMAN_GOLDEN_GUIDE.md`](eval/HUMAN_GOLDEN_GUIDE.md); regression pairs for real failure cases in [`eval/HUMAN_REGRESSION_GUIDE.md`](eval/HUMAN_REGRESSION_GUIDE.md) (currently 0 rows).
+
+## Repository layout
+
+```text
+ko-maltu-db/
+├─ README.md / README.en.md      # Korean / English overview
+├─ CHANGELOG.md · CITATION.cff · CONTRIBUTING.md · taxonomy.md · LICENSE
+├─ data/                         # 39 data JSONL + sheets/ (100 character sheets) + SHA256SUMS
+├─ schema/                       # 8 JSON Schemas
+├─ scripts/                      # validate · stats · export_sft/dpo/hf · eval_* · audit_leakage · split_jsonl · migrate_v*
+├─ ko_maltu/                     # stdlib-only Python wrapper + CLI
+├─ eval/                         # RUBRIC · BENCHMARK(TBD) · LEAKAGE_REPORT · QUALITY_AUDIT_v1.4.4 · human_golden_* · archive/
+├─ examples/                     # quickstart_colab.ipynb · python_style_prompt.py · game_prompts_sample.json · README.md
+├─ dataset_card/README.md        # Hugging Face Dataset Card (16 configs)
+├─ docs/                         # DATA_REFERENCE.md · TOOLS.md
+└─ tests/                        # unittest suite (571 tests)
+```
+
+More detail: [`docs/DATA_REFERENCE.md`](docs/DATA_REFERENCE.md) · [`docs/TOOLS.md`](docs/TOOLS.md) · [`CHANGELOG.md`](CHANGELOG.md) · [Korean README](README.md).
+
+## License & citation
+
+- **Data** (`data/`, merged JSONL/Parquet): [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)
+- **Docs** (`*.md` including `README.md`, `CHANGELOG.md`, `docs/`, `dataset_card/`): CC-BY-4.0
+- **Code & schema** (`scripts/`, `schema/`, `ko_maltu/`, `tests/`): MIT License
+
+```bibtex
+@dataset{ko_maltu_db_2026,
+  author  = {Kim, Jaehyeon (haideloong-cyber) and ko-maltu-db contributors},
+  title   = {ko-maltu-db: Korean Everyday Speech Style Parallel Dataset},
+  year    = {2026},
+  version = {v1.4.4},
+  license = {CC-BY-4.0},
+  url     = {https://github.com/haideloong-cyber/ko-maltu-db}
+}
+```
+
+Citation metadata: [`CITATION.cff`](CITATION.cff) (CFF 1.2.0).

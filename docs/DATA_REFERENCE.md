@@ -62,7 +62,7 @@
 | `data/generative/placeholder_josa_v9.jsonl` | **+120건** (`g4361`~`g4480`) | 치환자 11종 276개 · UI 태그 38건(82태그: `<color=red>`·`<color=#ffd700>`·`<b>`) · 조사 쌍 `은/는` 70 · `을/를` 65 · `으로/로` 44 · `이/가` 41 · `과/와` 22 · 36종 말투 · 13개 도메인 · `situation`에 받침 유무 힌트 |
 | `data/generative/in_character_refusal_v9.jsonl` | **+120건** (`g4481`~`g4600`) | 현대·세계관 밖 개념 + 금지 화제 · 36종 말투 · `tension` low 71 / mid 38 / high 7 / explosive 4 · `avoid_examples` 240개(76종)에 전형적 AI 회귀 문장 |
 
-> v1.0.0에서는 위 v0.9.0 샤드를 포함한 **모든 기존 레코드·시트에 `provenance: "synthetic_edited"` 필드를 추가**했습니다(건수·문장 내용·분포 변경 없음). 38개 데이터 파일의 SHA256은 이 필드 추가로 갱신되었습니다. 변경 내역은 `eval/release_diff_v1.0.0.md`를 참고하세요.
+> v1.0.0에서는 위 v0.9.0 샤드를 포함한 **모든 기존 레코드·시트에 `provenance: "synthetic_edited"` 필드를 추가**했습니다(건수·문장 내용·분포 변경 없음). 38개 데이터 파일의 SHA256은 이 필드 추가로 갱신되었습니다. 변경 내역은 `eval/archive/release_diff_v1.0.0.md`를 참고하세요.
 
 - 기존 33개 데이터 JSONL·시트 2개·`.github/workflows/validate.yml`은 **수정하지 않았습니다**. 전체 `text` 중복 0건 · 번역투 금지어 0건 · `validate.py` 에러 0건.
 - `schema/generative.schema.json`의 `features` enum에 `초단문`·`말끊김`·`회피` 3종만 추가했습니다(기존 레코드는 그대로 유효한 하위 호환 변경). `additionalProperties: false`는 유지했고 받침 힌트는 별도 필드 대신 `situation` 괄호 설명으로 처리했습니다.

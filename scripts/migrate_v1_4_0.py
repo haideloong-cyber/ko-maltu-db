@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ko-maltu-db v1.4.0 마이그레이션: 감사(v1.3.2) 기반 이메일 인사·맺음말·style_shift·channel 정비.
 
-v1.3.2 `eval/QUALITY_AUDIT_v1.3.2.md` 감사에서 드러난 결함을 레코드 수(10,866건)와
+v1.3.2 `eval/archive/QUALITY_AUDIT_v1.3.2.md` 감사에서 드러난 결함을 레코드 수(10,866건)와
 파일 수(39개)를 그대로 둔 채 레코드 단위로 다듬는다. `provenance: "synthetic_edited"`와
 `human` 0건은 유지한다. 자동 템플릿 일괄 치환이 아니라 감사에서 지목한 레코드마다
 `situation`·`intent`·`domain`·관계·말투에 맞는 인사·맺음말을 손으로 확정한 표다.

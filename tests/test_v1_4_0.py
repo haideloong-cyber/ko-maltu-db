@@ -10,7 +10,7 @@
    (격식 6말투 둘 다 없음 137→0 · 한쪽만 80→0), 남은 비격식 57건은 방언 44 + Track A 캐릭터 13
 4. `channel` 정리: Track A 비격식 10건 `chat`, 전화 문의 8건 `spoken` (대사는 그대로)
 5. `validate.py` 규칙 13 경고(합성 양성 · 실제 데이터 0건) · 규칙 10d 경고 57/295 (0 formal-style)
-6. `eval/QUALITY_AUDIT_v1.4.0.md` 전후 수치 · `eval/release_diff_v1.4.0.md/.json`(16개 파일 변경)
+6. `eval/archive/QUALITY_AUDIT_v1.4.0.md` 전후 수치 · `eval/archive/release_diff_v1.4.0.md/.json`(16개 파일 변경)
    · `eval/human_golden_quick30.csv`/`candidates_108.csv` 재생성 후에도 approved 빈칸 · provenance 정직(human 0)
 7. 버전 1.4.0 정합성 · 문서(`README.md`·`dataset_card/README.md`·`docs/DATA_REFERENCE.md`·`taxonomy.md`) ·
    `.github/workflows/validate.yml`·`eval/BENCHMARK.md` 무변경
@@ -36,7 +36,7 @@ sys.path.insert(0, str(ROOT))
 import migrate_v1_4_0 as M140  # noqa: E402
 import validate as V  # noqa: E402
 
-AUDIT_MD = EVAL / "QUALITY_AUDIT_v1.4.0.md"
+AUDIT_MD = EVAL / "archive" / "QUALITY_AUDIT_v1.4.0.md"
 QUICK_CSV = EVAL / "human_golden_quick30.csv"
 CAND_CSV = EVAL / "human_golden_candidates_styles_108.csv"
 
@@ -321,8 +321,8 @@ class AuditAndArtifactTests(unittest.TestCase):
             self.assertIn(needle, text, needle)
 
     def test_release_diff_artifact_v132_to_v140(self):
-        md_path = EVAL / "release_diff_v1.4.0.md"
-        json_path = EVAL / "release_diff_v1.4.0.json"
+        md_path = EVAL / "archive" / "release_diff_v1.4.0.md"
+        json_path = EVAL / "archive" / "release_diff_v1.4.0.json"
         self.assertTrue(md_path.exists())
         self.assertTrue(json_path.exists())
         d = json.loads(json_path.read_text(encoding="utf-8"))

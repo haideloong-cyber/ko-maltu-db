@@ -646,8 +646,8 @@ class QualityRegressionTests(unittest.TestCase):
 # ---------------------------------------------------------------------------
 class ReleaseV110Tests(unittest.TestCase):
     def test_release_diff_artifact_and_checksums(self):
-        md_path = EVAL / "release_diff_v1.1.0.md"
-        json_path = EVAL / "release_diff_v1.1.0.json"
+        md_path = EVAL / "archive" / "release_diff_v1.1.0.md"
+        json_path = EVAL / "archive" / "release_diff_v1.1.0.json"
         self.assertTrue(md_path.exists())
         self.assertTrue(json_path.exists())
         d = json.loads(json_path.read_text(encoding="utf-8"))
@@ -687,7 +687,7 @@ class ReleaseV110Tests(unittest.TestCase):
             "get_prompt_bundle", "10,866건", "39개 데이터 JSONL",
             "v1.0.0", "v1.0.1", "10,640", "configs` 16종",
             "examples/game_prompts_sample.json", "CITATION.cff",
-            "eval/release_diff_v1.1.0.md",
+            "eval/archive/release_diff_v1.1.0.md",
         ):
             self.assertIn(needle, readme, needle)
         card = (ROOT / "dataset_card" / "README.md").read_text(encoding="utf-8")

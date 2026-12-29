@@ -1,0 +1,42 @@
+# eval/archive — 과거 버전 감사 리포트 · 릴리즈 diff 아카이브
+
+`eval/` 루트를 읽기 쉽게 유지하려고 **과거 버전** 산출물만 이 폴더로 모았습니다(데이터 변경 없음, 문서 정리 커밋).
+현재 기준선 파일은 `eval/` 루트에 그대로 있습니다.
+
+- 최신 감사 리포트: [`eval/QUALITY_AUDIT_v1.4.4.md`](../QUALITY_AUDIT_v1.4.4.md)
+- 최신 릴리즈 diff: [`eval/release_diff_v1.4.4.md`](../release_diff_v1.4.4.md) · [`eval/release_diff_v1.4.4.json`](../release_diff_v1.4.4.json)
+- 핵심 문서: [`eval/BENCHMARK.md`](../BENCHMARK.md) · [`eval/RUBRIC.md`](../RUBRIC.md) · [`eval/LEAKAGE_REPORT.md`](../LEAKAGE_REPORT.md) · [`eval/HUMAN_GOLDEN_GUIDE.md`](../HUMAN_GOLDEN_GUIDE.md) · [`eval/HUMAN_REGRESSION_GUIDE.md`](../HUMAN_REGRESSION_GUIDE.md) · [`eval/PREDICTIONS_FORMAT.md`](../PREDICTIONS_FORMAT.md)
+
+## 품질 감사 리포트 (`QUALITY_AUDIT_v*.md`)
+
+| 파일 | 비교 범위 |
+| --- | --- |
+| [`QUALITY_AUDIT_v1.3.2.md`](QUALITY_AUDIT_v1.3.2.md) | v1.3.2 첫 감사 기준선 (`email` 인사·맺음말 · `style_shift` · 텍스트 단위 스타일 분포) |
+| [`QUALITY_AUDIT_v1.4.0.md`](QUALITY_AUDIT_v1.4.0.md) | v1.3.2 → v1.4.0 |
+| [`QUALITY_AUDIT_v1.4.1.md`](QUALITY_AUDIT_v1.4.1.md) | v1.4.0 → v1.4.1 |
+| [`QUALITY_AUDIT_v1.4.2.md`](QUALITY_AUDIT_v1.4.2.md) | v1.4.1 → v1.4.2 |
+| [`QUALITY_AUDIT_v1.4.3.md`](QUALITY_AUDIT_v1.4.3.md) | v1.4.2 → v1.4.3 |
+
+## 릴리즈 diff (`release_diff_v*.*`)
+
+`scripts/release_diff.py`가 생성한 버전 간 데이터 diff(41개 데이터 파일 기준, Markdown 요약 + JSON 원본)입니다.
+
+| 버전 | 비교 범위 | 파일 |
+| --- | --- | --- |
+| v1.0.0 | v0.9.0 → v1.0.0 | [`release_diff_v1.0.0.md`](release_diff_v1.0.0.md) · [`.json`](release_diff_v1.0.0.json) |
+| v1.0.1 | v1.0.0 → v1.0.1 | [`release_diff_v1.0.1.md`](release_diff_v1.0.1.md) · [`.json`](release_diff_v1.0.1.json) |
+| v1.1.0 | v1.0.1 → v1.1.0 | [`release_diff_v1.1.0.md`](release_diff_v1.1.0.md) · [`.json`](release_diff_v1.1.0.json) |
+| v1.1.1 | v1.1.0 → v1.1.1 | [`release_diff_v1.1.1.md`](release_diff_v1.1.1.md) · [`.json`](release_diff_v1.1.1.json) |
+| v1.2.0 | v1.1.1 → v1.2.0 | [`release_diff_v1.2.0.md`](release_diff_v1.2.0.md) · [`.json`](release_diff_v1.2.0.json) |
+| v1.2.1 | v1.2.0 → v1.2.1 | [`release_diff_v1.2.1.md`](release_diff_v1.2.1.md) · [`.json`](release_diff_v1.2.1.json) |
+| v1.3.0 | v1.2.1 → v1.3.0 | [`release_diff_v1.3.0.md`](release_diff_v1.3.0.md) · [`.json`](release_diff_v1.3.0.json) |
+| v1.3.1 | v1.3.0 → v1.3.1 | [`release_diff_v1.3.1.md`](release_diff_v1.3.1.md) · [`.json`](release_diff_v1.3.1.json) |
+| v1.3.2 | v1.3.1 → v1.3.2 | [`release_diff_v1.3.2.md`](release_diff_v1.3.2.md) · [`.json`](release_diff_v1.3.2.json) |
+| v1.4.0 | v1.3.2 → v1.4.0 | [`release_diff_v1.4.0.md`](release_diff_v1.4.0.md) · [`.json`](release_diff_v1.4.0.json) |
+| v1.4.1 | v1.4.0 → v1.4.1 | [`release_diff_v1.4.1.md`](release_diff_v1.4.1.md) · [`.json`](release_diff_v1.4.1.json) |
+| v1.4.2 | v1.4.1 → v1.4.2 | [`release_diff_v1.4.2.md`](release_diff_v1.4.2.md) · [`.json`](release_diff_v1.4.2.json) |
+| v1.4.3 | v1.4.2 → v1.4.3 | [`release_diff_v1.4.3.md`](release_diff_v1.4.3.md) · [`.json`](release_diff_v1.4.3.json) |
+
+> 아카이브된 문서 안의 경로 표기는 이동 전 위치(`eval/QUALITY_AUDIT_v*.md`, `eval/release_diff_v*.*`)를 그대로 둔
+> 역사 기록입니다. 현재 위치는 이 파일이 있는 `eval/archive/`이며, 바깥의 현행 문서·테스트·스크립트 참조는
+> 모두 `eval/archive/...`로 갱신되어 있습니다. 전체 버전 연혁은 [`CHANGELOG.md`](../../CHANGELOG.md)를 보세요.

@@ -769,8 +769,8 @@ class ReleaseDiffV1Tests(unittest.TestCase):
             self.assertIn("전체 레코드", out2.read_text(encoding="utf-8"))
 
     def test_repo_release_diff_artifact_v090_to_v100(self):
-        md_path = EVAL / "release_diff_v1.0.0.md"
-        json_path = EVAL / "release_diff_v1.0.0.json"
+        md_path = EVAL / "archive" / "release_diff_v1.0.0.md"
+        json_path = EVAL / "archive" / "release_diff_v1.0.0.json"
         self.assertTrue(md_path.exists())
         self.assertTrue(json_path.exists())
         d = json.loads(json_path.read_text(encoding="utf-8"))

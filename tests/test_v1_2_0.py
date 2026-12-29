@@ -599,8 +599,8 @@ class HumanRegressionScaffoldTests(unittest.TestCase):
 # ---------------------------------------------------------------------------
 class ReleaseV120Tests(unittest.TestCase):
     def test_release_diff_artifact_v111_to_v120(self):
-        md_path = EVAL / "release_diff_v1.2.0.md"
-        json_path = EVAL / "release_diff_v1.2.0.json"
+        md_path = EVAL / "archive" / "release_diff_v1.2.0.md"
+        json_path = EVAL / "archive" / "release_diff_v1.2.0.json"
         self.assertTrue(md_path.exists())
         self.assertTrue(json_path.exists())
         d = json.loads(json_path.read_text(encoding="utf-8"))
@@ -641,7 +641,7 @@ class ReleaseV120Tests(unittest.TestCase):
         for needle in (
             "v1.2.0",
             "version-v1.4.4-blue",
-            "eval/release_diff_v1.2.0.md",
+            "eval/archive/release_diff_v1.2.0.md",
             "migrate_v1_2_0.py",
             "HUMAN_REGRESSION_GUIDE.md",
             "human_regression.schema.json",

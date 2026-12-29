@@ -361,8 +361,8 @@ class MigrateV130Tests(unittest.TestCase):
 # ---------------------------------------------------------------------------
 class ReleaseV130Tests(unittest.TestCase):
     def test_release_diff_artifact_v121_to_v130(self):
-        md_path = EVAL / "release_diff_v1.3.0.md"
-        json_path = EVAL / "release_diff_v1.3.0.json"
+        md_path = EVAL / "archive" / "release_diff_v1.3.0.md"
+        json_path = EVAL / "archive" / "release_diff_v1.3.0.json"
         self.assertTrue(md_path.exists())
         self.assertTrue(json_path.exists())
         d = json.loads(json_path.read_text(encoding="utf-8"))
@@ -405,7 +405,7 @@ class ReleaseV130Tests(unittest.TestCase):
         for needle in (
             "v1.3.0",
             "version-v1.4.4-blue",
-            "eval/release_diff_v1.3.0.md",
+            "eval/archive/release_diff_v1.3.0.md",
             "migrate_v1_3_0.py",
             "test_v1_3_0.py",
             "AI 회귀",

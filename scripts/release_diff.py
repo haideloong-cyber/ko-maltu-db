@@ -13,7 +13,7 @@
 사용:
     # 직전 릴리즈 태그(v0.9.0)와 현재 작업 트리 비교
     python3 scripts/release_diff.py --prev-ref v0.9.0 --to-version v1.0.0 \\
-        --out eval/release_diff_v1.0.0.md --json eval/release_diff_v1.0.0.json
+        --out eval/archive/release_diff_v1.0.0.md --json eval/archive/release_diff_v1.0.0.json
 
     # 이전 통계 스냅샷(stats.py --json 등)과 비교
     python3 scripts/stats.py --json /tmp/prev_stats.json --version v0.9.0  # 이전 트리에서 실행

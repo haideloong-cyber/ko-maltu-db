@@ -441,8 +441,8 @@ class HumanGoldenSheetTests(unittest.TestCase):
 
 class ReleaseDiffV101Tests(unittest.TestCase):
     def test_release_diff_artifact_v100_to_v101(self):
-        md_path = EVAL / "release_diff_v1.0.1.md"
-        json_path = EVAL / "release_diff_v1.0.1.json"
+        md_path = EVAL / "archive" / "release_diff_v1.0.1.md"
+        json_path = EVAL / "archive" / "release_diff_v1.0.1.json"
         self.assertTrue(md_path.exists())
         self.assertTrue(json_path.exists())
         d = json.loads(json_path.read_text(encoding="utf-8"))

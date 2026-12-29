@@ -88,7 +88,7 @@
 - **GPU 없는 외부 예측 채점 (`scripts/eval_predictions.py`, v1.0.0)**: 외부 LLM API 응답·붙여 넣은 JSONL을 `eval/unseen_60_rubric.jsonl`에 맞춰 `eval_sheet.py`+`eval_placeholders.py`로 채점합니다. 형식은 `eval/PREDICTIONS_FORMAT.md` 참고. 스모크 픽스처 `tests/fixtures/eval_predictions_smoke.jsonl`은 합성 검증용이며 실제 모델 점수가 아닙니다.
 - **게임 엔진용 프롬프트 프리셋 (`scripts/export_game_prompts.py`, v1.0.0/v1.0.1)**: 캐릭터 시트 + 같은 `style`의 대사 3~5개를 하나의 `system_prompt` JSON/Markdown으로 내보냅니다. 추적 샘플은 `examples/game_prompts_sample.json`입니다(v1.0.1부터 `dist/`에서 이동, `--out` 기본값은 하위 호환 유지).
 - **누수 감사 기본 임계치 0.92 (v1.0.0)**: `python3 scripts/audit_leakage.py --threshold 0.92 --json eval/leakage_report_v1.json --md eval/LEAKAGE_REPORT.md`. 임계치 이상 32쌍은 `parallel_style_variation` 7 · `punctuation_only_repetition` 3 · `near_duplicate_template_repetition` 22로 분류됩니다.
-- **릴리즈 diff (`scripts/release_diff.py`, v1.0.0)**: `--prev-ref v0.9.0`·`--prev-stats`·`--prev-sha256`과 현재 `data/SHA256SUMS`·통계를 비교해 `eval/release_diff_v1.0.0.md` 같은 Markdown 요약을 만듭니다.
+- **릴리즈 diff (`scripts/release_diff.py`, v1.0.0)**: `--prev-ref v0.9.0`·`--prev-stats`·`--prev-sha256`과 현재 `data/SHA256SUMS`·통계를 비교해 `eval/archive/release_diff_v1.0.0.md` 같은 Markdown 요약을 만듭니다.
 - 데이터를 수정할 때마다 `python3 scripts/validate.py`, `python3 -m unittest discover -s tests -v`, `python3 scripts/eval_placeholders.py --scan-all`, `sha256sum -c data/SHA256SUMS`를 돌리세요.
 
 ## v1.0.1 인용·HF configs·인간 검수 골든 시트
@@ -122,7 +122,7 @@
 
 - **문서 위치**: 저장소 첫 안내는 `README.md`(개요·퀵스타트), 버전별 패치노트는 `CHANGELOG.md`, 상세 데이터 레퍼런스는 `docs/DATA_REFERENCE.md`, 상세 도구 사용법은 `docs/TOOLS.md`입니다. 패치노트·구버전 수치를 README에 다시 쌓지 말고 해당 문서에 추가하세요.
 - **빠른 검수 시트**: `eval/human_golden_quick30.csv`·`.md` — 핵심 말투 10종 × 3건 = 30건. 108건 시트와 같은 열 구성을 가지므로 `python3 scripts/apply_human_golden.py --input eval/human_golden_quick30.csv --dry-run`으로 승인 가드부터 확인하세요. `approved`가 빈칸인 행은 절대 반영되지 않습니다. 재생성은 `python3 scripts/build_human_golden_quick30.py`(`--check`로 최신 확인).
-- **감사 기준선**: `eval/QUALITY_AUDIT_v1.3.2.md`의 `email` 인사·맺음말(204/313 둘 다 없음) · `style_shift` 998/1,040(96.0%) · 텍스트 단위 `polite_warm` 1,075 vs `casual_blunt` 307 수치는 v1.3.2 고정 기준선입니다. 데이터를 고칠 때는 이 수치 변화를 함께 기록하세요.
+- **감사 기준선**: `eval/archive/QUALITY_AUDIT_v1.3.2.md`의 `email` 인사·맺음말(204/313 둘 다 없음) · `style_shift` 998/1,040(96.0%) · 텍스트 단위 `polite_warm` 1,075 vs `casual_blunt` 307 수치는 v1.3.2 고정 기준선입니다. 데이터를 고칠 때는 이 수치 변화를 함께 기록하세요.
 
 ## v1.3.1 반말·존댓말·사투리 자연스러움 규칙
 
@@ -193,7 +193,7 @@
 - 시트 주입 SFT (v0.7.0): `python3 scripts/export_sft.py --format openai --with-sheet --sheet-split train|eval_unseen|all --sheet-format text|json --out dist/sft_sheet_train_openai.jsonl`
 - DPO 변환 (v0.8.0~v0.9.0): `python3 scripts/export_dpo.py --stage 1|2|balanced|all --sheet-split train|eval_unseen|all` → `dist/dpo_stage1_translationese.jsonl`(16,586) · `dist/dpo_stage2_sheet_compliance.jsonl`(7,108) · `dist/dpo_train_balanced.jsonl`(23,694) · `dist/dpo_eval_unseen_balanced.jsonl`(4,911)
 - 치환자·조사 검증 (v0.9.0~v1.0.0): `python3 scripts/eval_placeholders.py --self-test` / `--scan-all` / `--predictions preds.jsonl --json report.json`
-- v1.0.0 전체 검증 순서: `python3 scripts/validate.py` → `python3 -m unittest discover -s tests -v` → `python3 scripts/stats.py` → `python3 scripts/eval_placeholders.py --scan-all` → `python3 scripts/audit_leakage.py --threshold 0.92 --json eval/leakage_report_v1.json --md eval/LEAKAGE_REPORT.md` → `python3 scripts/release_diff.py --prev-ref v0.9.0 --to-version v1.0.0 --out eval/release_diff_v1.0.0.md`
+- v1.0.0 전체 검증 순서: `python3 scripts/validate.py` → `python3 -m unittest discover -s tests -v` → `python3 scripts/stats.py` → `python3 scripts/eval_placeholders.py --scan-all` → `python3 scripts/audit_leakage.py --threshold 0.92 --json eval/leakage_report_v1.json --md eval/LEAKAGE_REPORT.md` → `python3 scripts/release_diff.py --prev-ref v0.9.0 --to-version v1.0.0 --out eval/archive/release_diff_v1.0.0.md`
 - 소형 모델 베이스라인 (v0.9.0, 미실행 TBD): `python3 eval/run_baseline.py --dry-run` / `eval/BENCHMARK.md`
 - 누수 감사 (v0.8.0): `python3 scripts/audit_leakage.py --json audit_report.json` (`--threshold` 기본 0.99)
 - 시트 자동 채점 (v0.7.0): `python3 scripts/eval_sheet.py --self-test` / `--predictions preds.jsonl --json report.json`
