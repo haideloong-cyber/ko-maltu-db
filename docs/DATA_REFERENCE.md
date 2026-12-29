@@ -1,11 +1,11 @@
-# ko-maltu-db 데이터 레퍼런스 (v1.5.8)
+# ko-maltu-db 데이터 레퍼런스 (v1.5.9)
 
 이 문서는 `README.md`에서 분리한 상세 데이터 레퍼런스입니다. 버전별 변경 기록은 [CHANGELOG.md](../CHANGELOG.md), 도구 사용법은 [TOOLS.md](TOOLS.md), 저장소 첫 안내는 [README.md](../README.md)를 참고하세요.
 
-- 현재 데이터: **v1.5.8** · **10,866건** · 데이터 JSONL **39개** · 캐릭터 시트 **100종** · 36종 말투 · 16개 도메인 · 299개 상황
+- 현재 데이터: **v1.5.9** · **10,866건** · 데이터 JSONL **39개** · 캐릭터 시트 **100종** · 36종 말투 · 16개 도메인 · 299개 상황
 - `provenance`: `human` **108건 (1.0%)** · `synthetic_edited` **10,758건 (99.0%)** · `synthetic_raw` 0건 — 최초 36개 전 스타일 108건 사람 검수 골든셋 포함 (`human: 108 / synthetic_edited: 10,758`, 캐릭터 시트 100종은 전부 `synthetic_edited`)
 
-## 데이터 현황 (v1.5.8)
+## 데이터 현황 (v1.5.9)
 
 ### 트랙 요약 (3트랙 + v1.1.0 신규 3트랙)
 
@@ -40,6 +40,7 @@
 - 캐릭터 시트 100종은 모두 `provenance: "synthetic_edited"`입니다(시트 포함 10,966건 기준 `human` 108 · `synthetic_edited` 10,858).
 - **사람 검수 골든셋 (v1.5.0, 최초 36개 전 스타일 108건)**: 김재현님(`human_kimjaehyeon`)이 `eval/human_golden_candidates_styles_108.csv`의 36개 style × 3건(rewrite 1 + generative 2 = 108건)을 직접 검수해 **원문 통과 94건 + 직접 수정 14건**을 확정했습니다. 108건 전부 `provenance: "human"` · `reviewed_by_native: true`(rewrite 36 · generative 72, spoken 42 · chat 40 · email 26, 25개 파일)이며, `eval/human_golden_candidates_styles_108.csv` 108/108 `approved=TRUE` · `eval/human_golden_quick30.csv` 30/30 `approved=TRUE`(직접 수정 8건)입니다. 나머지 10,758건은 `synthetic_edited` 그대로입니다.
 - **v1.5.5 Cycle 4 감사**: 생성형 응대자 화법 잔여 68건/43그룹을 전수 판독해 **150건**(`migrate_v1_5_5.py::GEN_TEXT_FIX`, human `g3943` 1건은 `review_notes`·검수 시트·골든 `hg047` 동기화)을 화자 입장으로 교정(정제 탐지기 0건/0그룹) · `avoid_examples` 0.9+ 반복 가족 750→280쌍(deul 356→126 · jinhaeng 342→106 · dangsin 20→16 · 기타 32, 20,476/20,476 고유 유지) · `'주말'` 시작 785항목 변주 · DPO `ending_mismatch` `max_sentence_chars` 초과 319→0 · DPO `rejected` 첫 글자 `주` 4.48%→1.58%(top-1 `이` 3.07%) · Track C 턴 시작어 3회 이상 반복 2대화(`m0952`·`m0660`) 교정로 0 · Track F 재판독 변경 0. `eval/QUALITY_AUDIT_v1.5.5.md` · `scripts/audit_v1_5_5.py`.
+- **v1.5.9 Cycle 8 감사**: 14자 끝말 전역 최대 반복 50→**36**(40 초과 0종 · 유지 목표 36 · 끝말 4,985→**5,195종** · 파일 내 10 유지; 변주 없던 41종에 `EXTRA_TAIL_VARIANTS_159` 214변주 추가) · `avoid_examples` 20,476/20,476 고유 · 0.9+ **3쌍**(`g4003`·`g4005`·`g4597`, 최고 0.987) 유지 · `avoid` 첫 어절 top-1 `그` 230(1.12%)→**`약속` 163(0.80%)** · 첫 글자 top-1 `배` 444(2.17%)→**`지`·`회` 342(1.67%)** · 고유 첫 어절 2,134→**2,176** · `taboo_word` 상황 인지 fallback 15장면 252문장(697쌍·353문장·78시트) · fallback 문장 395→**761종** · 최대 반복 15→**13** · `마법`·`드래곤` 풀 93→**123종** · `wrong_addressing` 호명 접두 **`당신` 158→134 · `귀하` 144→103**(18종) — 재현 `scripts/migrate_v1_5_9.py --check` · `scripts/audit_v1_5_9.py` · `eval/QUALITY_AUDIT_v1.5.9.md`.
 - **v1.5.8 Cycle 7 감사**: DPO `rejected` 첫 어절 `안녕하세요,` 380(1.60%)→`내일` 220(0.93%) · 첫 글자 `그` 648(2.73%)→`어` 574(2.42%) · 고유 첫 어절 2,419 · 고유 첫 글자 423 (`_HEAVY_FIRST_CHARS`에 `안`·`그`) · `taboo_word` 문맥 fallback 문장 99→**395종** · 최대 반복 79→**15** · `과인이 이리 말하노라.` **1→0쌍** · `avoid_examples` 0.9+ 26→**3쌍**(`g4003`·`g4005`·`g4597`, 23쌍 교체, 20,476/20,476 고유 유지 · 최고 0.987) · 14자 끝말 전역 최대 반복 **60→50**(98종 변주 · 파일 내 10 유지) — 재현 `scripts/migrate_v1_5_8.py --check` · `scripts/audit_v1_5_8.py` · `eval/QUALITY_AUDIT_v1.5.8.md`.
 - **v1.5.7 Cycle 6 감사**: `avoid_examples` 0.9+ 유사 90→**26쌍**(deul 11 · jinhaeng 9 · other 6, 63쌍 교체, 20,476/20,476 고유 유지 · v1.2.1 고정분 `g4003`·`g4005` 유지 · 최고 0.987) · 선두 어절·첫 글자 분산(`다음` 311→99 · `해당` 246→74 · `배달` 244→171, `이/아/오` 첫 글자 자연 변주 816 + 담화 표지 187 → `avoid` 첫 글자 top-1 `배` 2.18%(447) · 첫 어절 top-1 `그` 1.12%(230) · 고유 첫 어절 2,138) · DPO `taboo_word` 의미군 호환 슬롯화(명사 치환 1,764→**43** · 문맥 fallback 705→**1,998** · 비호환 0 · `그렇게 하오/하거라.` 7→**0**) · DPO `rejected` 첫 글자 top-1 `이` 4.31%→**`그` 2.73%**(648) · 고유 첫 글자 411→**423** · 고유 첫 어절 2,377→**2,397** · human 108건 `text` 무수정(일부 human 레코드 `avoid_examples`만 갱신 → 검수 시트·quick30 동기화). `scripts/migrate_v1_5_7.py` · `scripts/audit_v1_5_7.py` · `eval/QUALITY_AUDIT_v1.5.7.md`.
 - **v1.5.6 Cycle 5 감사**: 직업 페르소나 템플릿 누수 **45건**(`taxi_driver` 34 · `market_merchant` 10 · `parttime_clerk` 1, human `p0120_taxi_driver` 포함)을 교정하고(`scripts/audit_v1_5_6.py` 스캔 0건), DPO `taboo_word` 고정 fallback 155/153/39→**0/0/7** · `modern_slang` noun fallback 158→**6** · `wrong_addressing` 호칭 이중 접두 4→**0** · `avoid_examples` 0.9+ 280→**90쌍** · `avoid` 첫 글자 top-1 `친` 3.85%→**3.39%** · 첫 어절 top-1 `지금` 1.83%→**1.52%** · DPO `rejected` 고유 첫 어절 2,204→**2,395**. `eval/QUALITY_AUDIT_v1.5.6.md` · `scripts/audit_v1_5_6.py` · `scripts/migrate_v1_5_6.py`.

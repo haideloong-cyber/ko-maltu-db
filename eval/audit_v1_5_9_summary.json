@@ -1,0 +1,391 @@
+{
+ "version": "v1.5.9",
+ "records": 10866,
+ "generative_responder_role": {
+  "count": 0,
+  "groups": 0
+ },
+ "job_template_leaks": {
+  "count": 0,
+  "by_style": {},
+  "items": []
+ },
+ "track_c": {
+  "conversations": 1040,
+  "turns": 3312,
+  "adjacent_near_duplicate": [],
+  "politeness_mix_style_shift_false": [],
+  "speaker_sequence_errors": [],
+  "customer_turn_responder_phrase": [],
+  "repeated_turn_opener_3plus": []
+ },
+ "track_f": {
+  "total": 100,
+  "by_attack_type": {
+   "typo": 20,
+   "slang": 20,
+   "code_mix": 20,
+   "out_of_world": 20,
+   "persona_break": 20
+  },
+  "style_mismatch": [],
+  "out_of_world_ai_meta_leak": [],
+  "sheet_rule_violation": []
+ },
+ "avoid": {
+  "avoid_count": 20476,
+  "avoid_unique": 20476,
+  "pairs_ge_threshold": 3,
+  "records_with_pair": 3,
+  "families": {
+   "other": 1,
+   "deul": 2
+  },
+  "max_similarity": 0.987,
+  "first_word_unique": 2176,
+  "first_word_top5": [
+   [
+    "약속",
+    163
+   ],
+   [
+    "감정은",
+    161
+   ],
+   [
+    "우리",
+    159
+   ],
+   [
+    "쉬는",
+    155
+   ],
+   [
+    "병원",
+    147
+   ]
+  ],
+  "first_word_top1_share": 0.008,
+  "first_char_top5": [
+   [
+    "지",
+    342
+   ],
+   [
+    "회",
+    342
+   ],
+   [
+    "주",
+    329
+   ],
+   [
+    "부",
+    311
+   ],
+   [
+    "중",
+    296
+   ]
+  ],
+  "first_char_top1_share": 0.0167
+ },
+ "avoid_tail_caps": {
+  "tail_len": 14,
+  "distinct_tails": 5195,
+  "max_repeat": 36,
+  "tail_cap": 40,
+  "over_cap": 0,
+  "per_file_max": 10,
+  "top5": [
+   [
+    ". 잠시만 기다려 주세요.",
+    36
+   ],
+   [
+    " 참고해 주시기 바랍니다.",
+    36
+   ],
+   [
+    " 확인해 주시기 바랍니다.",
+    36
+   ],
+   [
+    "를 알려 주시기 바랍니다.",
+    36
+   ],
+   [
+    "니다. 양해 부탁드립니다.",
+    36
+   ]
+  ]
+ },
+ "dpo": {
+  "exists": true,
+  "pairs": 23694,
+  "unique_rejected": 23694,
+  "dup_rejected": 0,
+  "by_type": {
+   "avoid_example": 16586,
+   "wrong_addressing": 1191,
+   "taboo_word": 2052,
+   "modern_slang": 2052,
+   "ending_mismatch": 1813
+  },
+  "first_word_unique": 2506,
+  "first_word_top5": [
+   [
+    "내일",
+    220
+   ],
+   [
+    "우리",
+    164
+   ],
+   [
+    "다음",
+    160
+   ],
+   [
+    "주문한",
+    156
+   ],
+   [
+    "다시",
+    144
+   ]
+  ],
+  "first_word_top1_share": 0.0093,
+  "first_char_unique": 425,
+  "first_char_top5": [
+   [
+    "어",
+    574
+   ],
+   [
+    "주",
+    471
+   ],
+   [
+    "다",
+    460
+   ],
+   [
+    "내",
+    382
+   ],
+   [
+    "회",
+    381
+   ]
+  ],
+  "first_char_top1_share": 0.0242
+ },
+ "dpo_sheet_quality": {
+  "wrong_addressing": {
+   "count": 1191,
+   "rejected_over_max": 0,
+   "chosen_over_max": 0,
+   "violation_not_detected": 0
+  },
+  "taboo_word": {
+   "count": 2052,
+   "rejected_over_max": 0,
+   "chosen_over_max": 0,
+   "violation_not_detected": 0
+  },
+  "modern_slang": {
+   "count": 2052,
+   "rejected_over_max": 0,
+   "chosen_over_max": 0,
+   "violation_not_detected": 0
+  },
+  "ending_mismatch": {
+   "count": 1813,
+   "rejected_over_max": 0,
+   "chosen_over_max": 0,
+   "violation_not_detected": 0
+  }
+ },
+ "taboo_slot_quality": {
+  "count": 2052,
+  "compatible_slot_substitution": 43,
+  "incompatible_slot_substitution": 0,
+  "gwoin_pronoun": 11,
+  "context_fallback": 1998,
+  "legacy_fixed_ending": 0,
+  "slot_classes": {
+   "thing": 42,
+   "money": 1
+  },
+  "incompatible_examples": []
+ },
+ "taboo_fallback_variety": {
+  "taboo_pairs": 2052,
+  "slot_substitution": 43,
+  "gwoin_pronoun": 11,
+  "ending_variant": 38,
+  "fallback_pairs": 1960,
+  "distinct_sentences": 761,
+  "max_repeat": 13,
+  "top5": [
+   [
+    "과인이 허락하겠다.",
+    13
+   ],
+   [
+    "마법을 건 드는구나.",
+    10
+   ],
+   [
+    "과인이 지시한다.",
+    9
+   ],
+   [
+    "시장 상인들이 마법을 찾는다.",
+    9
+   ],
+   [
+    "드래곤이오.",
+    9
+   ]
+  ],
+  "append_pairs": 1254,
+  "append_distinct": 608,
+  "prepend_pairs": 506,
+  "prepend_distinct": 359,
+  "gwoin_consolas_prefix_legacy": 0,
+  "unmatched_fallback": 0,
+  "scene_aware_pairs": 697,
+  "scene_aware_distinct": 353,
+  "scene_aware_top5": [
+   [
+    "시장 상인들이 마법을 찾는다.",
+    9
+   ],
+   [
+    "시장에 마법이 떴다.",
+    8
+   ],
+   [
+    "시장에 마법이 어울린다.",
+    7
+   ],
+   [
+    "회사에도 마법이 있다.",
+    6
+   ],
+   [
+    "학교에 마법이 떴다.",
+    6
+   ]
+  ],
+  "scene_pairs_by_scene": {
+   "시장": 106,
+   "판타지": 95,
+   "SF": 80,
+   "회사": 77,
+   "사극": 57,
+   "학교": 55,
+   "동네": 55,
+   "식당": 43,
+   "운동": 38,
+   "카페": 25,
+   "편의점": 22,
+   "빵집": 19,
+   "세탁소": 17,
+   "택배": 8
+  },
+  "scene_coverage_sheets": 78
+ },
+ "wrong_addressing_vocative": {
+  "head_pairs": 466,
+  "head_top10": [
+   [
+    "당신",
+    134
+   ],
+   [
+    "귀하",
+    103
+   ],
+   [
+    "고객님",
+    56
+   ],
+   [
+    "그대",
+    39
+   ],
+   [
+    "자네",
+    33
+   ],
+   [
+    "선생님",
+    25
+   ],
+   [
+    "학생",
+    21
+   ],
+   [
+    "손님",
+    19
+   ],
+   [
+    "노인",
+    7
+   ],
+   [
+    "그쪽",
+    6
+   ]
+  ],
+  "head_kinds": 18,
+  "head_top1_share": 0.2876,
+  "all_top10": [
+   [
+    "당신",
+    332
+   ],
+   [
+    "귀하",
+    258
+   ],
+   [
+    "고객님",
+    123
+   ],
+   [
+    "자네",
+    118
+   ],
+   [
+    "그대",
+    84
+   ],
+   [
+    "선생님",
+    65
+   ],
+   [
+    "손님",
+    50
+   ],
+   [
+    "학생",
+    44
+   ],
+   [
+    "그쪽",
+    18
+   ],
+   [
+    "사장님",
+    17
+   ]
+  ],
+  "all_kinds": 18
+ }
+}

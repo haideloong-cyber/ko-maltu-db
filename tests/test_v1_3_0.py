@@ -387,24 +387,24 @@ class ReleaseV130Tests(unittest.TestCase):
 
     def test_version_bumped_to_1_3_0_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.5.8", citation)
+        self.assertIn("version: 1.5.9", citation)
         self.assertIn("v1.3.0 is a pure quality-upgrade release", citation)
         self.assertIn("v1.2.1 is a splice-cleanup release", citation)
-        self.assertIn('version = "1.5.8"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.5.9"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.5.8")
+        self.assertEqual(ko_maltu.__version__, "1.5.9")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.5.8")
+        self.assertEqual(GP.DATA_VERSION, "v1.5.9")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.5.8")
+        self.assertEqual(sample["data_version"], "v1.5.9")
 
     def test_docs_mention_v130_and_new_scripts(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8") + "\n" + (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         for needle in (
             "v1.3.0",
-            "version-v1.5.8-blue",
+            "version-v1.5.9-blue",
             "eval/archive/release_diff_v1.3.0.md",
             "migrate_v1_3_0.py",
             "test_v1_3_0.py",
