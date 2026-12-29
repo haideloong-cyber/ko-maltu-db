@@ -374,12 +374,12 @@ class ArtifactV143Tests(unittest.TestCase):
         self.assertEqual(r["sft"]["classification_summary"]["near_duplicate_template_repetition"]["count"], 0)
         self.assertAlmostEqual(r["sft"]["max_similarity"], 0.9630, places=4)
         ng = r["sft"]["ngram_overlap"]
-        self.assertEqual(ng["char_3"]["containment_pct"], 92.15)
-        self.assertEqual(ng["char_4"]["containment_pct"], 80.27)
-        self.assertEqual(ng["word_3"]["containment_pct"], 21.92)
-        self.assertEqual(ng["word_4"]["containment_pct"], 11.84)
+        self.assertEqual(ng["char_3"]["containment_pct"], 92.20)
+        self.assertEqual(ng["char_4"]["containment_pct"], 80.35)
+        self.assertEqual(ng["word_3"]["containment_pct"], 22.04)
+        self.assertEqual(ng["word_4"]["containment_pct"], 11.91)
         md = (EVAL / "LEAKAGE_REPORT.md").read_text(encoding="utf-8")
-        self.assertIn("# ko-maltu-db v1.5.3 Train vs Eval Unseen 누수 감사 리포트", md)
+        self.assertIn("# ko-maltu-db v1.5.4 Train vs Eval Unseen 누수 감사 리포트", md)
 
     def test_human_review_sheets_unapproved(self):
         for path, expected in ((QUICK_CSV, 30), (CAND_CSV, 108)):
@@ -426,36 +426,36 @@ class ArtifactV143Tests(unittest.TestCase):
 class ReleaseV143Tests(unittest.TestCase):
     def test_version_bumped_to_1_4_3_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.5.3", citation)
+        self.assertIn("version: 1.5.4", citation)
         self.assertIn("date-released: 2026-12-29", citation)
         self.assertIn("v1.4.3 is a mode-collapse and avoid-frame redistribution release", citation)
         self.assertIn("v1.4.2 is a naturalness and leakage-cleanup release", citation)
-        self.assertIn('version = "1.5.3"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.5.4"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.5.3")
+        self.assertEqual(ko_maltu.__version__, "1.5.4")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.5.3")
+        self.assertEqual(GP.DATA_VERSION, "v1.5.4")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.5.3")
+        self.assertEqual(sample["data_version"], "v1.5.4")
         self.assertEqual(sample["prompt_count"], 12)
         regenerated = GP.generate_presets(
             split="all", sheet_ids=GP.SAMPLE_SHEET_IDS.split(","), examples_count=4, seed=42
         )
         self.assertEqual(sample, regenerated)
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("version-v1.5.3-blue", readme)
-        self.assertIn("## 현재 규모 (v1.5.3)", readme)
-        self.assertIn("QUALITY_AUDIT_v1.5.3.md", readme)
-        self.assertIn("release_diff_v1.5.3.md", readme)
+        self.assertIn("version-v1.5.4-blue", readme)
+        self.assertIn("## 현재 규모 (v1.5.4)", readme)
+        self.assertIn("QUALITY_AUDIT_v1.5.4.md", readme)
+        self.assertIn("release_diff_v1.5.4.md", readme)
         self.assertIn("eval/archive/QUALITY_AUDIT_v1.4.2.md", readme)
 
     def test_docs_and_changelog_mention_v143(self):
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         headings = [ln for ln in changelog.splitlines() if ln.startswith("## ")]
-        self.assertTrue(headings[0].startswith("## v1.5.3"), headings[0])
-        self.assertIn("최신 데이터 버전: **v1.5.3**", changelog)
+        self.assertTrue(headings[0].startswith("## v1.5.4"), headings[0])
+        self.assertIn("최신 데이터 버전: **v1.5.4**", changelog)
         for needle in (
             "720레코드",
             "4,007항목",
@@ -472,9 +472,9 @@ class ReleaseV143Tests(unittest.TestCase):
             text = (ROOT / doc).read_text(encoding="utf-8")
             self.assertIn("v1.5.3", text, doc)
         card = (ROOT / "dataset_card" / "README.md").read_text(encoding="utf-8")
-        self.assertIn("(v1.5.3,", card)
-        self.assertIn("버전 `v1.5.3`", card)
-        self.assertIn("version = {v1.5.3}", card)
+        self.assertIn("(v1.5.4,", card)
+        self.assertIn("버전 `v1.5.4`", card)
+        self.assertIn("version = {v1.5.4}", card)
         self.assertIn("v1.4.3 스타일 첫 단어", card)
         self.assertIn("v1.4.2 어색한 웃음 꼬리", card)
 

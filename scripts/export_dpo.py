@@ -43,6 +43,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -116,12 +117,126 @@ def _strip_trailing_punct(text: str) -> str:
     return text.rstrip(" .?!~…\"'“”‘’()[]")
 
 
+# v1.5.4: 시트 위반 hard-negative를 문법이 성립하는 문장으로 만들기 위한 도우미들.
+_HANGUL_PARTICLES: tuple[str, ...] = (
+    "에게서", "에게", "한테", "에서", "으로", "까지", "부터",
+    "은", "는", "이", "가", "을", "를", "의", "에", "께", "도", "만", "와", "과",
+)
+_EDGE_PUNCT = ",.!?…~\"'“”‘’()[]"
+_NOUN_STOPWORDS: frozenset[str] = frozenset({
+    "오늘", "내일", "어제", "지금", "이번", "다음", "주말", "오후", "오전", "정말", "너무",
+    "좀", "한번", "하나", "둘", "셋", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열",
+    "안녕하세요", "저기요", "있어요", "있습니다", "합니다", "이에요", "예요", "수", "거",
+    "것", "때", "중", "혹시", "잠시", "조금", "진짜", "완전", "다들", "우리", "저희",
+})
+_VERB_TAIL_RE = re.compile(
+    r"(요|다|까|까요|죠|니|나|지|게|면|고|서|며|야|어|아|해|워|와|여|습니다|입니다|니다|시오|"
+    r"하오|거라|해라|구나|구먼|군|네|데|러|려|던|었|았|겠|시|세요|셔|어서|아서|으면|려면|"
+    r"니까|는데|도록|함|됨|임|ㅋㅋ|ㅇㅋ|해유|어유|시유|셔유|예유|유|소|오|수다|수꽈|수까|"
+    r"은|운|인|한|는|을|할|갈|올|볼|줄|알|같은)$"
+)
+
+
+def _has_batchim(text: str) -> bool:
+    if not text:
+        return False
+    o = ord(text[-1])
+    return 0xAC00 <= o <= 0xD7A3 and (o - 0xAC00) % 28 != 0
+
+
+def _adjust_particle(word: str, particle: str) -> str:
+    """금기어로 치환된 명사에 맞춰 조사(은/는·이/가·을/를·과/와·으로/로)를 고친다."""
+    if particle in ("은", "는"):
+        return "은" if _has_batchim(word) else "는"
+    if particle in ("이", "가"):
+        return "이" if _has_batchim(word) else "가"
+    if particle in ("을", "를"):
+        return "을" if _has_batchim(word) else "를"
+    if particle in ("과", "와"):
+        return "과" if _has_batchim(word) else "와"
+    if particle == "으로":
+        return "으로" if _has_batchim(word) else "로"
+    if particle == "아":
+        return "아" if _has_batchim(word) else "야"
+    if particle == "야":
+        return "아" if _has_batchim(word) else "야"
+    return particle
+
+
+def _split_particle(token: str) -> tuple[str, str, str]:
+    """어절 → (명사 어간, 조사, 뒤 문장부호). 조사가 없으면 ("", "")을 돌려준다."""
+    core = token.rstrip(_EDGE_PUNCT)
+    tail = token[len(core):]
+    for p in _HANGUL_PARTICLES:
+        if len(core) > len(p) + 1 and core.endswith(p):
+            noun = core[: -len(p)]
+            if all("가" <= ch <= "힣" for ch in noun):
+                return noun, p, tail
+    return core, "", tail
+
+
 def _inject_word(line: str, word: str) -> str:
-    """문장 끝(종결어미)을 건드리지 않도록 첫 어절 뒤에 단어를 끼워 넣는다."""
+    """v1.5.4: 문법을 해치지 않게 명사 어절 하나를 금기어로 치환한다.
+
+    v1.5.3까지는 첫 어절 뒤에 금기어를 그대로 끼워 넣어 "손님, 빨래방앱 맡기신 코트는…"
+    같은 비문이 4,064쌍 중 대부분을 만들었다. 이제는 (1) 조사가 붙은 명사 어절 하나를
+    금기어(+조사)로 바꾸고, (2) 없으면 명사 어절 하나를 바꾸고, (3) 그래도 없으면
+    마지막 종결어미를 건드리지 않는 짧은 문장을 앞에 붙인다.
+    """
+    if word in ("킹받다", "어쩔"):
+        prefix = "정말 킹받다. " if word == "킹받다" else "어쩔 수 없다. "
+        return prefix + line
     tokens = line.split(" ")
-    if len(tokens) >= 2:
-        return tokens[0] + " " + word + " " + " ".join(tokens[1:])
-    return word + " " + line
+    # 1차: 조사가 붙은 명사 어절
+    for i, tok in enumerate(tokens):
+        if i == 0 and ("," in tok or "!" in tok or "?" in tok):
+            continue  # 호칭 어절은 건드리지 않는다
+        noun, particle, tail = _split_particle(tok)
+        if not particle or len(noun) < 2 or noun in _NOUN_STOPWORDS:
+            continue
+        if not all("가" <= ch <= "힣" for ch in noun):
+            continue
+        new_tokens = list(tokens)
+        new_tokens[i] = word + _adjust_particle(word, particle) + tail
+        return " ".join(new_tokens)
+    # 2차: 조사 없는 명사 어절(용언처럼 보이지 않는 어절)
+    for i, tok in enumerate(tokens):
+        if i == 0 and ("," in tok or "!" in tok or "?" in tok):
+            continue
+        core = tok.rstrip(_EDGE_PUNCT)
+        tail = tok[len(core):]
+        if len(core) < 2 or core in _NOUN_STOPWORDS:
+            continue
+        if not all("가" <= ch <= "힣" for ch in core):
+            continue
+        if _VERB_TAIL_RE.search(core):
+            continue
+        if _has_batchim(word) != _has_batchim(core):
+            # 받침이 다르면 조사 없는 어절에서도 자연스럽게 읽히도록 주제 조사를 붙인다.
+            new_tokens = list(tokens)
+            new_tokens[i] = word + _adjust_particle(word, "은") + tail
+            return " ".join(new_tokens)
+        new_tokens = list(tokens)
+        new_tokens[i] = word + tail
+        return " ".join(new_tokens)
+    # 3차: 치환할 명사가 없으면 종결어미를 건드리지 않는 문장을 앞에 붙인다.
+    return f"요즘 {word} 얘기가 많다. " + line
+
+
+def _replace_standalone_term(line: str, term: str, wrong: str) -> str | None:
+    """v1.5.4: 낱말 경계를 지켜 호칭을 바꾼다(예전 substring 치환은 '저녁'→'자네녁' 같은 비문을 냈다)."""
+    if not term:
+        return None
+    particle_group = "|".join(re.escape(p) for p in _HANGUL_PARTICLES) + "|아|야|님"
+    pattern = re.compile(
+        r"(?<![가-힣])" + re.escape(term) + r"(?:(?P<particle>" + particle_group + r")(?![가-힣])|(?![가-힣]))"
+    )
+    m = pattern.search(line)
+    if not m:
+        return None
+    particle = m.group("particle") or ""
+    replacement = wrong + (_adjust_particle(wrong, particle) if particle else "")
+    return line[: m.start()] + replacement + line[m.end():]
 
 
 def _pick_by_rotation(options: list[str], line: str) -> str:
@@ -131,7 +246,7 @@ def _pick_by_rotation(options: list[str], line: str) -> str:
 
 
 def corrupt_wrong_addressing(sheet: dict[str, Any], line: str | None = None) -> str:
-    """호칭 실수: 유효 호칭을 forbidden_terms로 바꾼다(없으면 문장에 삽입)."""
+    """호칭 실수: 유효 호칭을 forbidden_terms로 바꾼다(없으면 명사 어절을 치환)."""
     src = str(sheet["sample_line"]) if line is None else str(line)
     rules = sheet.get("addressing_rules", {})
     forbidden = [str(x) for x in rules.get("forbidden_terms", []) if x]
@@ -140,11 +255,10 @@ def corrupt_wrong_addressing(sheet: dict[str, Any], line: str | None = None) -> 
     wrong = _pick_by_rotation(forbidden, src)
     target = str(rules.get("target_term", ""))
     self_term = str(rules.get("self_term", ""))
-    if target and target in src:
-        new_line = src.replace(target, wrong, 1)
-    elif self_term and self_term in src:
-        new_line = src.replace(self_term, wrong, 1)
-    else:
+    new_line = _replace_standalone_term(src, target, wrong)
+    if new_line is None:
+        new_line = _replace_standalone_term(src, self_term, wrong)
+    if new_line is None:
         new_line = _inject_word(src, wrong)
     return new_line
 
@@ -171,8 +285,23 @@ def corrupt_modern_slang(sheet: dict[str, Any], line: str | None = None) -> str:
     return _inject_word(src, word) if word else src
 
 
+# v1.5.4: 금지 종결어미를 문법적으로 성립하는 짧은 문장으로 뒤에 붙인다.
+# (예전에는 허용 어미 '요'를 '습니다'로 글자만 바꿔 "있어습니다"·"수고하셨하오" 같은 비문이 나왔다.)
+_FORBIDDEN_ENDING_CLAUSES: dict[str, str] = {
+    "습니다": "다시 한번 확인하겠습니다.",
+    "합니다": "다시 한번 확인합니다.",
+    "하오": "다시 한번 확인하오.",
+    "해요": "다시 한번 확인해요.",
+    "잖아": "알고 있잖아.",
+    "해라": "다시 한번 확인해라.",
+    "하거라": "다시 한번 확인하거라.",
+    "하십시오": "다시 한번 확인하십시오.",
+    "ㅋㅋ": "ㅋㅋ",
+}
+
+
 def corrupt_ending_mismatch(sheet: dict[str, Any], line: str | None = None) -> str:
-    """허용 종결어미를 금지 종결어미로 바꾼다."""
+    """금지 종결어미 위반: 허용 종결어미 문장에 금지 종결어미 문장을 덧붙여 문법을 유지한다."""
     src = str(sheet["sample_line"]) if line is None else str(line)
     forbidden_endings = [str(x) for x in sheet.get("forbidden_endings", []) if x]
     allowed_endings = [str(x) for x in sheet.get("allowed_endings", []) if x]
@@ -187,9 +316,8 @@ def corrupt_ending_mismatch(sheet: dict[str, Any], line: str | None = None) -> s
     if matched is None:
         return src
     wrong = _pick_by_rotation(forbidden_endings, src)
-    new_core = core[: -len(matched)] + wrong
-    suffix = "?" if src.strip().endswith("?") else "."
-    return new_core + suffix
+    clause = _FORBIDDEN_ENDING_CLAUSES.get(wrong, f"다시 한번 확인{wrong}.")
+    return src.rstrip() + " " + clause
 
 
 CORRUPTORS = {

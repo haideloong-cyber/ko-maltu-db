@@ -3,8 +3,8 @@
 `eval/` 루트를 읽기 쉽게 유지하려고 **과거 버전** 산출물만 이 폴더로 모았습니다(데이터 변경 없음, 문서 정리 커밋).
 현재 기준선 파일은 `eval/` 루트에 그대로 있습니다.
 
-- 최신 감사 리포트: [`eval/QUALITY_AUDIT_v1.5.3.md`](../QUALITY_AUDIT_v1.5.3.md) · [`eval/REWRITE_DRIFT_AUDIT_v1.5.3.md`](../REWRITE_DRIFT_AUDIT_v1.5.3.md)
-- 최신 릴리즈 diff: [`eval/release_diff_v1.5.3.md`](../release_diff_v1.5.3.md) · [`eval/release_diff_v1.5.3.json`](../release_diff_v1.5.3.json)
+- 최신 감사 리포트: [`eval/QUALITY_AUDIT_v1.5.4.md`](../QUALITY_AUDIT_v1.5.4.md) (+ [`eval/audit_v1_5_4_summary.json`](../audit_v1_5_4_summary.json) 스캔 요약)
+- 최신 릴리즈 diff: [`eval/release_diff_v1.5.4.md`](../release_diff_v1.5.4.md) · [`eval/release_diff_v1.5.4.json`](../release_diff_v1.5.4.json)
 - 핵심 문서: [`eval/BENCHMARK.md`](../BENCHMARK.md) · [`eval/RUBRIC.md`](../RUBRIC.md) · [`eval/LEAKAGE_REPORT.md`](../LEAKAGE_REPORT.md) · [`eval/HUMAN_GOLDEN_GUIDE.md`](../HUMAN_GOLDEN_GUIDE.md) · [`eval/HUMAN_REGRESSION_GUIDE.md`](../HUMAN_REGRESSION_GUIDE.md) · [`eval/PREDICTIONS_FORMAT.md`](../PREDICTIONS_FORMAT.md)
 
 ## 품질 감사 리포트 (`QUALITY_AUDIT_v*.md`)
@@ -20,6 +20,8 @@
 | [`QUALITY_AUDIT_v1.5.0.md`](QUALITY_AUDIT_v1.5.0.md) | v1.4.4 → v1.5.0 (최초 36개 전 스타일 108건 사람 검수 골든셋) |
 | [`QUALITY_AUDIT_v1.5.1.md`](QUALITY_AUDIT_v1.5.1.md) | v1.5.0 → v1.5.1 (역할 반전 981레코드 전수 교정 · 골든 회귀 스냅샷 · 차트 4종) |
 | [`QUALITY_AUDIT_v1.5.2.md`](QUALITY_AUDIT_v1.5.2.md) | v1.5.1 → v1.5.2 (잔여 역할 반전·질문 이탈 95건 전수 교정 · 회귀 규칙 4종) |
+| [`QUALITY_AUDIT_v1.5.3.md`](QUALITY_AUDIT_v1.5.3.md) | v1.5.2 → v1.5.3 (Cycle 2 정밀 감사: avoid 중복 268→0 · Track D/E/F·C 감사 · rewrite 저겹침 848 전수 분석) |
+| [`REWRITE_DRIFT_AUDIT_v1.5.3.md`](REWRITE_DRIFT_AUDIT_v1.5.3.md) | v1.5.3 rewrite 저겹침 848 전수 드리프트 분석 |
 
 ## 릴리즈 diff (`release_diff_v*.*`)
 
@@ -44,6 +46,7 @@
 | v1.5.0 | v1.4.4 → v1.5.0 | [`release_diff_v1.5.0.md`](release_diff_v1.5.0.md) · [`.json`](release_diff_v1.5.0.json) |
 | v1.5.1 | v1.5.0 → v1.5.1 | [`release_diff_v1.5.1.md`](release_diff_v1.5.1.md) · [`.json`](release_diff_v1.5.1.json) |
 | v1.5.2 | v1.5.1 → v1.5.2 | [`release_diff_v1.5.2.md`](release_diff_v1.5.2.md) · [`.json`](release_diff_v1.5.2.json) |
+| v1.5.3 | v1.5.2 → v1.5.3 | [`release_diff_v1.5.3.md`](release_diff_v1.5.3.md) · [`.json`](release_diff_v1.5.3.json) |
 
 > 아카이브된 문서 안의 경로 표기는 이동 전 위치(`eval/QUALITY_AUDIT_v*.md`, `eval/release_diff_v*.*`)를 그대로 둔
 > 역사 기록입니다. 현재 위치는 이 파일이 있는 `eval/archive/`이며, 바깥의 현행 문서·테스트·스크립트 참조는

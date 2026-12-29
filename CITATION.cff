@@ -246,13 +246,42 @@ abstract: >-
   dpo_train_balanced.jsonl SHA256 is now 1875e80b... (23,694 pairs,
   36,745,997 bytes; three byte-exact parts 8,081/7,969/7,644 lines,
   MATCH: True).
+  v1.5.4 is a Cycle 3 audit release (record count, file count, sheet count
+  and provenance unchanged: human 108 / synthetic_edited 10,758; 10,866
+  records, 39 data files, 100 sheets; human text untouched). A generalized
+  experience-subject-reversal scanner (scripts/audit_v1_5_4.py) covered all
+  5,000 rewrite + 4,600 generative records across 36 styles: 6 precision
+  hits were all fixed (0 remaining), rewrite role reversals (p0049, p0028,
+  s0112), responder-voice empathy_care (s0064, s0068, s0135) and p0086
+  coherence were fixed (11 rewrite texts), 44 generative texts (12
+  experience flips + 32 speaker-identity / responder reversals) and 18
+  p0026 base_text lines were aligned with the situation ("새 이웃에게
+  첫인사"). avoid_examples pairs with >=0.90 similarity to gold (766 pairs
+  / 755 records by difflib SequenceMatcher) were diagnosed: 10 low-value
+  dialect/register variants replaced, 2,448 formulaic openers dropped
+  (current/저는/나는/말씀하신) -> 750 pairs / 739 records, 20,476/20,476
+  still unique, first-word top-1 4.20% -> 1.95%. scripts/export_dpo.py
+  corruptors were rewritten so sheet-violation hard negatives stay
+  grammatical (boundary-safe addressing swap, noun-slot taboo/slang
+  substitution, forbidden-ending clause templates); DPO stays 28,605 pairs
+  with 8,581 sheet violations (30.00%); rejected first-word top-1 fell
+  from 저는 720 (3.04%) to 오늘 443 (1.87%), unique first words 2,234 ->
+  2,379. Track C 3,312 turns audited: m0088 customer/agent turns 3-4
+  swapped back, m0935 turn 3 direction fixed; 0 adjacent duplicates, 0
+  politeness mixing. Track F re-read: adv0090 dialect markers added;
+  100 responses pass style and sheet rules with 0 meta leaks. Leakage
+  stays at 7 intended parallel pairs (max 0.9630, 0.95: 2, 0.90: 18); SFT
+  char3/char4/word3/word4 containment 92.20/80.35/22.04/11.91%;
+  dpo_train_balanced.jsonl SHA256 is now db2c5264... (23,694 pairs,
+  36,716,110 bytes; three byte-exact parts 8,096/7,978/7,620 lines,
+  MATCH: True).
 authors:
   - family-names: Kim
     given-names: Jaehyeon
     alias: haideloong-cyber
     website: "https://github.com/haideloong-cyber"
 license: CC-BY-4.0
-version: 1.5.3
+version: 1.5.4
 date-released: 2026-12-29
 url: "https://github.com/haideloong-cyber/ko-maltu-db"
 repository-code: "https://github.com/haideloong-cyber/ko-maltu-db"

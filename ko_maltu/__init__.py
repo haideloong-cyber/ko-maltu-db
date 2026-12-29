@@ -21,7 +21,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Iterable
 
-__version__ = "1.5.3"
+__version__ = "1.5.4"
 
 STYLES: tuple[str, ...] = (
     "polite_neutral", "polite_warm", "formal_deferential", "formal_soft",
