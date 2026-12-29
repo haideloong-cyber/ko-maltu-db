@@ -108,12 +108,19 @@ def collect(data_dir: Path = DATA_DIR) -> dict[str, Any]:
     prov = Counter()
     human_detail = Counter()
     for sub, rec in records:
-        if sub == "seed" or sub == "personas":
+        if sub in ("seed", "personas"):
             track = "rewrite"
+        elif sub == "generative":
+            track = "generative"
         elif sub in ("emotion_matrix", "adversarial"):
             track = sub
         else:
             track = "multiturn"  # data/multiturn (long_horizon 포함)
+        prov[rec.get("provenance", "(미기재)")] += 1
+        if rec.get("provenance") == "human":
+            human_detail[f"track:{track}"] += 1
+            human_detail[f"channel:{rec.get('channel')}"] += 1
+            human_detail["styles:" + str(rec.get("style"))] += 1
         turns = rec.get("turns")
         if isinstance(turns, list) and turns:
             for t in turns:
@@ -127,11 +134,6 @@ def collect(data_dir: Path = DATA_DIR) -> dict[str, Any]:
             style_counts[rec["style"]] += 1
             style_only_records[rec["style"]] += 1
         channel_matrix[track][rec.get("channel") or "unknown"] += 1
-        prov[rec.get("provenance", "(미기재)")] += 1
-        if rec.get("provenance") == "human":
-            human_detail[f"track:{'rewrite' if track == 'rewrite' else track}"] += 1
-            human_detail[f"channel:{rec.get('channel')}"] += 1
-            human_detail["styles:" + str(rec.get("style"))] += 1
     return {
         "records": records,
         "style_counts": style_counts,
