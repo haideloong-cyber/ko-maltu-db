@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ko-maltu-db v1.5.4 Train vs Eval Unseen 누수 감사 (표준 라이브러리만 사용).
+"""ko-maltu-db v1.5.5 Train vs Eval Unseen 누수 감사 (표준 라이브러리만 사용).
 
 두 가지 범위를 감사합니다.
 1. `sheets` — `data/sheets/virtual_sheets_train.jsonl`(80종) vs
@@ -524,7 +524,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
     """누수 감사 결과를 사람이 읽는 Markdown 리포트로 만든다 (--md)."""
     lines: list[str] = []
     add = lines.append
-    add("# ko-maltu-db v1.5.4 Train vs Eval Unseen 누수 감사 리포트")
+    add("# ko-maltu-db v1.5.5 Train vs Eval Unseen 누수 감사 리포트")
     add("")
     add(
         f"- 임계치(threshold): **{report['threshold']}** (기본값 0.99 → 0.92 하향, v1.0.0)"
@@ -602,7 +602,10 @@ def render_markdown_report(report: dict[str, Any]) -> str:
             "92.15/80.27/21.92/11.84%였다. v1.5.4 Cycle 3 감사(경험 주체·역할 반전 rewrite 11·generative 44·"
             "Track F 1건 교정, p0026 base_text 18건, Track C 2대화, avoid 머리말 분산 2,448건·저품질 10건 교체) "
             "이후에도 같은 7쌍(최고 0.9630)·0.95 2쌍·0.90 18쌍(신규 0)이며, SFT char3/char4/word3/word4 "
-            "containment는 92.20/80.35/22.04/11.91%다."
+            "containment는 92.20/80.35/22.04/11.91%였다. v1.5.5 Cycle 4 감사(생성형 응대자 화법 150건 교정·"
+            "avoid_examples 반복 가족 452건 교체·'주말' 시작 785건 변주·Track C 2대화 턴 시작어 분산·"
+            "human g3943 1건 교정) 이후에도 같은 7쌍(최고 0.9630)·0.95 2쌍·0.90 18쌍(신규 0)이며, "
+            "SFT char3/char4/word3/word4 containment는 92.22/80.45/22.26/11.99%다."
         )
     add("")
     add("## 4. 임계치 이상 전체 쌍 목록")
@@ -633,7 +636,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="ko-maltu-db v1.5.4 Train vs Eval Unseen 누수 감사")
+    ap = argparse.ArgumentParser(description="ko-maltu-db v1.5.5 Train vs Eval Unseen 누수 감사")
     ap.add_argument("--data-dir", type=Path, default=DATA_DIR)
     ap.add_argument(
         "--sft-train",

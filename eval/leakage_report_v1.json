@@ -120,28 +120,28 @@
     },
     "ngram_overlap": {
       "char_3": {
-        "eval_ngrams": 55275,
-        "matched": 50964,
-        "containment_pct": 92.2,
-        "mean_eval_doc_containment_pct": 91.67
+        "eval_ngrams": 55375,
+        "matched": 51066,
+        "containment_pct": 92.22,
+        "mean_eval_doc_containment_pct": 91.69
       },
       "char_4": {
-        "eval_ngrams": 53815,
-        "matched": 43243,
-        "containment_pct": 80.35,
-        "mean_eval_doc_containment_pct": 79.3
+        "eval_ngrams": 53920,
+        "matched": 43381,
+        "containment_pct": 80.45,
+        "mean_eval_doc_containment_pct": 79.4
       },
       "word_3": {
-        "eval_ngrams": 11549,
-        "matched": 2545,
-        "containment_pct": 22.04,
-        "mean_eval_doc_containment_pct": 19.71
+        "eval_ngrams": 11586,
+        "matched": 2579,
+        "containment_pct": 22.26,
+        "mean_eval_doc_containment_pct": 19.93
       },
       "word_4": {
-        "eval_ngrams": 9750,
-        "matched": 1161,
-        "containment_pct": 11.91,
-        "mean_eval_doc_containment_pct": 9.83
+        "eval_ngrams": 9787,
+        "matched": 1173,
+        "containment_pct": 11.99,
+        "mean_eval_doc_containment_pct": 9.92
       }
     },
     "top_pairs": [

@@ -42,6 +42,7 @@ v0.8.0 핵심 변경
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -129,6 +130,36 @@ _NOUN_STOPWORDS: frozenset[str] = frozenset({
     "안녕하세요", "저기요", "있어요", "있습니다", "합니다", "이에요", "예요", "수", "거",
     "것", "때", "중", "혹시", "잠시", "조금", "진짜", "완전", "다들", "우리", "저희",
 })
+# v1.5.5: 금기어 치환 슬롯 보호 목록 — 시간·장소·신체·추상·부사 어절을 명사 자리에서 제외해
+# "덕분에→마법에", "오후에→드래곤에", "허리가→마법이" 같은 문맥 이질성 치환을 줄인다.
+_PROTECTED_SLOT_NOUNS: frozenset[str] = frozenset({
+    # 시간·날짜
+    "오늘", "내일", "어제", "지금", "방금", "아까", "이번", "다음", "지난", "주말", "주중", "평일",
+    "오전", "오후", "아침", "점심", "저녁", "밤", "낮", "새벽", "하루", "이틀", "사흘", "일주일",
+    "한 달", "올해", "작년", "내년", "시간", "분", "시", "날", "요일", "월요일", "화요일", "수요일",
+    "목요일", "금요일", "토요일", "일요일", "주", "달", "월", "년", "때", "동안", "그동안", "오랜만에",
+    # 장소
+    "여기", "거기", "저기", "앞", "뒤", "옆", "위", "아래", "안", "밖", "안쪽", "바깥", "동네", "집",
+    "회사", "학교", "병원", "가게", "매장", "시장", "카페", "식당", "은행", "역", "공항", "정류장",
+    "사무실", "자리", "길", "편의점", "미용실", "세탁소", "도서관", "수영장", "주차장", "펜션",
+    # 신체
+    "허리", "머리", "배", "다리", "어깨", "목", "등", "손", "발", "눈", "귀", "코", "이", "팔",
+    "무릎", "가슴", "속", "얼굴", "피부", "기운", "몸",
+    # 추상·사건·말
+    "상황", "문제", "요청", "확인", "가능", "여부", "일정", "예약", "주문", "배송", "금액", "비용",
+    "절차", "방법", "내용", "사항", "정보", "안내", "연락", "질문", "답변", "말", "이야기", "얘기",
+    "생각", "기분", "마음", "느낌", "계획", "결정", "선택", "이유", "사유", "조건", "기준", "규정",
+    "결과", "처리", "조치", "준비", "도움", "부탁", "감사", "사과", "양해", "약속", "기회", "관련",
+    "덕분", "덕분에", "별일", "고생", "만큼", "정도", "느낌", "부분", "점", "거", "것", "수", "때문",
+    "기준", "원인", "효과", "영향", "관심", "사정", "형편", "분위기", "표정", "목소리", "이름",
+    "회비", "위약금", "환불금", "거스름돈", "요금", "값", "가격", "할인", "혜택", "포인트", "적립",
+    "신경", "주차", "곳", "데", "편", "쪽", "소리", "얼굴", "표정", "눈치", "버릇", "습관", "정도",
+})
+# v1.5.5: 금기어가 명사 자리에 들어가기 어려운 조사(장소·도구·소유·연결)는 건너뛴다.
+_WEAK_SLOT_PARTICLES: frozenset[str] = frozenset({
+    "에", "에서", "으로", "까지", "부터", "에게", "께", "에게서", "한테", "의", "와", "과",
+})
+_ADVERB_TAIL_RE = re.compile(r"(?:적으로|하게|히|씩|쯤|째|번|대로|만큼|처럼|보다|부터|까지)$")
 _VERB_TAIL_RE = re.compile(
     r"(요|다|까|까요|죠|니|나|지|게|면|고|서|며|야|어|아|해|워|와|여|습니다|입니다|니다|시오|"
     r"하오|거라|해라|구나|구먼|군|네|데|러|려|던|었|았|겠|시|세요|셔|어서|아서|으면|려면|"
@@ -187,12 +218,16 @@ def _inject_word(line: str, word: str) -> str:
         prefix = "정말 킹받다. " if word == "킹받다" else "어쩔 수 없다. "
         return prefix + line
     tokens = line.split(" ")
-    # 1차: 조사가 붙은 명사 어절
+    # 1차: 조사가 붙은 명사 어절 (v1.5.5: 장소·시간·신체·추상 어절은 보호)
     for i, tok in enumerate(tokens):
         if i == 0 and ("," in tok or "!" in tok or "?" in tok):
             continue  # 호칭 어절은 건드리지 않는다
         noun, particle, tail = _split_particle(tok)
         if not particle or len(noun) < 2 or noun in _NOUN_STOPWORDS:
+            continue
+        if noun in _PROTECTED_SLOT_NOUNS or particle in _WEAK_SLOT_PARTICLES:
+            continue
+        if _ADVERB_TAIL_RE.search(noun):
             continue
         if not all("가" <= ch <= "힣" for ch in noun):
             continue
@@ -201,15 +236,18 @@ def _inject_word(line: str, word: str) -> str:
         return " ".join(new_tokens)
     # 2차: 조사 없는 명사 어절(용언처럼 보이지 않는 어절)
     for i, tok in enumerate(tokens):
-        if i == 0 and ("," in tok or "!" in tok or "?" in tok):
+        if i == 0 and ("," in tok or "!" in tok or "?" in tok or "…" in tok):
             continue
+        _n2, _p2, _t2 = _split_particle(tok)
+        if _p2:
+            continue  # 1차에서 보호 목록으로 건너뛴 조사 어절은 2차에서도 건드리지 않는다
         core = tok.rstrip(_EDGE_PUNCT)
         tail = tok[len(core):]
-        if len(core) < 2 or core in _NOUN_STOPWORDS:
+        if len(core) < 2 or core in _NOUN_STOPWORDS or core in _PROTECTED_SLOT_NOUNS:
             continue
         if not all("가" <= ch <= "힣" for ch in core):
             continue
-        if _VERB_TAIL_RE.search(core):
+        if _VERB_TAIL_RE.search(core) or _ADVERB_TAIL_RE.search(core):
             continue
         if _has_batchim(word) != _has_batchim(core):
             # 받침이 다르면 조사 없는 어절에서도 자연스럽게 읽히도록 주제 조사를 붙인다.
@@ -223,11 +261,34 @@ def _inject_word(line: str, word: str) -> str:
     return f"요즘 {word} 얘기가 많다. " + line
 
 
+# v1.5.5: 1음절 대명사(나·저·내·제·너)는 실제 대명사 활용형 뒤에서만 호칭으로 본다.
+# ("나을 듯하오"의 '나을'을 '나+을'로 오인해 '당신을 듯하오'가 되던 것 방지)
+_PRONOUN_TAILS: dict[str, frozenset[str]] = {
+    "나": frozenset({"", "는", "가", "를", "도", "에게", "한테", "만", "부터", "까지", "랑", "와", "의"}),
+    "저": frozenset({"", "는", "가", "를", "도", "에게", "한테", "만", "와", "의"}),
+    "내": frozenset({"", "가", "게", "게는"}),
+    "제": frozenset({"", "가", "게"}),
+    "너": frozenset({"", "는", "가", "를", "도", "에게", "한테", "만", "와", "의"}),
+}
+
+
 def _replace_standalone_term(line: str, term: str, wrong: str) -> str | None:
-    """v1.5.4: 낱말 경계를 지켜 호칭을 바꾼다(예전 substring 치환은 '저녁'→'자네녁' 같은 비문을 냈다)."""
+    """v1.5.4: 낱말 경계를 지켜 호칭을 바꾼다(예전 substring 치환은 '저녁'→'자네녁' 같은 비문을 냈다).
+
+    v1.5.5: 1음절 대명사는 대명사 활용형(나는·제가·내게…)일 때만 치환한다.
+    """
     if not term:
         return None
     particle_group = "|".join(re.escape(p) for p in _HANGUL_PARTICLES) + "|아|야|님"
+    if len(term) == 1 and term in _PRONOUN_TAILS:
+        allowed = "|".join(sorted((re.escape(x) for x in _PRONOUN_TAILS[term] if x), key=len, reverse=True))
+        pattern = re.compile(r"(?<![가-힣])" + re.escape(term) + r"(?P<particle>" + allowed + r")(?![가-힣])$")
+        m = pattern.search(line)
+        if not m:
+            return None
+        particle = m.group("particle") or ""
+        replacement = wrong + (_adjust_particle(wrong, particle) if particle else "")
+        return line[: m.start()] + replacement
     pattern = re.compile(
         r"(?<![가-힣])" + re.escape(term) + r"(?:(?P<particle>" + particle_group + r")(?![가-힣])|(?![가-힣]))"
     )
@@ -259,7 +320,14 @@ def corrupt_wrong_addressing(sheet: dict[str, Any], line: str | None = None) -> 
     if new_line is None:
         new_line = _replace_standalone_term(src, self_term, wrong)
     if new_line is None:
-        new_line = _inject_word(src, wrong)
+        # v1.5.5: 명사 중간 치환("시간대를→당신을") 대신 호칭 자리에 넣는다.
+        #   - 문장이 호칭(첫 어절 쉼표)으로 시작하면 그 호칭을 교체
+        #   - 아니면 문장 앞에 호명 호칭을 붙인다
+        tokens = src.split(" ")
+        if tokens and tokens[0].endswith(",") and len(tokens[0]) > 1 and not tokens[0].endswith("니다,"):
+            new_line = wrong + "," + " " + " ".join(tokens[1:])
+        else:
+            new_line = f"{wrong}, {src}"
     return new_line
 
 
@@ -271,18 +339,83 @@ def _pick_word(sheet: dict[str, Any], want_slang: bool, line: str = "") -> str |
     return _pick_by_rotation(cands, line)
 
 
+# v1.5.5: 대명사형·종결어미형 금기어는 명사 치환 대신 제 자리에 넣는다.
+_SELF_TO_GWOIN: dict[str, str] = {
+    "나는": "과인은", "내가": "과인이", "나도": "과인도", "나를": "과인을", "나에게": "과인에게",
+    "나한테": "과인에게", "저는": "과인은", "제가": "과인이", "저를": "과인을", "저도": "과인도",
+    "저에게": "과인에게", "저한테": "과인에게", "나는요": "과인은", "저": "과인", "제": "과인의",
+    "내": "과인의", "나": "과인", "우리는": "과인은", "우리": "과인", "저희는": "과인은", "저희": "과인",
+}
+_ENDING_TABOO_CLAUSES: dict[str, str] = {"하오": "그렇게 하오.", "하거라": "그렇게 하거라."}
+# v1.5.5: 현대 슬랭은 명사 자리 치환 대신 감탄구 문장으로 앞에 붙여 문맥 이질성을 없앤다.
+_SLANG_PREFIX_TEMPLATES: dict[str, tuple[str, ...]] = {
+    "레전드": ("진짜 레전드다. ", "완전 레전드지. ", "레전드급이다. ", "참 레전드다. ", "그야말로 레전드다. "),
+    "갓생": ("갓생 사는 중이다. ", "오늘도 갓생 산다. ", "제대로 갓생 산다. ", "참 갓생 산다. "),
+    "킹받다": ("정말 킹받다. ", "아, 킹받다. ", "진짜 킹받다. ", "그냥 킹받다. "),
+    "어쩔": ("어쩔 거야? ", "그럼 어쩔 거야? ", "어쩔 수 없다. ", "참 어쩔 수 없다. "),
+    "대박": ("대박이다. ", "와, 대박이다. "),
+    "미쳤다": ("미쳤다. ", "정말 미쳤다. "),
+    "인정": ("인정한다. ", "그건 인정이다. "),
+    "찐": ("찐이다. ",),
+    "힙": ("힙하다. ",),
+    "쩐다": ("쩐다. ",),
+    "ㅋㅋ": ("ㅋㅋ ",),
+    "ㅇㅈ": ("ㅇㅈ. ",),
+    "댕댕이": ("댕댕이다. ",),
+    "억텐": ("억텐이다. ",),
+    "오글": ("오글거린다. ",),
+}
+
+
+def _pick_by_hash(options: tuple[str, ...] | list[str], line: str) -> str:
+    """v1.5.5: 길이 회전 대신 해시로 고른다(같은 문장 길이에 편중되지 않게)."""
+    if not options:
+        return ""
+    return options[int(hashlib.sha1(line.encode("utf-8")).hexdigest()[:8], 16) % len(options)]
+
+
+def _replace_self_with_gwoin(line: str) -> str | None:
+    tokens = line.split(" ")
+    for i, tok in enumerate(tokens):
+        core = tok.rstrip(_EDGE_PUNCT)
+        tail = tok[len(core):]
+        if core in _SELF_TO_GWOIN:
+            new_tokens = list(tokens)
+            new_tokens[i] = _SELF_TO_GWOIN[core] + tail
+            return " ".join(new_tokens)
+    return None
+
+
 def corrupt_taboo_word(sheet: dict[str, Any], line: str | None = None) -> str:
-    """세계관 금기어를 문장에 끼워 넣는다(슬랭 제외)."""
+    """세계관 금기어를 문장에 끼워 넣는다(슬랭 제외). v1.5.5: 금기어 유형별 슬롯 규칙."""
     src = str(sheet["sample_line"]) if line is None else str(line)
     word = _pick_word(sheet, want_slang=False, line=src)
-    return _inject_word(src, word) if word else src
+    if not word:
+        return src
+    if word == "과인":
+        rep = _replace_self_with_gwoin(src)
+        if rep is not None:
+            return rep
+        return "과인이 이리 말하노라. " + src
+    if word in _ENDING_TABOO_CLAUSES:
+        return src.rstrip() + " " + _ENDING_TABOO_CLAUSES[word]
+    return _inject_word(src, word)
 
 
 def corrupt_modern_slang(sheet: dict[str, Any], line: str | None = None) -> str:
-    """현대 슬랭을 문장에 끼워 넣는다."""
+    """현대 슬랭을 문장에 끼워 넣는다. v1.5.5: 감탄구 접두(문맥 이질성 제거), 길이 초과 시 명사 치환."""
     src = str(sheet["sample_line"]) if line is None else str(line)
     word = _pick_word(sheet, want_slang=True, line=src)
-    return _inject_word(src, word) if word else src
+    if not word:
+        return src
+    templates = _SLANG_PREFIX_TEMPLATES.get(word)
+    if templates:
+        prefix = _pick_by_hash(templates, src)
+        cand = prefix + src
+        max_chars = sheet.get("max_sentence_chars")
+        if not (isinstance(max_chars, int) and max_chars > 0) or len(cand.strip()) <= max_chars:
+            return cand
+    return _inject_word(src, word)
 
 
 # v1.5.4: 금지 종결어미를 문법적으로 성립하는 짧은 문장으로 뒤에 붙인다.
@@ -298,10 +431,27 @@ _FORBIDDEN_ENDING_CLAUSES: dict[str, str] = {
     "하십시오": "다시 한번 확인하십시오.",
     "ㅋㅋ": "ㅋㅋ",
 }
+# v1.5.5: 시트 max_sentence_chars 안에 들어오도록 길이순 짧은 금지 종결어미 문장 후보.
+_FORBIDDEN_ENDING_SHORT: dict[str, tuple[str, ...]] = {
+    "습니다": ("확인하겠습니다.", "알겠습니다."),
+    "합니다": ("확인합니다.", "그렇게 합니다."),
+    "하오": ("확인하오.",),
+    "해요": ("확인해요.",),
+    "잖아": ("그러잖아.", "알고 있잖아."),
+    "해라": ("확인해라.", "해라."),
+    "하거라": ("확인하거라.",),
+    "하십시오": ("확인하십시오.",),
+    "ㅋㅋ": ("ㅋㅋ",),
+}
 
 
 def corrupt_ending_mismatch(sheet: dict[str, Any], line: str | None = None) -> str:
-    """금지 종결어미 위반: 허용 종결어미 문장에 금지 종결어미 문장을 덧붙여 문법을 유지한다."""
+    """금지 종결어미 위반: 허용 종결어미 문장에 금지 종결어미 문장을 덧붙여 문법을 유지한다.
+
+    v1.5.5: 시트 `max_sentence_chars`를 넘지 않도록 (1) 기본 템플릿 → (2) 짧은 템플릿 →
+    (3) 마지막 문장을 짧은 금지 종결어미 문장으로 대체(절삭) 순으로 고른다. 모두 불가하면 src를 돌려줘
+    페어 후보에서 제외되게 한다.
+    """
     src = str(sheet["sample_line"]) if line is None else str(line)
     forbidden_endings = [str(x) for x in sheet.get("forbidden_endings", []) if x]
     allowed_endings = [str(x) for x in sheet.get("allowed_endings", []) if x]
@@ -316,8 +466,25 @@ def corrupt_ending_mismatch(sheet: dict[str, Any], line: str | None = None) -> s
     if matched is None:
         return src
     wrong = _pick_by_rotation(forbidden_endings, src)
-    clause = _FORBIDDEN_ENDING_CLAUSES.get(wrong, f"다시 한번 확인{wrong}.")
-    return src.rstrip() + " " + clause
+    clauses = [_FORBIDDEN_ENDING_CLAUSES.get(wrong, f"다시 한번 확인{wrong}.")] + list(
+        _FORBIDDEN_ENDING_SHORT.get(wrong, ())
+    )
+    max_chars = sheet.get("max_sentence_chars")
+    budget = max_chars if isinstance(max_chars, int) and not isinstance(max_chars, bool) and max_chars > 0 else 0
+    base = src.rstrip()
+    for clause in clauses:
+        cand = base + " " + clause
+        if not budget or len(cand.strip()) <= budget:
+            return cand
+    # 절삭: 마지막 문장을 짧은 금지 종결어미 문장으로 대체
+    parts = re.split(r"(?<=[.!?…])\s+", base)
+    if len(parts) >= 2:
+        prefix = " ".join(parts[:-1]).rstrip()
+        for clause in clauses:
+            cand = prefix + " " + clause
+            if (not budget) or len(cand.strip()) <= budget:
+                return cand
+    return src
 
 
 CORRUPTORS = {
@@ -342,7 +509,12 @@ def _matches_violation(rtype: str, analysis: dict[str, Any]) -> bool:
 
 
 def _chosen_clean_for(rtype: str, analysis: dict[str, Any]) -> bool:
-    """chosen이 해당 지표에서 깨끗한지(대조가 성립하는지) 확인한다."""
+    """chosen이 해당 지표에서 깨끗한지(대조가 성립하는지) 확인한다.
+
+    v1.5.5: `max_sentence_chars`를 넘는 chosen은 어느 지표에서도 깨끗한 대조가 아니므로 제외한다.
+    """
+    if analysis.get("over_max"):
+        return False
     if rtype == "wrong_addressing":
         return bool(analysis["addressing_ok"])
     if rtype == "taboo_word":
@@ -428,8 +600,11 @@ def build_record_sheet_pairs(
                 rejected = CORRUPTORS[rtype](sheet, chosen)
                 if not rejected or rejected == chosen:
                     continue
-                if not _matches_violation(rtype, sheetlib.analyze_text(sheet, rejected)):
+                a1 = sheetlib.analyze_text(sheet, rejected)
+                if not _matches_violation(rtype, a1):
                     continue
+                if a1.get("over_max"):
+                    continue  # v1.5.5: rejected도 시트 최대 문장 길이 안에 들어오는 것만 채택
                 dedupe_key = (sid, rtype, chosen, rejected)
                 if dedupe_key in seen:
                     continue

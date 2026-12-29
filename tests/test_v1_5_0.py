@@ -57,7 +57,7 @@ CAND_CSV = EVAL / "human_golden_candidates_styles_108.csv"
 CAND_MD = EVAL / "human_golden_candidates_styles_108.md"
 QUICK_CSV = EVAL / "human_golden_quick30.csv"
 QUICK_MD = EVAL / "human_golden_quick30.md"
-DPO_SHA256 = "db2c5264ff71a45a8bbc24cd80ec4263be297e7f593601c4f45c55f4ec7baf66"  # v1.5.2 재빌드
+DPO_SHA256 = "560a99e5a07e57c77488665e0d5cb666f3e912202aed4d5b0be703bd60d4e5c3"  # v1.5.2 재빌드
 
 EDITED_EXPECTED = {
     "s0091_polite_warm": "안녕하세요, 환불은 받았는데 금액이 조금 덜 들어와서요, 확인 부탁드려요.",
@@ -73,7 +73,7 @@ EDITED_EXPECTED = {
     "g2929_dry_logical": "안녕하세요. 주차장 요금 체계가 어떻게 되죠? 시간당 요금 및 일일 최대 요금 알려주세요.",
     "p0100_boss_oldschool": "음식이 다 식어서 왔어? 이건 좀 아니지. 가게에 연락해라.",  # v1.5.2 역할 반전 교정
     "g0301_parttime_clerk": "죄송한데 약속을 삼십 분만 늦춰도 될까요?",
-    "g3943_elder_grandma": "송금했다고 하면, 조금만 기다려 보렴.",
+    "g3943_elder_grandma": "방금 송금했는데 입금됐는지 좀 확인해 주겠니?",  # v1.5.5 응대자 화법 교정(human·시트·골든 동기화)
 }
 
 QUICK30_ORDER = [
@@ -394,13 +394,13 @@ class ValidationAndArtifactsV150Tests(unittest.TestCase):
         self.assertEqual(r["sft"]["classification_summary"]["near_duplicate_template_repetition"]["count"], 0)
         self.assertAlmostEqual(r["sft"]["max_similarity"], 0.9630, places=4)
         ng = r["sft"]["ngram_overlap"]
-        self.assertEqual(ng["char_3"]["containment_pct"], 92.20)
-        self.assertEqual(ng["char_4"]["containment_pct"], 80.35)
-        self.assertEqual(ng["word_3"]["containment_pct"], 22.04)
-        self.assertEqual(ng["word_4"]["containment_pct"], 11.91)
+        self.assertEqual(ng["char_3"]["containment_pct"], 92.22)
+        self.assertEqual(ng["char_4"]["containment_pct"], 80.45)
+        self.assertEqual(ng["word_3"]["containment_pct"], 22.26)
+        self.assertEqual(ng["word_4"]["containment_pct"], 11.99)
         md = (EVAL / "LEAKAGE_REPORT.md").read_text(encoding="utf-8")
-        self.assertIn("# ko-maltu-db v1.5.4 Train vs Eval Unseen 누수 감사 리포트", md)
-        self.assertIn("| `sft` | 8,882 | 1,858 | 0 | 92.20% | 80.35% | 22.04% | 11.91% | 0.9630 | 7 |", md)
+        self.assertIn("# ko-maltu-db v1.5.5 Train vs Eval Unseen 누수 감사 리포트", md)
+        self.assertIn("| `sft` | 8,882 | 1,858 | 0 | 92.22% | 80.45% | 22.26% | 11.99% | 0.9630 | 7 |", md)
 
     def test_release_diff_artifact_v144_to_v150(self):
         md_path = EVAL / "archive" / "release_diff_v1.5.0.md"  # v1.5.2에서 archive/로 이동
@@ -443,7 +443,7 @@ class ValidationAndArtifactsV150Tests(unittest.TestCase):
         for name in ("QUALITY_AUDIT_v1.4.4.md", "release_diff_v1.4.4.md", "release_diff_v1.4.4.json"):
             self.assertTrue((EVAL / "archive" / name).exists(), name)
             self.assertFalse((EVAL / name).exists(), name)
-        self.assertTrue((EVAL / "QUALITY_AUDIT_v1.5.4.md").exists())
+        self.assertTrue((EVAL / "QUALITY_AUDIT_v1.5.5.md").exists())
         arc = (EVAL / "archive" / "README.md").read_text(encoding="utf-8")
         self.assertIn("QUALITY_AUDIT_v1.5.3.md", arc)
         self.assertIn("release_diff_v1.5.3.md", arc)
@@ -468,12 +468,12 @@ class ValidationAndArtifactsV150Tests(unittest.TestCase):
         self.assertTrue(info["match"])
         self.assertEqual(len(parts), 3)
         counts = [sum(1 for ln in p.read_bytes().splitlines() if ln.strip()) for p in parts]
-        self.assertEqual(counts, [8096, 7978, 7620])  # v1.5.2
+        self.assertEqual(counts, [8087, 7970, 7637])  # v1.5.2
         self.assertEqual(info["source_sha256"], DPO_SHA256)
         self.assertEqual(info["merged_sha256"], DPO_SHA256)
         sizes = [p.stat().st_size for p in parts]
-        self.assertEqual(sizes, [12581862, 12581856, 11552392])  # v1.5.2
-        self.assertEqual(src.stat().st_size, 36716110)  # v1.5.2
+        self.assertEqual(sizes, [12582636, 12582877, 11607233])  # v1.5.2
+        self.assertEqual(src.stat().st_size, 36772746)  # v1.5.2
 
     def test_workflow_and_benchmark_untouched(self):
         old_wf = _git_show("v1.4.4:.github/workflows/validate.yml")
@@ -488,20 +488,20 @@ class ValidationAndArtifactsV150Tests(unittest.TestCase):
 class ReleaseV150Tests(unittest.TestCase):
     def test_version_bumped_to_1_5_0_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.5.4", citation)
+        self.assertIn("version: 1.5.5", citation)
         self.assertIn("date-released: 2026-12-29", citation)
         self.assertIn("v1.5.0 is the first human-reviewed golden-set release", citation)
         self.assertEqual(citation.count("v1.5.0 is the first human-reviewed golden-set release"), 1)
         self.assertIn("human: 108 / synthetic_edited:\n  10,758", citation)
-        self.assertIn('version = "1.5.4"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.5.5"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.5.4")
+        self.assertEqual(ko_maltu.__version__, "1.5.5")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.5.4")
+        self.assertEqual(GP.DATA_VERSION, "v1.5.5")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.5.4")
+        self.assertEqual(sample["data_version"], "v1.5.5")
         self.assertEqual(sample["prompt_count"], 12)
         regenerated = GP.generate_presets(
             split="all", sheet_ids=GP.SAMPLE_SHEET_IDS.split(","), examples_count=4, seed=42
@@ -512,12 +512,12 @@ class ReleaseV150Tests(unittest.TestCase):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         for needle in (
             "v1.5.3",
-            "version-v1.5.4-blue",
-            "## 현재 규모 (v1.5.4)",
+            "version-v1.5.5-blue",
+            "## 현재 규모 (v1.5.5)",
             "36개 전 스타일 108건 사람 검수 골든셋",
             "human: 108 / synthetic_edited: 10,758",
-            "QUALITY_AUDIT_v1.5.4.md",
-            "release_diff_v1.5.4.md",
+            "QUALITY_AUDIT_v1.5.5.md",
+            "release_diff_v1.5.5.md",
             DPO_SHA256,
             "dpo_train_balanced.part1.jsonl",
             "cat dpo_train_balanced.part*.jsonl > dpo_train_balanced.jsonl",
@@ -526,8 +526,8 @@ class ReleaseV150Tests(unittest.TestCase):
         en = (ROOT / "README.en.md").read_text(encoding="utf-8")
         for needle in (
             "v1.5.3",
-            "version-v1.5.4-blue",
-            "## Current stats (v1.5.4)",
+            "version-v1.5.5-blue",
+            "## Current stats (v1.5.5)",
             "human golden review completed: 108 human-reviewed golden records across all 36 styles!",
             "human: 108 / synthetic_edited: 10,758",
             DPO_SHA256,
@@ -540,10 +540,10 @@ class ReleaseV150Tests(unittest.TestCase):
     def test_changelog_head_and_v150_section(self):
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         headings = [ln for ln in changelog.splitlines() if ln.startswith("## ")]
-        self.assertTrue(headings[0].startswith("## v1.5.4"), headings[0])
-        self.assertEqual(changelog.count("## v1.5.4 "), 1)
+        self.assertTrue(headings[0].startswith("## v1.5.5"), headings[0])
+        self.assertEqual(changelog.count("## v1.5.5 "), 1)
         self.assertEqual(changelog.count("## v1.4.4 "), 1)
-        self.assertIn("최신 데이터 버전: **v1.5.4**", changelog)
+        self.assertIn("최신 데이터 버전: **v1.5.5**", changelog)
         self.assertIn("human: 108 / synthetic_edited: 10,758", changelog)
         for needle in (
             "migrate_v1_5_0.py",
@@ -558,25 +558,25 @@ class ReleaseV150Tests(unittest.TestCase):
     def test_dataset_card_and_docs_v150(self):
         card = (ROOT / "dataset_card" / "README.md").read_text(encoding="utf-8")
         for needle in (
-            "(v1.5.4,",
-            "버전 `v1.5.4`",
-            "version = {v1.5.4}",
+            "(v1.5.5,",
+            "버전 `v1.5.5`",
+            "version = {v1.5.5}",
             "## v1.5.0 최초 36개 전 스타일 108건 사람 검수 골든셋",
             "human: 108 / synthetic_edited: 10,758",
             DPO_SHA256,
             "## v1.4.4 방언 `region` 누락 보강",
         ):
             self.assertIn(needle, card, needle)
-        self.assertEqual(card.count("## v1.5.4 "), 1)
+        self.assertEqual(card.count("## v1.5.5 "), 1)
         self.assertEqual(card.count("v1.5.0은 **최초 36개"), 1)
         ref = (ROOT / "docs" / "DATA_REFERENCE.md").read_text(encoding="utf-8")
-        for needle in ("(v1.5.4)", "| `human` | **108** | 36 | 72 |", "human: 108 / synthetic_edited: 10,758", "QUALITY_AUDIT_v1.5.4.md"):
+        for needle in ("(v1.5.5)", "| `human` | **108** | 36 | 72 |", "human: 108 / synthetic_edited: 10,758", "QUALITY_AUDIT_v1.5.5.md"):
             self.assertIn(needle, ref, needle)
         tools = (ROOT / "docs" / "TOOLS.md").read_text(encoding="utf-8")
-        for needle in ("(v1.5.4)", "migrate_v1_5_0.py", "test_v1_5_2.py", DPO_SHA256, "80.35%", "22.04%", "11.91%"):
+        for needle in ("(v1.5.5)", "migrate_v1_5_0.py", "test_v1_5_2.py", DPO_SHA256, "80.45%", "22.26%", "11.99%"):
             self.assertIn(needle, tools, needle)
         ex = (ROOT / "examples" / "README.md").read_text(encoding="utf-8")
-        self.assertIn("data_version: v1.5.4", ex)
+        self.assertIn("data_version: v1.5.5", ex)
         guide = (EVAL / "HUMAN_GOLDEN_GUIDE.md").read_text(encoding="utf-8")
         self.assertIn("v1.5.0 검수 완료", guide)
         self.assertIn("migrate_v1_5_0.py", guide)

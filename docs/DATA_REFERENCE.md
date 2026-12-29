@@ -1,11 +1,11 @@
-# ko-maltu-db 데이터 레퍼런스 (v1.5.4)
+# ko-maltu-db 데이터 레퍼런스 (v1.5.5)
 
 이 문서는 `README.md`에서 분리한 상세 데이터 레퍼런스입니다. 버전별 변경 기록은 [CHANGELOG.md](../CHANGELOG.md), 도구 사용법은 [TOOLS.md](TOOLS.md), 저장소 첫 안내는 [README.md](../README.md)를 참고하세요.
 
-- 현재 데이터: **v1.5.4** · **10,866건** · 데이터 JSONL **39개** · 캐릭터 시트 **100종** · 36종 말투 · 16개 도메인 · 299개 상황
+- 현재 데이터: **v1.5.5** · **10,866건** · 데이터 JSONL **39개** · 캐릭터 시트 **100종** · 36종 말투 · 16개 도메인 · 299개 상황
 - `provenance`: `human` **108건 (1.0%)** · `synthetic_edited` **10,758건 (99.0%)** · `synthetic_raw` 0건 — 최초 36개 전 스타일 108건 사람 검수 골든셋 포함 (`human: 108 / synthetic_edited: 10,758`, 캐릭터 시트 100종은 전부 `synthetic_edited`)
 
-## 데이터 현황 (v1.5.4)
+## 데이터 현황 (v1.5.5)
 
 ### 트랙 요약 (3트랙 + v1.1.0 신규 3트랙)
 
@@ -39,6 +39,7 @@
 
 - 캐릭터 시트 100종은 모두 `provenance: "synthetic_edited"`입니다(시트 포함 10,966건 기준 `human` 108 · `synthetic_edited` 10,858).
 - **사람 검수 골든셋 (v1.5.0, 최초 36개 전 스타일 108건)**: 김재현님(`human_kimjaehyeon`)이 `eval/human_golden_candidates_styles_108.csv`의 36개 style × 3건(rewrite 1 + generative 2 = 108건)을 직접 검수해 **원문 통과 94건 + 직접 수정 14건**을 확정했습니다. 108건 전부 `provenance: "human"` · `reviewed_by_native: true`(rewrite 36 · generative 72, spoken 42 · chat 40 · email 26, 25개 파일)이며, `eval/human_golden_candidates_styles_108.csv` 108/108 `approved=TRUE` · `eval/human_golden_quick30.csv` 30/30 `approved=TRUE`(직접 수정 8건)입니다. 나머지 10,758건은 `synthetic_edited` 그대로입니다.
+- **v1.5.5 Cycle 4 감사**: 생성형 응대자 화법 잔여 68건/43그룹을 전수 판독해 **150건**(`migrate_v1_5_5.py::GEN_TEXT_FIX`, human `g3943` 1건은 `review_notes`·검수 시트·골든 `hg047` 동기화)을 화자 입장으로 교정(정제 탐지기 0건/0그룹) · `avoid_examples` 0.9+ 반복 가족 750→280쌍(deul 356→126 · jinhaeng 342→106 · dangsin 20→16 · 기타 32, 20,476/20,476 고유 유지) · `'주말'` 시작 785항목 변주 · DPO `ending_mismatch` `max_sentence_chars` 초과 319→0 · DPO `rejected` 첫 글자 `주` 4.48%→1.58%(top-1 `이` 3.07%) · Track C 턴 시작어 3회 이상 반복 2대화(`m0952`·`m0660`) 교정로 0 · Track F 재판독 변경 0. `eval/QUALITY_AUDIT_v1.5.5.md` · `scripts/audit_v1_5_5.py`.
 - **v1.5.4 Cycle 3 감사**: 경험 주체·화자 정체성 역전 56건(rewrite 11 + generative 44 + Track F 1) + `p0026` `base_text` 18건 + Track C 2대화(m0088·m0935)를 교정하고, `avoid_examples` 0.9+ 유사 766쌍을 진단해 750쌍으로 줄였으며(저품질 10건 교체 · 머리말 2,448건 분산 · 20,476/20,476 고유 유지), DPO `rejected` 첫 어절 top-1을 3.04%→1.87%로 낮추고 시트 위반 hard-negative 4종의 비문을 문법 성립형으로 재생성했습니다. `eval/QUALITY_AUDIT_v1.5.4.md` · `scripts/audit_v1_5_4.py`.
 - **v1.5.3 Cycle 2 정밀 감사**: `avoid_examples` 전역 중복 268종을 고유한 문어체/번역투 반례로 청소(중복 0 · 20,476/20,476 고유 · 오탐 5건 교체)하고 Track D `lh0011`·`lh0015` arc 모순(2대화) · Track E `em0001_urgent`·`em0012_cynical`·`em0015_cynical` 톤 모순(3건) · Track F `adv0026` 입력·응답 4건을 교정했으며, rewrite 저겹침 848건 전수 분석(`eval/REWRITE_DRIFT_AUDIT_v1.5.3.md`)으로 의미 이탈 42건(화자 경험 주체 역전 33 + 의미 왜곡·부적절 응답 9)을 바로잡았습니다(레코드·파일·provenance 변동 0, human 108건 text 무수정). 리포트: [eval/QUALITY_AUDIT_v1.5.3.md](../eval/QUALITY_AUDIT_v1.5.3.md) · [eval/REWRITE_DRIFT_AUDIT_v1.5.3.md](../eval/REWRITE_DRIFT_AUDIT_v1.5.3.md).
 - **v1.5.2 잔여 역할 반전·질문 이탈 청소**: v1.5.1 스캔에서 남은 95건(seed `customer_support` 응대자 역전 75 · `protest_vs_apology` 3 · `ask_vs_offer` 1 · rewrite 질문→조언 이탈 9 · generative `customer_support` 역전 7, 13개 파일)을 화자 입장으로 교정했습니다. human 108건 중 `s0083_customer_support` 1건은 `review_notes`(22행)에 사유를 기록하고 `golden_108_v1.5.1.jsonl` `hg022`를 동기화했으며, 재발 방지 자동 회귀 규칙 4종을 `tests/test_v1_5_2.py`에 고정했습니다. 상세 비교는 `eval/QUALITY_AUDIT_v1.5.2.md`·`eval/release_diff_v1.5.2.md`에 있습니다. 데이터 10,866건·39개 파일·100시트·`human: 108 / synthetic_edited: 10,758`은 v1.5.1과 동일합니다.

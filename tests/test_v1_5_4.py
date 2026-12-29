@@ -12,7 +12,7 @@
    · 첫 어절 2,085종 · top-1 1.95% ≤ 2% · 저품질 10건 교체 확인
 6. DPO 재빌드: SHA256·크기·3분할 행/바이트 · 23,694페어 유형 분포 · rejected 첫 어절 2,379종·top-1 1.87%
    · 중복 0 · ending_mismatch 100% 문법 템플릿 · v1.5.3 비문 산출물 0 · corruptor 단위 검증
-7. 누수 7쌍·0.9630·92.20/80.35/22.04/11.91 · 문서/버전 1.5.4 통일 · 아카이브 이동 · 감사 산출물
+7. 누수 7쌍·0.9630·92.22/80.45/22.26/11.99 · 문서/버전 1.5.4 통일 · 아카이브 이동 · 감사 산출물
 """
 from __future__ import annotations
 
@@ -40,21 +40,21 @@ import migrate_v1_5_4 as MIG  # noqa: E402
 import sheet_lib as SL  # noqa: E402
 import validate as V  # noqa: E402
 
-DPO_SHA256 = "db2c5264ff71a45a8bbc24cd80ec4263be297e7f593601c4f45c55f4ec7baf66"
-DPO_SIZE = 36716110
-PART_LINES = [8096, 7978, 7620]
-PART_SIZES = [12581862, 12581856, 11552392]
+DPO_SHA256 = "560a99e5a07e57c77488665e0d5cb666f3e912202aed4d5b0be703bd60d4e5c3"
+DPO_SIZE = 36772746
+PART_LINES = [8087, 7970, 7637]
+PART_SIZES = [12582636, 12582877, 11607233]
 TRAIN_TYPE_COUNTS = {
     "avoid_example": 16586,
-    "wrong_addressing": 1235,
-    "taboo_word": 2030,
-    "modern_slang": 2030,
-    "ending_mismatch": 1813,
+    "wrong_addressing": 1188,
+    "taboo_word": 2052,
+    "modern_slang": 2052,
+    "ending_mismatch": 1816,
 }
 LEAK_FLAGGED = 7
 LEAK_MAX_SIM = 0.963
-LEAK_NGRAM = {"char_3": 92.20, "char_4": 80.35, "word_3": 22.04, "word_4": 11.91}
-GEN_RESPONDER_BASELINE = 68  # v1.5.5 후속 과제 기준선
+LEAK_NGRAM = {"char_3": 92.22, "char_4": 80.45, "word_3": 22.26, "word_4": 11.99}
+GEN_RESPONDER_BASELINE = 18  # v1.5.5 교정 후 구 v1.5.4 스캐너 잔여(전부 청자 대상 직접 명령형 오탐); 정제 탐지기 audit_v1_5_5는 0
 
 
 def _load_all_records() -> list[dict]:
@@ -81,8 +81,9 @@ class TestDataInvariants(unittest.TestCase):
         self.assertEqual(sum(prov.values()), 10866)
         sheets = AUD.load_sheets(DATA)
         self.assertEqual(len(sheets), 100)
-        # human 108건의 text는 v1.5.4에서 한 건도 수정되지 않았다(교정 대상 55 text/1 response 모두 synthetic_edited)
-        self.assertTrue(all(r.get("provenance") != "human" for rid in list(MIG.REWRITE_TEXT_FIX) + list(MIG.GEN_TEXT_FIX) + list(MIG.RESPONSE_FIX) for r in [self.idx[rid]]))
+        # human 108건의 text는 v1.5.4에서 한 건도 수정되지 않았다(교정 대상 55 text/1 response 모두 synthetic_edited).
+        # v1.5.5에서 human g3943 1건이 응대자 화법 교정 대상이 됐으므로 그 1건만 예외로 둔다.
+        self.assertTrue(all(r.get("provenance") != "human" for rid in list(MIG.REWRITE_TEXT_FIX) + list(MIG.GEN_TEXT_FIX) + list(MIG.RESPONSE_FIX) if rid != "g3943_elder_grandma" for r in [self.idx[rid]]))
         self.assertTrue(all(self.idx[rid].get("provenance") != "human" for rid in MIG.REWRITE_TEXT_FIX))
 
     def test_validate_clean(self):
@@ -142,11 +143,13 @@ class TestFixedTexts(unittest.TestCase):
             self.assertNotEqual(rec["text"], rec.get("base_text"), rid)
 
     def test_generative_fixes_applied_and_style_valid(self):
+        import migrate_v1_5_5 as MIG155
         for rid, txt in MIG.GEN_TEXT_FIX.items():
             rec = self.idx[rid]
-            self.assertEqual(rec["text"], txt, rid)
-            self.assertTrue(ES.style_matches(rec["style"], txt), rid)
-            self.assertEqual(self.text_counter[txt], 1, rid)
+            cur = MIG155.GEN_TEXT_FIX.get(rid, txt)  # v1.5.5에서 다시 다듬은 3건(g2035·g2039·g2040)은 현재 텍스트 기준
+            self.assertEqual(rec["text"], cur, rid)
+            self.assertTrue(ES.style_matches(rec["style"], cur), rid)
+            self.assertEqual(self.text_counter[cur], 1, rid)
 
     def test_representative_before_after(self):
         self.assertIn("엄마, 요즘 어떻게 지내세요?", self.idx["p0049_elder_grandma"]["text"])
@@ -232,11 +235,13 @@ class TestGeneralDetectors(unittest.TestCase):
         self.assertEqual({h["id"] for h in AUD.scan_rewrite_role_reversal(bad)}, {"b1", "b2"})
 
     def test_generative_responder_role_baseline(self):
+        # v1.5.5에서 응대자 화법 150건을 교정해 구 v1.5.4 스캐너에는 청자 대상 직접 명령형 오탐 18건만 남는다.
         res = AUD.scan_responder_role_generative(self.records)
         self.assertEqual(res["count"], GEN_RESPONDER_BASELINE)
-        self.assertEqual(res["groups"], 43)
+        self.assertEqual(res["groups"], 17)
+        ids = {h["id"] for h in res["items"]}
         for rid in ("g3142_senior_warm", "g3151_elder_grandma", "g3182_empathy_care"):
-            self.assertIn(rid, {h["id"] for h in res["items"]})
+            self.assertNotIn(rid, ids)
 
     def test_track_c_scanner_zero(self):
         res = AUD.scan_track_c(self.records)
@@ -267,15 +272,15 @@ class TestAvoidExamples(unittest.TestCase):
         self.assertEqual(self.avoid["avoid_unique"], 20476)
 
     def test_similarity_families_after(self):
-        self.assertEqual(self.avoid["pairs_ge_threshold"], 750)
-        self.assertEqual(self.avoid["records_with_pair"], 739)
-        self.assertEqual(self.avoid["families"], {"deul": 356, "dangsin": 20, "jinhaeng": 342, "other": 32})
-        self.assertEqual(self.avoid["max_similarity"], 0.9899)
+        self.assertEqual(self.avoid["pairs_ge_threshold"], 280)
+        self.assertEqual(self.avoid["records_with_pair"], 279)
+        self.assertEqual(self.avoid["families"], {"deul": 126, "dangsin": 16, "jinhaeng": 106, "other": 32})
+        self.assertEqual(self.avoid["max_similarity"], 0.989)
 
     def test_first_token_diversified(self):
-        self.assertEqual(self.avoid["first_word_unique"], 2085)
+        self.assertEqual(self.avoid["first_word_unique"], 2046)
         self.assertLessEqual(self.avoid["first_word_top1_share"], 0.02)
-        self.assertEqual(self.avoid["first_word_top5"][0], ("주말에", 400))
+        self.assertEqual(self.avoid["first_word_top5"][0], ("지금", 374))
 
     def test_low_value_negatives_replaced(self):
         idx = _index(self.records)
@@ -326,18 +331,18 @@ class TestDPO(unittest.TestCase):
     def test_first_token_metrics(self):
         m = AUD.scan_dpo_metrics(self.src)
         self.assertEqual(m["duplicate_rejected"] if "duplicate_rejected" in m else m["dup_rejected"], 0)
-        self.assertEqual(m["first_word_unique"], 2379)
-        self.assertEqual(m["first_word_top5"][0], ("오늘", 443))
+        self.assertEqual(m["first_word_unique"], 2204)
+        self.assertEqual(m["first_word_top5"][0], ("당신,", 381))
         self.assertLess(m["first_word_top1_share"], 0.02)
-        self.assertEqual(m["first_char_unique"], 393)
+        self.assertEqual(m["first_char_unique"], 386)
 
     def test_ending_mismatch_grammatical_templates(self):
         em = [p for p in self.pairs if p["rejection_type"] == "ending_mismatch"]
         self.assertEqual(len(em), TRAIN_TYPE_COUNTS["ending_mismatch"])
-        clauses = tuple(set(DPO._FORBIDDEN_ENDING_CLAUSES.values()))
+        clauses = tuple(set(DPO._FORBIDDEN_ENDING_CLAUSES.values()) | {c for v in DPO._FORBIDDEN_ENDING_SHORT.values() for c in v})
         for p in em:
             self.assertTrue(p["rejected"].rstrip().endswith(clauses), p["rejected"])
-        self.assertEqual(len(clauses), 9)
+        self.assertEqual(len(DPO._FORBIDDEN_ENDING_CLAUSES), 9)
 
     def test_no_legacy_broken_artifacts(self):
         sheet_rej = [p["rejected"] for p in self.pairs if p["rejection_type"] != "avoid_example"]
@@ -382,24 +387,23 @@ class TestLeakageAndDocs(unittest.TestCase):
 
     def test_leakage_report_md(self):
         md = (EVAL / "LEAKAGE_REPORT.md").read_text(encoding="utf-8")
-        self.assertIn("# ko-maltu-db v1.5.4 Train vs Eval Unseen 누수 감사 리포트", md)
-        self.assertIn("| `sft` | 8,882 | 1,858 | 0 | 92.20% | 80.35% | 22.04% | 11.91% | 0.9630 | 7 |", md)
+        self.assertIn("# ko-maltu-db v1.5.5 Train vs Eval Unseen 누수 감사 리포트", md)
+        self.assertIn("| `sft` | 8,882 | 1,858 | 0 | 92.22% | 80.45% | 22.26% | 11.99% | 0.9630 | 7 |", md)
 
     def test_audit_artifacts(self):
-        audit = (EVAL / "QUALITY_AUDIT_v1.5.4.md").read_text(encoding="utf-8")
+        # v1.5.5에서 v1.5.4 감사·diff 산출물은 eval/archive/로 이동했다(내용은 v1.5.4 시점 그대로).
+        audit = (EVAL / "archive" / "QUALITY_AUDIT_v1.5.4.md").read_text(encoding="utf-8")
         for needle in ("766쌍", "750쌍", "68건", "43개 그룹", "m0088", "m0935", "adv0090", "TOP 3",
                        "db2c5264ff71a45a8bbc24cd80ec4263be297e7f593601c4f45c55f4ec7baf66", "92.20/80.35/22.04/11.91"):
             self.assertIn(needle, audit, needle)
-        summary = json.loads((EVAL / "audit_v1_5_4_summary.json").read_text(encoding="utf-8"))
-        self.assertEqual(summary["records"], 10866)
-        self.assertEqual(summary["experience_flip_hits"], [])
-        self.assertEqual(summary["generative_responder_role"]["count"], GEN_RESPONDER_BASELINE)
-        rd = json.loads((EVAL / "release_diff_v1.5.4.json").read_text(encoding="utf-8"))
+        self.assertFalse((EVAL / "QUALITY_AUDIT_v1.5.4.md").exists())
+        self.assertFalse((EVAL / "audit_v1_5_4_summary.json").exists())  # 최신 요약만 eval 루트에 남긴다
+        rd = json.loads((EVAL / "archive" / "release_diff_v1.5.4.json").read_text(encoding="utf-8"))
         files = rd["files"]
         self.assertEqual(len(files["changed"]), 38)
         self.assertEqual(len(files["unchanged"]), 3)
         self.assertEqual(files["prev_count"], 41)
-        md = (EVAL / "release_diff_v1.5.4.md").read_text(encoding="utf-8")
+        md = (EVAL / "archive" / "release_diff_v1.5.4.md").read_text(encoding="utf-8")
         self.assertIn("이전 41개 → 현재 41개 · 추가 **0** · 삭제 **0** · 변경 **38** · 동일 **3**", md)
         self.assertIn("v1.5.3 → v1.5.4", md)
 
@@ -412,48 +416,49 @@ class TestLeakageAndDocs(unittest.TestCase):
         for needle in ("QUALITY_AUDIT_v1.5.3.md", "REWRITE_DRIFT_AUDIT_v1.5.3.md", "release_diff_v1.5.3.md", "QUALITY_AUDIT_v1.5.4.md"):
             self.assertIn(needle, readme, needle)
 
-    def test_version_docs_154(self):
-        self.assertIn('version = "1.5.4"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-        self.assertIn('__version__ = "1.5.4"', (ROOT / "ko_maltu" / "__init__.py").read_text(encoding="utf-8"))
+    def test_version_docs_155_current(self):
+        self.assertIn('version = "1.5.5"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('__version__ = "1.5.5"', (ROOT / "ko_maltu" / "__init__.py").read_text(encoding="utf-8"))
         cit = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.5.4", cit)
-        self.assertIn("v1.5.4 is a Cycle 3", cit)
+        self.assertIn("version: 1.5.5", cit)
+        self.assertIn("v1.5.5 is a Cycle 4", cit)
         ch = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         self.assertEqual(ch.count("## v1.5.4 "), 1)
-        self.assertIn("최신 데이터 버전: **v1.5.4**", ch)
+        self.assertIn("최신 데이터 버전: **v1.5.5**", ch)
+        self.assertIn("## v1.5.5 ", ch)
         card = (ROOT / "dataset_card" / "README.md").read_text(encoding="utf-8")
         self.assertEqual(card.count("## v1.5.4 "), 1)
-        for needle in ("(v1.5.4,", "버전 `v1.5.4`", "version = {v1.5.4}", "DPO_SHA", "human: 108 / synthetic_edited: 10,758"):
+        for needle in ("(v1.5.5,", "버전 `v1.5.5`", "version = {v1.5.5}", "DPO_SHA", "human: 108 / synthetic_edited: 10,758"):
             if needle == "DPO_SHA":
                 self.assertIn(DPO_SHA256[:12], card)
             else:
                 self.assertIn(needle, card, needle)
         for fn in ("README.md", "README.en.md"):
             txt = (ROOT / fn).read_text(encoding="utf-8")
-            self.assertIn("1.5.4", txt, fn)
+            self.assertIn("1.5.5", txt, fn)
         ref = (ROOT / "docs" / "DATA_REFERENCE.md").read_text(encoding="utf-8")
-        for needle in ("(v1.5.4)", "human: 108 / synthetic_edited: 10,758", "QUALITY_AUDIT_v1.5.4.md"):
+        for needle in ("(v1.5.5)", "human: 108 / synthetic_edited: 10,758", "QUALITY_AUDIT_v1.5.4.md"):
             self.assertIn(needle, ref, needle)
         tools = (ROOT / "docs" / "TOOLS.md").read_text(encoding="utf-8")
-        for needle in ("(v1.5.4)", "migrate_v1_5_4.py", "audit_v1_5_4.py", DPO_SHA256[:12], "92.20%", "80.35%", "22.04%", "11.91%"):
+        for needle in ("(v1.5.5)", "migrate_v1_5_4.py", "audit_v1_5_4.py", DPO_SHA256[:12], "92.22%", "80.45%", "22.26%", "11.99%"):
             self.assertIn(needle, tools, needle)
         ex = (ROOT / "examples" / "README.md").read_text(encoding="utf-8")
-        self.assertIn("data_version: v1.5.4", ex)
+        self.assertIn("data_version: v1.5.5", ex)
         nb = (ROOT / "examples" / "quickstart_colab.ipynb").read_text(encoding="utf-8")
         self.assertIn(DPO_SHA256, nb)
-        self.assertIn("v1.5.4", nb)
+        self.assertIn("v1.5.5", nb)
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample.get("data_version"), "v1.5.4")
+        self.assertEqual(sample.get("data_version"), "v1.5.5")
         self.assertEqual(sample.get("prompt_count"), 12)
 
-    def test_charts_154(self):
+    def test_charts_155(self):
         for name in ("style_distribution.svg", "channel_track_matrix.svg", "provenance_coverage.svg", "quality_trajectory.svg"):
             svg = (ROOT / "docs" / "assets" / name).read_text(encoding="utf-8")
             self.assertIn("<svg", svg, name)
         for name in ("style_distribution.svg", "provenance_coverage.svg", "quality_trajectory.svg"):
-            self.assertIn("v1.5.4", (ROOT / "docs" / "assets" / name).read_text(encoding="utf-8"), name)
+            self.assertIn("v1.5.5", (ROOT / "docs" / "assets" / name).read_text(encoding="utf-8"), name)
         traj = (ROOT / "docs" / "assets" / "quality_trajectory.svg").read_text(encoding="utf-8")
-        self.assertIn("v1.3.2 → v1.5.4", traj)
+        self.assertIn("v1.3.2 → v1.5.5", traj)
         self.assertIn("734", traj)
         proc = subprocess.run([sys.executable, str(ROOT / "scripts" / "generate_charts.py"), "--check"], capture_output=True, text=True, cwd=str(ROOT))
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
