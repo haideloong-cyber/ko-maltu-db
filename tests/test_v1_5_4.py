@@ -296,6 +296,8 @@ class TestDPO(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.src = DIST / "dpo_train_balanced.jsonl"
+        if not cls.src.exists() or not (DIST / "dpo_train_balanced.part1.jsonl").exists():
+            raise unittest.SkipTest("dist/dpo_train_balanced*.jsonl not built in this checkout (CI skips dist-dependent tests)")
         cls.pairs = [json.loads(l) for l in cls.src.read_text(encoding="utf-8").splitlines() if l.strip()]
 
     def test_sha_and_size(self):
