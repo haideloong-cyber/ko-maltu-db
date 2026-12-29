@@ -220,10 +220,31 @@ abstract: >-
   golden snapshot entry hg022 was synced. tests/test_v1_5_2.py pins four
   regression detectors (protest_vs_apology, cs_reply_in_user_sit,
   ask_vs_offer, rewrite_q_to_advice) that catch known bad samples and stay at
-  zero hits on the dataset (668 tests pass). Leakage stays at 7 intended
+  zero hits on the dataset (668 tests pass in v1.5.2). Leakage stays at 7 intended
   parallel pairs (max 0.9630, 0.95: 2, 0.90: 18); SFT char3/char4/word3/word4
   containment 92.16/80.29/21.93/11.84%; dpo_train_balanced.jsonl SHA256 is now
   5c8baa49... (23,694 pairs, 36,764,145 bytes; three byte-exact parts,
+  MATCH: True).
+  v1.5.3 is a Cycle 2 precision-audit release (record count, file count,
+  sheet count and provenance unchanged: human 108 / synthetic_edited
+  10,758; 10,866 records, 39 data files, 100 sheets; human records
+  untouched). All 268 duplicate avoid_examples strings (20,208 unique out of
+  20,476) were rewritten into unique written/transliterated-style hard
+  negatives (20,476/20,476 unique, max repeat 1, 0 duplicates; 5 false
+  positives replaced; 11 adversarial items re-authored as AI-regression
+  counterexamples). Track D lh0011/lh0015 arc order (stage/emotion/tension/
+  text on 3 turns each) fixed; Track E em0001_urgent/em0012_cynical/
+  em0015_cynical tone contradictions fixed; Track F adv0026 typo input and
+  4 defense responses polished; Track C 1,040 conversations re-verified with
+  0 structural issues. The 848-item low-overlap rewrite pool (raw char
+  2-gram Jaccard < 0.12) was audited in eval/REWRITE_DRIFT_AUDIT_v1.5.3.md
+  (822 intended style variants + 26 clear drifts) and 43 drift items
+  (26 in-pool + 17 out-of-pool same pattern) were rewritten with
+  regression detectors in tests/test_v1_5_3.py (pool 848 -> 833). Leakage
+  stays at 7 intended parallel pairs (max 0.9630, 0.95: 2, 0.90: 18); SFT
+  char3/char4/word3/word4 containment 92.15/80.27/21.92/11.84%;
+  dpo_train_balanced.jsonl SHA256 is now 1875e80b... (23,694 pairs,
+  36,745,997 bytes; three byte-exact parts 8,081/7,969/7,644 lines,
   MATCH: True).
 authors:
   - family-names: Kim
@@ -231,7 +252,7 @@ authors:
     alias: haideloong-cyber
     website: "https://github.com/haideloong-cyber"
 license: CC-BY-4.0
-version: 1.5.2
+version: 1.5.3
 date-released: 2026-12-29
 url: "https://github.com/haideloong-cyber/ko-maltu-db"
 repository-code: "https://github.com/haideloong-cyber/ko-maltu-db"

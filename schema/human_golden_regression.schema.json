@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/haideloong-cyber/ko-maltu-db/schema/human_golden_regression.schema.json",
-  "title": "ko-maltu-db human golden regression snapshot (v1.5.2 sync)",
+  "title": "ko-maltu-db human golden regression snapshot (v1.5.2 sync; unchanged in v1.5.3)",
   "description": "사람 검수 108건(provenance: human, 36개 말투 × 3건)을 정규 데이터와 대조해 회귀 검증하기 위한 스냅샷 레코드. 각 레코드는 정규 데이터(source_record_id)의 최종 text·style·channel·situation과 정확히 일치해야 한다.",
   "type": "object",
   "additionalProperties": false,

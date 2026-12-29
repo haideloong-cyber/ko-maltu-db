@@ -431,7 +431,7 @@ class HardNegativeMigrationTests(unittest.TestCase):
         self.assertEqual(problems["hygiene_errors"], 0)
         self.assertEqual(problems["dialect_meme_errors"], 0)
         self.assertEqual(problems["over_repeat"], 0)
-        self.assertEqual(problems["max_repeat"], 2)
+        self.assertEqual(problems["max_repeat"], 1)
         self.assertGreaterEqual(problems["unique_avoid_strings"], 20000)
 
     def test_generator_prefers_gold_based_hard_negatives(self):
@@ -630,23 +630,23 @@ class ReleaseV120Tests(unittest.TestCase):
 
     def test_version_bumped_to_1_2_0_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.5.2", citation)
+        self.assertIn("version: 1.5.3", citation)
         self.assertIn("v1.2.0 is a data-quality and regression-scaffolding release", citation)
-        self.assertIn('version = "1.5.2"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.5.3"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.5.2")
+        self.assertEqual(ko_maltu.__version__, "1.5.3")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.5.2")
+        self.assertEqual(GP.DATA_VERSION, "v1.5.3")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.5.2")
+        self.assertEqual(sample["data_version"], "v1.5.3")
 
     def test_docs_mention_v120(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8") + "\n" + (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         for needle in (
             "v1.2.0",
-            "version-v1.5.2-blue",
+            "version-v1.5.3-blue",
             "eval/archive/release_diff_v1.2.0.md",
             "migrate_v1_2_0.py",
             "HUMAN_REGRESSION_GUIDE.md",

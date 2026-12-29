@@ -120,25 +120,25 @@
     },
     "ngram_overlap": {
       "char_3": {
-        "eval_ngrams": 55234,
-        "matched": 50904,
-        "containment_pct": 92.16,
-        "mean_eval_doc_containment_pct": 91.64
+        "eval_ngrams": 55249,
+        "matched": 50912,
+        "containment_pct": 92.15,
+        "mean_eval_doc_containment_pct": 91.62
       },
       "char_4": {
-        "eval_ngrams": 53775,
-        "matched": 43175,
-        "containment_pct": 80.29,
-        "mean_eval_doc_containment_pct": 79.24
+        "eval_ngrams": 53790,
+        "matched": 43177,
+        "containment_pct": 80.27,
+        "mean_eval_doc_containment_pct": 79.23
       },
       "word_3": {
-        "eval_ngrams": 11537,
+        "eval_ngrams": 11541,
         "matched": 2530,
-        "containment_pct": 21.93,
+        "containment_pct": 21.92,
         "mean_eval_doc_containment_pct": 19.59
       },
       "word_4": {
-        "eval_ngrams": 9738,
+        "eval_ngrams": 9742,
         "matched": 1153,
         "containment_pct": 11.84,
         "mean_eval_doc_containment_pct": 9.77
@@ -317,7 +317,7 @@
     "max_similarity": 0.963,
     "source": "reconstructed_from_data (sheet sample_line + assigned chosen texts)",
     "source_detail": {
-      "data_dir": "data"
+      "data_dir": "/workspace/tmp/ko-maltu-db/data"
     }
   }
 }

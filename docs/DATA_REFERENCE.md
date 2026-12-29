@@ -1,11 +1,11 @@
-# ko-maltu-db 데이터 레퍼런스 (v1.5.2)
+# ko-maltu-db 데이터 레퍼런스 (v1.5.3)
 
 이 문서는 `README.md`에서 분리한 상세 데이터 레퍼런스입니다. 버전별 변경 기록은 [CHANGELOG.md](../CHANGELOG.md), 도구 사용법은 [TOOLS.md](TOOLS.md), 저장소 첫 안내는 [README.md](../README.md)를 참고하세요.
 
-- 현재 데이터: **v1.5.2** · **10,866건** · 데이터 JSONL **39개** · 캐릭터 시트 **100종** · 36종 말투 · 16개 도메인 · 299개 상황
+- 현재 데이터: **v1.5.3** · **10,866건** · 데이터 JSONL **39개** · 캐릭터 시트 **100종** · 36종 말투 · 16개 도메인 · 299개 상황
 - `provenance`: `human` **108건 (1.0%)** · `synthetic_edited` **10,758건 (99.0%)** · `synthetic_raw` 0건 — 최초 36개 전 스타일 108건 사람 검수 골든셋 포함 (`human: 108 / synthetic_edited: 10,758`, 캐릭터 시트 100종은 전부 `synthetic_edited`)
 
-## 데이터 현황 (v1.5.2)
+## 데이터 현황 (v1.5.3)
 
 ### 트랙 요약 (3트랙 + v1.1.0 신규 3트랙)
 
@@ -39,10 +39,11 @@
 
 - 캐릭터 시트 100종은 모두 `provenance: "synthetic_edited"`입니다(시트 포함 10,966건 기준 `human` 108 · `synthetic_edited` 10,858).
 - **사람 검수 골든셋 (v1.5.0, 최초 36개 전 스타일 108건)**: 김재현님(`human_kimjaehyeon`)이 `eval/human_golden_candidates_styles_108.csv`의 36개 style × 3건(rewrite 1 + generative 2 = 108건)을 직접 검수해 **원문 통과 94건 + 직접 수정 14건**을 확정했습니다. 108건 전부 `provenance: "human"` · `reviewed_by_native: true`(rewrite 36 · generative 72, spoken 42 · chat 40 · email 26, 25개 파일)이며, `eval/human_golden_candidates_styles_108.csv` 108/108 `approved=TRUE` · `eval/human_golden_quick30.csv` 30/30 `approved=TRUE`(직접 수정 8건)입니다. 나머지 10,758건은 `synthetic_edited` 그대로입니다.
+- **v1.5.3 Cycle 2 정밀 감사**: `avoid_examples` 전역 중복 268종을 고유한 문어체/번역투 반례로 청소(중복 0 · 20,476/20,476 고유 · 오탐 5건 교체)하고 Track D `lh0011`·`lh0015` arc 모순(2대화) · Track E `em0001_urgent`·`em0012_cynical`·`em0015_cynical` 톤 모순(3건) · Track F `adv0026` 입력·응답 4건을 교정했으며, rewrite 저겹침 848건 전수 분석(`eval/REWRITE_DRIFT_AUDIT_v1.5.3.md`)으로 의미 이탈 42건(화자 경험 주체 역전 33 + 의미 왜곡·부적절 응답 9)을 바로잡았습니다(레코드·파일·provenance 변동 0, human 108건 text 무수정). 리포트: [eval/QUALITY_AUDIT_v1.5.3.md](../eval/QUALITY_AUDIT_v1.5.3.md) · [eval/REWRITE_DRIFT_AUDIT_v1.5.3.md](../eval/REWRITE_DRIFT_AUDIT_v1.5.3.md).
 - **v1.5.2 잔여 역할 반전·질문 이탈 청소**: v1.5.1 스캔에서 남은 95건(seed `customer_support` 응대자 역전 75 · `protest_vs_apology` 3 · `ask_vs_offer` 1 · rewrite 질문→조언 이탈 9 · generative `customer_support` 역전 7, 13개 파일)을 화자 입장으로 교정했습니다. human 108건 중 `s0083_customer_support` 1건은 `review_notes`(22행)에 사유를 기록하고 `golden_108_v1.5.1.jsonl` `hg022`를 동기화했으며, 재발 방지 자동 회귀 규칙 4종을 `tests/test_v1_5_2.py`에 고정했습니다. 상세 비교는 `eval/QUALITY_AUDIT_v1.5.2.md`·`eval/release_diff_v1.5.2.md`에 있습니다. 데이터 10,866건·39개 파일·100시트·`human: 108 / synthetic_edited: 10,758`은 v1.5.1과 동일합니다.
 - **v1.5.1 역할 반전 교정·골든 회귀 스냅샷**: 화자와 상대가 뒤바뀐 978건 text(Track A 892 + Track B 86)와 Track C participants 3건(`m0176`·`m0214`·`m0485`)을 화자 입장으로 바로잡았습니다(human 8건 포함, 사유는 `review_notes`). 검수 108건은 `data/human_regression/golden_108_v1.5.1.jsonl`(hg001~hg108, `schema/human_golden_regression.schema.json`, `record_type: "human_golden"`)로 회귀 스냅샷에 편입했고 `scripts/build_human_golden_regression.py --check`·`validate.py` 교차 검증을 통과합니다. 데이터 10,866건·39개 파일·100시트·`human: 108 / synthetic_edited: 10,758`은 v1.5.0과 동일합니다.
 - **태깅 기준**: `human`=사람이 직접 검수·수정해 승인한 레코드(현재 108건 = 36개 전 스타일 × 3건) · `synthetic_edited`=AI 초안을 파이프라인 검수·수정(스키마 검증, 중복 제거, 번역투·규칙 기반 교정, `avoid_examples` 작성, QA 통과)을 거쳐 채택(현재 10,758건) · `synthetic_raw`=AI 생성 원문 무수정 수록(현재 0건, 향후 원문용). `reviewed_by_native`(원어민 검수 여부)는 provenance와 별개 필드이며, v1.5.0부터 사람 검수 승인 108건에 `reviewed_by_native: true`가 함께 붙고 나머지 10,758건은 해당 필드가 없습니다.
-- **필터 사용**: `python3 scripts/export_sft.py --provenance synthetic_edited ...`, `python3 scripts/export_hf.py --provenance synthetic_edited`, `python3 scripts/stats.py`(provenance 분포 출력)를 참고하세요. v1.5.2 데이터는 `human` 108건 / `synthetic_edited` 10,758건이므로 `--provenance human`으로 사람 검수 골든셋 108건만, `--provenance synthetic_edited`로 나머지 10,758건만 골라낼 수 있습니다.
+- **필터 사용**: `python3 scripts/export_sft.py --provenance synthetic_edited ...`, `python3 scripts/export_hf.py --provenance synthetic_edited`, `python3 scripts/stats.py`(provenance 분포 출력)를 참고하세요. v1.5.3 데이터는 `human` 108건 / `synthetic_edited` 10,758건이므로 `--provenance human`으로 사람 검수 골든셋 108건만, `--provenance synthetic_edited`로 나머지 10,758건만 골라낼 수 있습니다.
 
 ### Track A 희소 구간(`email`·`customer_support`) 커버리지 정책 (v1.0.0 결정)
 
