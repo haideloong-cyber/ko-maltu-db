@@ -2,7 +2,19 @@
 
 `ko-maltu-db`의 버전별 변경 기록입니다. v1.3.2에서 기존 `README.md` 상단·본문에 길게 쌓여 있던 v0.1.0~v1.3.1 패치노트와 로드맵 연혁을 원문 그대로 이 파일로 옮겼습니다. 현재 데이터 규모·사용법은 [README.md](README.md), 상세 데이터 레퍼런스는 [docs/DATA_REFERENCE.md](docs/DATA_REFERENCE.md), 도구 사용법은 [docs/TOOLS.md](docs/TOOLS.md)를 참고하세요.
 
-- 최신 데이터 버전: **v1.4.1** (10,866건 · 데이터 JSONL 39개 · 캐릭터 시트 100종 · 전부 `provenance: "synthetic_edited"` · `human` 0건)
+- 최신 데이터 버전: **v1.4.2** (10,866건 · 데이터 JSONL 39개 · 캐릭터 시트 100종 · 전부 `provenance: "synthetic_edited"` · `human` 0건)
+
+
+## v1.4.2 (2026-12-29) — 어색한 쉼표 웃음 꼬리 · 잔여 채널 불일치 · 비격식 이메일 · 누수 준중복 정비
+
+**레코드 수·파일 수·트랙 분포·`provenance`·`avoid_examples`는 v1.4.1과 동일**합니다(10,866건 · 데이터 JSONL 39개 · 캐릭터 시트 100종 · 전부 `provenance: "synthetic_edited"`, `human` 0건). v1.4.1 이후 원문 감사에서 남은 결함 4가지를 레코드 단위로 정비해 `data/` **24개 파일 · 178레코드**를 수정했습니다(`scripts/migrate_v1_4_2.py`: 단일 본문 118 · 멀티턴 26턴 · 채널 38).
+
+- **① 어색한 쉼표 웃음 꼬리 정리 (113→0건)**: v1.4.1에서 `spoken` 자모를 빼며 남긴 `, 하하.`·`, 히히.`·`, 호호.`·`, 후후.`·`, 허허.` 꼬리를 전수 스캔해 **113건**(하하 62 · 히히 23 · 호호 14 · 후후 11 · 허허 3, 단일 87 + 멀티턴 26턴)을 `LAUGH_TEXT_EDITS`·`LAUGH_TURN_EDITS` 표로 레코드마다 문맥·말투에 맞게 다시 썼습니다(일괄 치환 없음, 사극·할아버지 웃음 예외 0건). `casual_playful`은 자연스러운 감탄·청유 어미로, `office_meme`은 회의·퇴근·칼퇴·게시판·사무실 같은 직장 어휘로 리듬을 살렸고, `scripts/eval_style.py` 골드 휴리스틱에 새 자연 표식(`다오`·`둬`·`해 보세요`·`해 볼게요`·`게시판`·`사무실`)을 반영해 골드 스타일 적합도 100.0%를 유지했습니다.
+- **② 잔여 `situation` ↔ `channel` 불일치 정리 (38→0건)**: 동호회 단톡방 첫인사·치과 예약 채팅 확인 **14건**(`g0265`·`g0266`·`g0267`·`g0269`~`g0272`, `g1273`~`g1275`·`g1277`~`g1280`)을 `spoken`→`chat`, 아침 엘리베이터 인사·부모님 전화·전화 착오 사과·식당 대면 **24건**(`g0202`·`g0205`·`g0206`, `g0274`·`g0277`·`g0278`, `g1522`·`g1524`·`g1528`, `s0017_chat_short`, `g0642`·`g0644`·`g0648`, `g0586`·`g0588`·`g0592`, `g1033`·`g1034`·`g1038`·`g1040`, `g1354`·`g1357`·`g1358`, `m0301`)을 `chat`→`spoken`으로 정리했습니다. `spoken`으로 바뀌며 자모가 남은 4건(`g0202`·`g1522`·`g0642`·`g0586`)은 구두 표현으로 다시 썼습니다. 전화나 문자 양쪽 가능한 상황(`g1017~g1024`·`s0005_*`·`m0493`·`m0182`·`g3435`·`g3438`·`g1949~g1952`)과 Track F는 유지. 채널 분포 `spoken` 5,582→**5,592** · `chat` 4,973→**4,963** · `email` 311.
+- **③ 비격식 `email` 4건 정비**: `g0282_casual_playful`(거래처 첫 인사 메일)·`g0598_casual_friend`(사업 제안 거절 메일)·`s0127_senior_blunt`·`s0138_senior_blunt`(학원 환불·농장 예약 문의 메일)을 메일 문맥과 관계에 맞게 다시 썼습니다(`방법 알려 줘라` → `방법을 알려 다오`, 정중한 거절 인사·맺음말 보완). `email` 311건 유지 · `both` 232→**233** · `none` 64→**61** · 한쪽만 15→**17** · 격식 6말투 이메일 228/228 `both` 유지. `casual_blunt`/`casual_playful`의 존댓말 종결 81건은 손님·업체 상대 상황이라 유지했습니다.
+- **④ 누수 템플릿 준중복 23쌍 정비 (30→7쌍) + 리포트 갱신**: `train`↔`eval_unseen`의 `near_duplicate_template_repetition` 20 · `punctuation_only_repetition` 3쌍을 어휘 변주가 아니라 실제 상황 디테일이 담긴 다른 표현으로 재작성했습니다(21건 eval 쪽 + 2건 train 쪽: `g1642_casual_friend`·`g1892_elder_grandpa`). 임계치 0.92 이상 쌍 **30→7쌍**(전부 의도된 `parallel_style_variation`), 최고 유사도 **0.9863→0.9630**, SFT char3/char4/word3/word4 containment 92.07/79.84/20.00/10.35%→**91.97/79.65/19.51/9.88%**, 0.95 기준 12→2쌍 · 0.90 기준 40→19쌍, 완전 중복 0. `scripts/audit_leakage.py` 리포트 머리말·본문의 낡은 `v1.0.0` 표기를 `v1.4.2`로 바꾸고 `eval/LEAKAGE_REPORT.md`·`eval/leakage_report_v1.json`을 재생성했습니다.
+- **연동 산출물 재계산**: DPO **28,605페어 · 시트 위반 8,581(30.00%)** 유지(`wrong_addressing` 1,487→1,486 · `modern_slang` 2,458→2,459 · `taboo_word` 2,459 · `ending_mismatch` 2,177), 시트 주입 SFT 8,802/1,838 유지. `eval/human_golden_candidates_styles_108.csv`·`.md`·`human_golden_quick30.csv`·`.md`(전 행 `approved` 빈칸·`synthetic_edited` 유지) 재생성.
+- **테스트·문서·릴리즈 산출물**: `eval/QUALITY_AUDIT_v1.4.2.md`(v1.4.1→v1.4.2 전후 비교), `eval/release_diff_v1.4.2.md`·`.json`(24개 파일 변경 · 178레코드), `data/SHA256SUMS`(41개 파일 중 24개 변경), `tests/test_v1_4_2.py` 추가, 기존 테스트 실측치 갱신(전체 **516**(기존 492 + 신규 24)). 버전 `1.4.2`(`CITATION.cff` `version: 1.4.2`·`date-released: 2026-12-29`, `pyproject.toml`, `ko_maltu/__init__.py`, `scripts/export_game_prompts.py`, `examples/game_prompts_sample.json`, README 배지, `dataset_card/README.md` 머리말). `.github/workflows/validate.yml` 미수정, `eval/BENCHMARK.md` TBD 유지, `human` 0건 유지.
 
 
 ## v1.4.1 (2026-12-28) — 심층 감사 결함 1~4번 일괄 개선 (spoken 자모 · Track F · channel 정합성 · `avoid_examples` 끝맺음 분산)

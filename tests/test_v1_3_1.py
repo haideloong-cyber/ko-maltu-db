@@ -221,9 +221,9 @@ class CasualRegisterTests(unittest.TestCase):
     def test_friend_rewrites_are_natural_casual(self):
         # 친구·배우자 반말 전환 예시
         self.assertEqual(_turn("m0430", 2)["text"], "와 반가워!! 잘 부탁해!")
-        self.assertEqual(_turn("m0519", 1)["text"], "라면 하나 더 사 줘, 히히.")
+        self.assertEqual(_turn("m0519", 1)["text"], "라면 하나 더 사 줘, 딱 하나만!")  # v1.4.2 웃음 꼬리 정리
         self.assertEqual(_turn("m0891", 2)["text"], "좋아 ㅋㅋ 밥 두 공기 먹을래!")
-        self.assertEqual(_turn("m0402", 2)["text"], "진짜 반가워요, 하하. 어디 가요?")
+        self.assertEqual(_turn("m0402", 2)["text"], "진짜 반가워요! 이 시간에 어디 가세요?")  # v1.4.2
         self.assertEqual(_turn("m0077", 2)["text"], "하하, 멍하셨나 봐요. 저도 어제 두부를 사면서 콩나물을 샀어요.")
         for key in ("m0430#2", "m0519#1", "m0891#2", "m0852#3", "m0922#4", "m0956#4"):
             rid, tn = key.split("#")
@@ -500,31 +500,31 @@ class ReleaseV131Tests(unittest.TestCase):
 
     def test_version_bumped_to_1_3_1_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.4.1", citation)
+        self.assertIn("version: 1.4.2", citation)
         self.assertIn("v1.3.1 is a native-Korean phrasing, register and dialect-naturalness polish", citation)
         self.assertIn("v1.3.0 is a pure quality-upgrade release", citation)
         self.assertIn("v1.2.1 is a splice-cleanup release", citation)
-        self.assertIn('version = "1.4.1"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.4.2"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.4.1")
+        self.assertEqual(ko_maltu.__version__, "1.4.2")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.4.1")
+        self.assertEqual(GP.DATA_VERSION, "v1.4.2")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.4.1")
+        self.assertEqual(sample["data_version"], "v1.4.2")
         self.assertEqual(sample["prompt_count"], 12)
 
     def test_dataset_card_intro_heading_and_version_consistency(self):
         card = (ROOT / "dataset_card" / "README.md").read_text(encoding="utf-8")
         heading_lines = [ln for ln in card.splitlines() if ln.startswith("**한국어 사람 말투 데이터셋 (")]
         self.assertEqual(len(heading_lines), 1)
-        self.assertIn("(v1.4.1,", heading_lines[0])
+        self.assertIn("(v1.4.2,", heading_lines[0])
         self.assertNotIn("(v1.2.1,", card)
         self.assertNotIn("(v1.3.0,", card)
-        self.assertIn("버전 `v1.4.1`", card)
+        self.assertIn("버전 `v1.4.2`", card)
         self.assertNotIn("버전 `v1.3.0`", card)
-        self.assertIn("version = {v1.4.1}", card)
+        self.assertIn("version = {v1.4.2}", card)
         self.assertNotIn("version = {v1.2.0}", card)
         # v1.4.0에서 1,011/1,040 (97.2%)로 갱신 (v1.3.1 문단의 998/1,040, 96.0% 기록은 보존)
         self.assertIn("1,011/1,040 (97.2%)", card)
@@ -539,7 +539,7 @@ class ReleaseV131Tests(unittest.TestCase):
         readme = (ROOT / "README.md").read_text(encoding="utf-8") + "\n" + (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         for needle in (
             "v1.3.1",
-            "version-v1.4.1-blue",
+            "version-v1.4.2-blue",
             "eval/release_diff_v1.3.1.md",
             "migrate_v1_3_1.py",
             "test_v1_3_1.py",

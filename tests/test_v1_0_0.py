@@ -381,10 +381,10 @@ class LeakageReportV1Tests(unittest.TestCase):
         self.assertEqual(AL.DEFAULT_THRESHOLD, 0.92)
         rep = AL.build_report(DATA, threshold=0.92)
         self.assertTrue(rep["threshold_exceeded"])
-        # v1.4.0 이메일 인사·맺음말 정비로 준중복 2쌍이 임계치 아래로 내려감: 0.92 32→30쌍 · 0.95 13→12쌍
-        self.assertTrue(any("30 flagged pair(s)" in w for w in rep["warnings"]))
-        self.assertGreaterEqual(AL.build_report(DATA, threshold=0.90)["sft"]["flagged_count"], 30)
-        self.assertEqual(AL.build_report(DATA, threshold=0.95)["sft"]["flagged_count"], 12)
+        # v1.4.2 준중복 23쌍 재작성: 0.92 30→7쌍(의도된 병렬 변이) · 0.95 12→2쌍 · 0.90 40→19쌍
+        self.assertTrue(any("7 flagged pair(s)" in w for w in rep["warnings"]))
+        self.assertGreaterEqual(AL.build_report(DATA, threshold=0.90)["sft"]["flagged_count"], 19)
+        self.assertEqual(AL.build_report(DATA, threshold=0.95)["sft"]["flagged_count"], 2)
 
     def test_report_files_exist_with_classification_counts(self):
         json_path = EVAL / "leakage_report_v1.json"
@@ -394,26 +394,26 @@ class LeakageReportV1Tests(unittest.TestCase):
         r = json.loads(json_path.read_text(encoding="utf-8"))
         self.assertEqual(r["threshold"], 0.92)
         self.assertEqual(r["sheets"]["flagged_count"], 0)
-        self.assertEqual(r["sft"]["flagged_count"], 30)
-        self.assertEqual(len(r["sft"]["flagged_pairs"]), 30)
+        self.assertEqual(r["sft"]["flagged_count"], 7)
+        self.assertEqual(len(r["sft"]["flagged_pairs"]), 7)
         counts = {k: v["count"] for k, v in r["sft"]["classification_summary"].items()}
         self.assertEqual(counts["parallel_style_variation"], 7)
-        self.assertEqual(counts["punctuation_only_repetition"], 3)
-        self.assertEqual(counts["near_duplicate_template_repetition"], 20)
-        self.assertEqual(sum(counts.values()), 30)
+        self.assertEqual(counts["punctuation_only_repetition"], 0)
+        self.assertEqual(counts["near_duplicate_template_repetition"], 0)
+        self.assertEqual(sum(counts.values()), 7)
         top = r["sft"]["flagged_pairs"][0]
-        self.assertAlmostEqual(top["similarity"], 0.9863, places=4)
-        self.assertEqual(top["eval_id"], "g1851_witty_deadpan@cs092")
-        self.assertEqual(top["train_id"], "s0158_witty_deadpan@cs051")
-        self.assertEqual(top["category"], "near_duplicate_template_repetition")
-        self.assertIn("근황", top["eval_text"])
-        self.assertIn("근황을", top["train_text"])
+        self.assertAlmostEqual(top["similarity"], 0.9630, places=4)
+        self.assertEqual(top["eval_id"], "s0136_casual_blunt@cs086")
+        self.assertEqual(top["train_id"], "s0136_senior_blunt@cs047")
+        self.assertEqual(top["category"], "parallel_style_variation")
+        self.assertIn("할인되나요", top["eval_text"])
+        self.assertIn("할인되나", top["train_text"])
         for p in r["sft"]["flagged_pairs"]:
             self.assertIn(p["category"], AL.PAIR_CATEGORY_META)
             self.assertIn("eval_text", p)
             self.assertIn("train_text", p)
         md = md_path.read_text(encoding="utf-8")
-        for needle in ("0.92", "30쌍", "parallel_style_variation", "punctuation_only_repetition", "near_duplicate_template_repetition", "0.9863", "g1851_witty_deadpan@cs092"):
+        for needle in ("0.92", "7쌍", "parallel_style_variation", "punctuation_only_repetition", "near_duplicate_template_repetition", "0.9630", "s0136_casual_blunt@cs086"):
             self.assertIn(needle, md)
 
     def test_classify_pair_heuristic(self):

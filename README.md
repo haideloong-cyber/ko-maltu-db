@@ -1,7 +1,7 @@
 # ko-maltu-db (한국어 사람 말투 병렬 데이터셋)
 
 ![Validate Dataset](https://github.com/haideloong-cyber/ko-maltu-db/actions/workflows/validate.yml/badge.svg)
-![version](https://img.shields.io/badge/version-v1.4.1-blue)
+![version](https://img.shields.io/badge/version-v1.4.2-blue)
 ![license](https://img.shields.io/badge/data-CC--BY--4.0-green)
 ![code](https://img.shields.io/badge/code-MIT-blue)
 [![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97-Hugging%20Face-yellow)](https://huggingface.co/datasets/haideloong-cyber/ko-maltu-db)
@@ -10,9 +10,9 @@ LLM·챗봇·게임·창작 도구가 **번역투 없는 진짜 한국어 일상
 같은 의도를 36종 말투로 나란히 담은 **리라이트 5,000건**, 상황·의도에서 곧바로 대사를 만드는 **생성형 4,600건**, 감정·긴장에 따라 말투가 흔들리는 **멀티턴 1,040대화(3,312턴)**에 긴 호흡·감정 변주·거친 입력 방어 트랙과 **가상 캐릭터 시트 100종**을 더해 총 **10,866건 · 데이터 JSONL 39개**입니다.
 모든 레코드는 정직하게 `provenance: "synthetic_edited"`로 태깅되어 있습니다(**`human` 0건**). 데이터·문서 **CC-BY-4.0**, 코드·스키마 **MIT**로 상업적 이용도 가능합니다.
 
-> v1.4.1은 `v1.4.0` 심층 감사에서 잡힌 결함 1~4번을 일괄 정비한 릴리즈입니다 — `spoken` 채널 메신저 자모 196레코드 정리(Track F 등 메시지 상황 68건 `chat` 통일 · 196건 구두 표현 재작성, `validate.py` 규칙 14 추가), Track F `situation` 명사 중복 39건 재작성, `situation`↔`channel` 불일치 47건 정리(메일 16→`email` · 전화 31→`spoken`), `avoid_examples` 상위 끝맺음 597/301/299/279/276→117/102/102/106/105 및 120건 초과 프레임 분산(최대 121, 고유 20,189종). 자세한 변경 기록은 [CHANGELOG.md](CHANGELOG.md) · [eval/QUALITY_AUDIT_v1.4.1.md](eval/QUALITY_AUDIT_v1.4.1.md).
+> v1.4.2는 `v1.4.1` 이후 남아 있던 어색한 구어·채널·누수 결함을 레코드 단위로 다듬은 릴리즈입니다 — `spoken` 발화에 남아 있던 쉼표 웃음 꼬리(`, 하하.` 등) **113건**(단일 87 + 멀티턴 26턴)을 문맥에 맞게 다시 쓰고(0건), 잔여 `situation`↔`channel` 불일치 **38건**(단톡방·채팅 14 → `chat` · 엘리베이터·전화·식당 대면 24 → `spoken`, 자모 4건 구두 표현 정리)을 정리, 비격식 `email` 4건(`g0282`·`g0598`·`s0127_senior_blunt`·`s0138_senior_blunt`)을 메일 문맥에 맞게 다듬었으며, `train`↔`eval_unseen` 템플릿 준중복 23쌍을 실제 상황 디테일로 재작성해 누수 임계치(0.92) 이상 쌍을 **30→7쌍**(의도된 병렬 변이 7, 최고 유사도 0.9863→0.9630)으로 낮췄습니다. 자세한 변경 기록은 [CHANGELOG.md](CHANGELOG.md) · [eval/QUALITY_AUDIT_v1.4.2.md](eval/QUALITY_AUDIT_v1.4.2.md).
 
-## 현재 규모 (v1.4.1)
+## 현재 규모 (v1.4.2)
 
 | 트랙 | 폴더 | 내용 | 건수 |
 | --- | --- | --- | ---: |
@@ -31,7 +31,7 @@ LLM·챗봇·게임·창작 도구가 **번역투 없는 진짜 한국어 일상
 | 시트 주입 SFT (`--with-sheet`) | train **8,802** / eval_unseen **1,838** (합 10,640) |
 | DPO 선호도 페어 (`export_dpo.py`) | **28,605페어** · 시트 위반 **8,581(30.00%)** · train 23,694 / eval_unseen 4,911 · stage1 16,586 / stage2 7,108 |
 | 블라인드 평가셋 (`eval/unseen_60_rubric.jsonl`) | **60문항** (`eval_unseen` 20시트 × 3상황) |
-| 누수 감사 (임계치 `0.92`, `eval/LEAKAGE_REPORT.md`) | 시트 80/20 **0쌍** · SFT 재구성 **30쌍**(병렬 변이 7 · 문장부호 3 · 준중복 20) |
+| 누수 감사 (임계치 `0.92`, `eval/LEAKAGE_REPORT.md`) | 시트 80/20 **0쌍** · SFT 재구성 **7쌍**(의도된 병렬 변이 7 · 템플릿 준중복 0, 최고 0.9630) |
 | Hugging Face `configs` | **16종** (HF 루트 JSONL 16개와 1:1, `dataset_card/README.md`) |
 
 - 멀티턴 **`style_shift: true` 1,011/1,040 (97.2%)** · 턴별 `tension` 4단계 · 트랙 D는 26개 대화 모두 호감도 상승 아크
@@ -88,15 +88,15 @@ sft = load_dataset("haideloong-cyber/ko-maltu-db", "sft_openai")  # sft_openai.j
 | `channel: email` | **36건** (0.7%) | **233건** (5.1%) | **32대화** (3.1%) |
 | `style: customer_support` | **80건** (1.6%) | **163건** (3.5%) | **245턴** / 195대화 (18.8%) |
 
-세 트랙을 합치면 `email`은 301건(+트랙 E 10건 = 311건), `customer_support`는 레코드 243건 + 멀티턴 245턴입니다. `email` 채널 인사·맺음말 현황과 v1.4.0 감사 기준선은 [eval/QUALITY_AUDIT_v1.4.1.md](eval/QUALITY_AUDIT_v1.4.1.md)·[eval/QUALITY_AUDIT_v1.4.0.md](eval/QUALITY_AUDIT_v1.4.0.md)에 있습니다.
+세 트랙을 합치면 `email`은 301건(+트랙 E 10건 = 311건), `customer_support`는 레코드 243건 + 멀티턴 245턴입니다. `email` 채널 인사·맺음말 현황과 최신 감사 기준선은 [eval/QUALITY_AUDIT_v1.4.2.md](eval/QUALITY_AUDIT_v1.4.2.md)·[eval/QUALITY_AUDIT_v1.4.1.md](eval/QUALITY_AUDIT_v1.4.1.md)·[eval/QUALITY_AUDIT_v1.4.0.md](eval/QUALITY_AUDIT_v1.4.0.md)에 있습니다.
 
 ## 폴더 구조
 
 ```text
 ko-maltu-db/
 ├─ README.md                  # 이 문서 (개요·퀵스타트)
-├─ CHANGELOG.md               # v0.1.0~v1.4.1 버전별 패치노트 (구 README 상단 연혁 포함)
-├─ CITATION.cff               # CFF 1.2.0 인용 메타데이터 (version 1.4.1)
+├─ CHANGELOG.md               # v0.1.0~v1.4.2 버전별 패치노트 (구 README 상단 연혁 포함)
+├─ CITATION.cff               # CFF 1.2.0 인용 메타데이터 (version 1.4.2)
 ├─ CONTRIBUTING.md · taxonomy.md · LICENSE
 ├─ data/
 │  ├─ SHA256SUMS              # 41개 파일 체크섬
@@ -110,11 +110,11 @@ ko-maltu-db/
 ├─ schema/                    # 8개 JSON Schema (maltu·generative·multiturn·sheet·long_horizon·emotion_matrix·adversarial·human_regression)
 ├─ scripts/                   # validate·stats·export_sft·export_dpo·export_hf·eval_*·audit_leakage·release_diff·migrate_v* 등
 ├─ ko_maltu/                  # stdlib-only Python 래퍼·CLI (pyproject.toml)
-├─ eval/                      # RUBRIC·BENCHMARK(TBD)·LEAKAGE_REPORT·QUALITY_AUDIT_v1.4.1·human_golden_quick30·release_diff_v*
+├─ eval/                      # RUBRIC·BENCHMARK(TBD)·LEAKAGE_REPORT·QUALITY_AUDIT_v1.4.2·human_golden_quick30·release_diff_v*
 ├─ dataset_card/README.md     # Hugging Face Dataset Card (configs 16종)
 ├─ docs/                      # DATA_REFERENCE.md · TOOLS.md
 ├─ examples/                  # examples/game_prompts_sample.json · human_regression_template.jsonl
-├─ tests/                     # unittest 전체 (test_validate ~ test_v1_4_1)
+├─ tests/                     # unittest 전체 (test_validate ~ test_v1_4_2)
 └─ .github/                   # workflows/validate.yml · ISSUE_TEMPLATE/review-fix.yml
 ```
 
@@ -127,7 +127,7 @@ ko-maltu-db/
 | 전체 검증 | `python3 scripts/validate.py` |
 | 단위 테스트 | `python3 -m unittest discover -s tests` |
 | 데이터 체크섬 | `sha256sum -c data/SHA256SUMS` |
-| 통계·스냅샷 | `python3 scripts/stats.py` · `python3 scripts/stats.py --json out.json --version v1.4.1` |
+| 통계·스냅샷 | `python3 scripts/stats.py` · `python3 scripts/stats.py --json out.json --version v1.4.2` |
 | SFT 변환 (OpenAI/ShareGPT) | `python3 scripts/export_sft.py --format openai --out dist/sft_openai.jsonl` |
 | 시트 주입 SFT | `python3 scripts/export_sft.py --format openai --with-sheet --sheet-split train --out dist/sft_sheet_train_openai.jsonl` |
 | DPO 페어 (stage1/2/balanced) | `python3 scripts/export_dpo.py --stage all` |
@@ -139,7 +139,7 @@ ko-maltu-db/
 | 캐릭터 시트 채점 | `python3 scripts/eval_sheet.py --self-test` |
 | 치환자·조사·태그 검사 | `python3 scripts/eval_placeholders.py --self-test` · `--scan-all` |
 | 외부 LLM 예측 채점 (GPU 불필요) | `python3 scripts/eval_predictions.py --predictions preds.jsonl` |
-| 릴리즈 diff | `python3 scripts/release_diff.py --prev-ref v1.4.0 --to-version v1.4.1 --out eval/release_diff_v1.4.1.md --json eval/release_diff_v1.4.1.json` |
+| 릴리즈 diff | `python3 scripts/release_diff.py --prev-ref v1.4.1 --to-version v1.4.2 --out eval/release_diff_v1.4.2.md --json eval/release_diff_v1.4.2.json` |
 | 인간 검수 승인 반영 | `python3 scripts/apply_human_golden.py --input eval/human_golden_quick30.csv --dry-run` |
 | 빠른 30건 검수 시트 재생성 | `python3 scripts/build_human_golden_quick30.py --check` |
 
@@ -149,10 +149,10 @@ ko-maltu-db/
 
 - **검수 시트**: `eval/human_golden_quick30.csv`·`.md` — 실전 핵심 말투 **10종 × 3건 = 30건**(`polite_warm`·`polite_neutral`·`formal_soft`·`casual_friend`·`casual_playful`·`casual_blunt`·`senior_blunt`·`customer_support`·`empathy_care`·`chat_short`). 전체 36말투 × 3건 = 108건 시트는 `eval/human_golden_candidates_styles_108.csv`·`.md`.
 - **승인 규칙**: CSV의 `approved` 열이 비어 있으면 절대 반영되지 않습니다. 사람이 `TRUE` 등으로 표시한 행만 `provenance: "human"`·`reviewed_by_native: true`가 됩니다(`--dry-run` 지원). 절차는 [eval/HUMAN_GOLDEN_GUIDE.md](eval/HUMAN_GOLDEN_GUIDE.md).
-- **감사 리포트**: [eval/QUALITY_AUDIT_v1.4.1.md](eval/QUALITY_AUDIT_v1.4.1.md) — v1.4.0→v1.4.1 전후 비교: `spoken` 자모 196→0, Track F `situation` 중복 39→0 · Track F `channel` `chat` 100, `situation`↔`channel` 불일치 47→0(오탐 1건 유지), `avoid_examples` 상위 끝맺음 597/301/299/279/276→117/102/102/106/105. `email` 311건 중 232건(74.6%) 인사·맺음말 완비(격식 6말투 228건 전부 `both`), 남은 누락 64건은 방언·캐릭터 말투, `style_shift: true` 1,011/1,040(97.2%). 이전 기준선은 [eval/QUALITY_AUDIT_v1.4.0.md](eval/QUALITY_AUDIT_v1.4.0.md)·[eval/QUALITY_AUDIT_v1.3.2.md](eval/QUALITY_AUDIT_v1.3.2.md).
+- **감사 리포트**: [eval/QUALITY_AUDIT_v1.4.2.md](eval/QUALITY_AUDIT_v1.4.2.md) — v1.4.1→v1.4.2 전후 비교: 쉼표 웃음 꼬리 **113→0건**, 잔여 `situation`↔`channel` 불일치 **38→0건**(`spoken` 5,582→5,592 · `chat` 4,973→4,963 · `email` 311), 비격식 이메일 4건 정비(`both` 232→233 · `none` 64→61 · 격식 6말투 228건 전부 `both` 유지), 누수 임계치 0.92 이상 **30→7쌍**(의도된 병렬 변이 7, 템플릿 준중복 0, 최고 유사도 0.9863→0.9630). 이전 기준선은 [eval/QUALITY_AUDIT_v1.4.1.md](eval/QUALITY_AUDIT_v1.4.1.md)·[eval/QUALITY_AUDIT_v1.4.0.md](eval/QUALITY_AUDIT_v1.4.0.md)·[eval/QUALITY_AUDIT_v1.3.2.md](eval/QUALITY_AUDIT_v1.3.2.md).
 - **회귀셋**: 실제 게임·소설 작성 중 사람이 고친 `ai_text → human_text` 쌍은 `data/human_regression/`에 추가합니다(현재 0건, [eval/HUMAN_REGRESSION_GUIDE.md](eval/HUMAN_REGRESSION_GUIDE.md)).
 - **벤치마크**: GPU가 없어 4B~8B 모델 점수는 [eval/BENCHMARK.md](eval/BENCHMARK.md)에 **TBD(미실행)** 그대로 두었습니다. 추정치를 채우지 않습니다.
-- **이메일 채널 경고**: `channel: "email"` 레코드는 대표 발화 1건 중심 설계라 인사·맺음말 누락을 하드 오류가 아닌 경고로 집계합니다. v1.4.1에서도 격식 6말투 이메일 228건은 인사·맺음말을 모두 갖췄고, 남은 경고는 방언·캐릭터 말투 비격식 이메일입니다.
+- **이메일 채널 경고**: `channel: "email"` 레코드는 대표 발화 1건 중심 설계라 인사·맺음말 누락을 하드 오류가 아닌 경고로 집계합니다. v1.4.2에서 격식 6말투 이메일 228건 전부와 일반 비격식 이메일 5건이 인사·맺음말을 모두 갖췄고(`both` 233/311), 남은 경고(누락 61건 · 한쪽만 17건)는 방언·캐릭터 말투 비격식 이메일입니다.
 - **메신저 자모 금지(규칙 14)**: `channel: "spoken"` 레코드의 발화에 `ㅋㅋ/ㅎㅎ/ㅠㅠ/ㅜㅜ`·`ㅇㅋ` 같은 메신저 표기가 있으면 하드 오류입니다. 메신저·문자 상황은 `channel: "chat"`으로 두고, 대면·통화 발화는 웃음·숨·감탄·자연스러운 종결로 씁니다.
 - **외부 제보**: 어색한 문장은 JSONL 편집·PR 없이 GitHub Issue Form(`.github/ISSUE_TEMPLATE/review-fix.yml`)으로 제보할 수 있습니다 — <https://github.com/haideloong-cyber/ko-maltu-db/issues/new?template=review-fix.yml>
 
@@ -160,14 +160,14 @@ ko-maltu-db/
 
 | 문서 | 내용 |
 | --- | --- |
-| [CHANGELOG.md](CHANGELOG.md) | v0.1.0~v1.4.1 버전별 패치노트·로드맵 연혁 |
+| [CHANGELOG.md](CHANGELOG.md) | v0.1.0~v1.4.2 버전별 패치노트·로드맵 연혁 |
 | [docs/DATA_REFERENCE.md](docs/DATA_REFERENCE.md) | 트랙·파일별 현황, provenance, 분포, 레코드 포맷·스키마 |
 | [docs/TOOLS.md](docs/TOOLS.md) | 검증·변환·평가·감사·릴리즈 도구 상세 사용법 |
 | [taxonomy.md](taxonomy.md) · [CONTRIBUTING.md](CONTRIBUTING.md) | 36종 말투 분류 체계·작성 기준, 기여·검수 가이드 |
 | [dataset_card/README.md](dataset_card/README.md) | Hugging Face Dataset Card (YAML `configs` 16종·사용법) |
 | [eval/RUBRIC.md](eval/RUBRIC.md) · [eval/HUMAN_GOLDEN_GUIDE.md](eval/HUMAN_GOLDEN_GUIDE.md) | 2계층 블라인드 평가 루브릭, 인간 검수 2단계 절차 |
-| [eval/LEAKAGE_REPORT.md](eval/LEAKAGE_REPORT.md) · [eval/QUALITY_AUDIT_v1.4.1.md](eval/QUALITY_AUDIT_v1.4.1.md) | 누수 감사 30쌍 분류, v1.4.0 → v1.4.1 품질 감사 비교 (이전 비교는 `eval/QUALITY_AUDIT_v1.4.0.md`) |
-| [eval/release_diff_v1.4.1.md](eval/release_diff_v1.4.1.md) | v1.4.0 → v1.4.1 데이터 diff (32개 파일 · 1,702레코드) |
+| [eval/LEAKAGE_REPORT.md](eval/LEAKAGE_REPORT.md) · [eval/QUALITY_AUDIT_v1.4.2.md](eval/QUALITY_AUDIT_v1.4.2.md) | 누수 감사 7쌍(의도된 병렬 변이) 분류, v1.4.1 → v1.4.2 품질 감사 비교 (이전 비교는 `eval/QUALITY_AUDIT_v1.4.1.md`) |
+| [eval/release_diff_v1.4.2.md](eval/release_diff_v1.4.2.md) | v1.4.1 → v1.4.2 데이터 diff (24개 파일 · 178레코드) |
 
 ## 라이선스 & 인용
 
@@ -182,7 +182,7 @@ ko-maltu-db/
   author  = {Kim, Jaehyeon (haideloong-cyber) and ko-maltu-db contributors},
   title   = {ko-maltu-db: Korean Everyday Speech Style Parallel Dataset},
   year    = {2026},
-  version = {v1.4.1},
+  version = {v1.4.2},
   license = {CC-BY-4.0},
   url     = {https://github.com/haideloong-cyber/ko-maltu-db}
 }

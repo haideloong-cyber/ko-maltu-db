@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ko-maltu-db v1.0.0 Train vs Eval Unseen 누수 감사 (표준 라이브러리만 사용).
+"""ko-maltu-db v1.4.2 Train vs Eval Unseen 누수 감사 (표준 라이브러리만 사용).
 
 두 가지 범위를 감사합니다.
 1. `sheets` — `data/sheets/virtual_sheets_train.jsonl`(80종) vs
@@ -524,10 +524,10 @@ def render_markdown_report(report: dict[str, Any]) -> str:
     """누수 감사 결과를 사람이 읽는 Markdown 리포트로 만든다 (--md)."""
     lines: list[str] = []
     add = lines.append
-    add("# ko-maltu-db v1.0.0 Train vs Eval Unseen 누수 감사 리포트")
+    add("# ko-maltu-db v1.4.2 Train vs Eval Unseen 누수 감사 리포트")
     add("")
     add(
-        f"- 임계치(threshold): **{report['threshold']}** (v1.0.0에서 기본값 0.99 → 0.92 하향)"
+        f"- 임계치(threshold): **{report['threshold']}** (기본값 0.99 → 0.92 하향, v1.0.0)"
     )
     add(f"- 임계치 초과 여부: **{report['threshold_exceeded']}**")
     add(f"- SFT 감사 소스: `{report['sft']['source']}`")
@@ -587,8 +587,10 @@ def render_markdown_report(report: dict[str, Any]) -> str:
             f"{n_punct + n_near}쌍**(문장부호만 다른 동일 문장 {n_punct} + 미세 어휘·조사 변형 준중복 {n_near})."
         )
         add(
-            "- 플래그된 쌍은 모두 완전 중복(exact overlap)이 아니다. v1.0.0에서는 문장을 강제로"
-            " 삭제·왜곡하지 않고 이 리포트로 투명하게 공개하며, 평가 시에는 이 쌍들의 스플릿 분리 여부를 고려한다."
+            "- 플래그된 쌍은 모두 완전 중복(exact overlap)이 아니다. 의도된 동일 상황 병렬 말투 변이는 그대로"
+            " 공개하고, v1.4.2에서 다른 트랙의 템플릿 준중복 23쌍(문장부호만 다른 동일 문장 3 + 미세 어휘·조사"
+            " 변형 준중복 20)은 어휘 변주가 아니라 실제 상황 디테일이 담긴 다른 표현으로 재작성해 임계치 0.92"
+            " 아래로 낮췄다(이전 30쌍 → 7쌍). 평가 시에는 남은 병렬 변이 쌍의 스플릿 분리 여부를 고려한다."
         )
     add("")
     add("## 4. 임계치 이상 전체 쌍 목록")
@@ -619,7 +621,7 @@ def render_markdown_report(report: dict[str, Any]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="ko-maltu-db v1.0.0 Train vs Eval Unseen 누수 감사")
+    ap = argparse.ArgumentParser(description="ko-maltu-db v1.4.2 Train vs Eval Unseen 누수 감사")
     ap.add_argument("--data-dir", type=Path, default=DATA_DIR)
     ap.add_argument(
         "--sft-train",

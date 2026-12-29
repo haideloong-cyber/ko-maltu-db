@@ -57,7 +57,7 @@
 | 26 | `g2822_empathy_care` | `empathy_care` | generative | spoken | daily | 주말에 다녀온 카페를 친구에게 추천하는 상황 |  |  |
 | 27 | `g0078_empathy_care` | `empathy_care` | generative | chat | comfort | 힘든 일을 겪은 친구의 이야기를 들어 주는 상황 |  |  |
 | 28 | `s0035_chat_short` | `chat_short` | rewrite | chat | request | 밤늦게 친구가 급하게 도와달라고 연락해서 바로 답하는 상황 |  |  |
-| 29 | `g4243_chat_short` | `chat_short` | generative | spoken | request | 통화 중 다른 전화가 온 상황 |  |  |
+| 29 | `g1034_chat_short` | `chat_short` | generative | spoken | inquiry | 식당에서 결제한 뒤 현금영수증 발급을 요청하는 상황 |  |  |
 | 30 | `g2277_chat_short` | `chat_short` | generative | chat | refusal | 이웃이 반려동물을 며칠 돌봐 달라고 해서 거절하는 상황 |  |  |
 
 ## `polite_warm` (3건) — 따뜻한 존댓말 — 일상 부탁·문의·감사
@@ -176,7 +176,7 @@
 - 출처: `data/generative/native_ko_batch1.jsonl`
 - 관계: 거래처 · 감정: 정중함
 - 상황: 사업 제안 메일을 정중히 거절하는 상황
-- 현재 대사(`current_text`): **제안 고마워! 근데 이번 건은 나는 어려울 것 같아.**
+- 현재 대사(`current_text`): **안녕하세요, 담당자님. 좋은 제안 주셔서 고마워요. 다만 이번 건은 저희 쪽 사정으로 어려울 것 같아요. 너그럽게 이해해 주세요.**
 - 피해야 할 표현: `사업 제안 메일을 정중히 거절하는 상황인 것으로 파악됩니다.` / `사업 제안 메일을 정중히 거절하는 상황을 공유드립니다. 너른 양해를 부탁드립니다.`
 - 승인 칸: `approved`=[ ] · `edited_text`= · `reviewer`= · `review_notes`=
 
@@ -206,7 +206,7 @@
 - 출처: `data/generative/native_ko_batch1.jsonl`
 - 관계: 거래처 담당자 · 감정: 정중함
 - 상황: 새로 거래하게 된 업체 담당자에게 첫 인사 메일을 쓰는 상황
-- 현재 대사(`current_text`): **안녕하세요! 앞으로 같이 일하게 됐어요. 잘 부탁드립니다.**
+- 현재 대사(`current_text`): **안녕하세요, 담당자님! 이번에 함께 일하게 됐어요. 앞으로 편하게 소통해요. 잘 부탁드려요!**
 - 피해야 할 표현: `이 부분은 거래처 첫 인사 메일 관련 규정에 따라 처리됩니다. 정확한 내용은 공지사항을 참고해 주세요.` / `새로 거래하게 된 업체 담당자에게 첫 인사 메일을 쓰는 상황을 접수하였습니다. 건강하고 평안하시길 바랍니다.`
 - 승인 칸: `approved`=[ ] · `edited_text`= · `reviewer`= · `review_notes`=
 
@@ -248,7 +248,7 @@
 - 관계: 학원 상담팀 · 감정: 솔직함
 - 상황: 등록한 온라인 강의를 취소하고 환불받을 수 있는지 학원에 문의하는 상황
 - 원문(`base_text`): 신청한 온라인 강의를 환불받을 수 있을까요?
-- 현재 대사(`current_text`): **신청한 강의 환불하려고 해. 방법 알려 줘라.**
+- 현재 대사(`current_text`): **안녕하세요. 신청한 온라인 강의를 환불하려고 한다. 절차가 어떻게 되는지 알려 다오.**
 - 피해야 할 표현: `신청한 강의 환불을 진행하려고 해. 방법 알려 줘라.` / `등록한 온라인 강의를 취소하고 환불받을 수 있는지 학원에 문의하는 상황 관련 문의는 접수되었으며, 담당자 확인 후 회신드릴 예정입니다.`
 - 승인 칸: `approved`=[ ] · `edited_text`= · `reviewer`= · `review_notes`=
 
@@ -342,13 +342,13 @@
 - 피해야 할 표현: `긴급 상황 확인. 즉시 출동.`
 - 승인 칸: `approved`=[ ] · `edited_text`= · `reviewer`= · `review_notes`=
 
-### 2. `g4243_chat_short` — generative · spoken · request / 짧은 대기 요청
+### 2. `g1034_chat_short` — generative · spoken · inquiry / 현금영수증 문의
 
-- 출처: `data/generative/short_reactions_v9.jsonl`
-- 관계: 업무 동료 · 감정: 급함 · 지역: standard
-- 상황: 통화 중 다른 전화가 온 상황
-- 현재 대사(`current_text`): **잠깐.**
-- 피해야 할 표현: `통화 중 다른 전화가 온 상황이 발생하여 보고드립니다. 자세한 내용은 담당자에게 문의해 주시기 바랍니다.` / `통화 중 다른 전화가 온 상황이라는 상황에 대해서 저는 인지를 하고 있습니다.`
+- 출처: `data/generative/native_ko_batch3.jsonl`
+- 관계: 식당 · 감정: 담백함
+- 상황: 식당에서 결제한 뒤 현금영수증 발급을 요청하는 상황
+- 현재 대사(`current_text`): **현금영수증 되나요?**
+- 피해야 할 표현: `식당에서 결제한 뒤 현금영수증 발급을 요청하는 상황이오니 참고 부탁드립니다.` / `식당에서 결제한 뒤 현금영수증 발급을 요청하는 상황에 대해 조치가 필요합니다. 확인 후 회신해 주시기 바랍니다.`
 - 승인 칸: `approved`=[ ] · `edited_text`= · `reviewer`= · `review_notes`=
 
 ### 3. `g2277_chat_short` — generative · chat · refusal / 반려동물 돌봄 부탁 거절

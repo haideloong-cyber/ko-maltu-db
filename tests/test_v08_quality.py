@@ -153,9 +153,10 @@ class DpoRebalanceV08Tests(unittest.TestCase):
         # v0.7.0의 유형별 100쌍에서 대폭 증강
         # v1.4.0 이메일 인사·맺음말 정비로 wrong_addressing +1 · ending_mismatch -1 (합계 8,581 유지)
         # v1.4.1 spoken 자모·Track F·channel·avoid_examples 정리로 taboo_word +2 · modern_slang +1 · ending_mismatch -3 (합계 8,581 유지)
-        self.assertEqual(by_type["wrong_addressing"], 1487)
+        # v1.4.2 비격식 이메일·준중복 재작성으로 wrong_addressing -1 · modern_slang +1 (합계 8,581 유지)
+        self.assertEqual(by_type["wrong_addressing"], 1486)
         self.assertEqual(by_type["taboo_word"], 2459)
-        self.assertEqual(by_type["modern_slang"], 2458)
+        self.assertEqual(by_type["modern_slang"], 2459)
         self.assertEqual(by_type["ending_mismatch"], 2177)
         self.assertEqual(sum(by_type[t] for t in DPO.SHEET_VIOLATION_TYPES), 8581)
 
@@ -253,11 +254,11 @@ class AuditLeakageV08Tests(unittest.TestCase):
         self.assertEqual(r["threshold"], 0.92)
         self.assertTrue(r["threshold_exceeded"])
         self.assertEqual(r["sheets"]["flagged_count"], 0)
-        # v1.4.0 이메일 인사·맺음말 정비로 준중복 2쌍이 임계치 아래로 내려가 32→30쌍
-        self.assertEqual(r["sft"]["flagged_count"], 30)
+        # v1.4.2 준중복 23쌍을 실제 상황 디테일로 재작성해 30→7쌍(전부 의도된 동일 상황 병렬 말투 변이)
+        self.assertEqual(r["sft"]["flagged_count"], 7)
         self.assertEqual(r["sft"]["classification_summary"]["parallel_style_variation"]["count"], 7)
-        self.assertEqual(r["sft"]["classification_summary"]["punctuation_only_repetition"]["count"], 3)
-        self.assertEqual(r["sft"]["classification_summary"]["near_duplicate_template_repetition"]["count"], 20)
+        self.assertEqual(r["sft"]["classification_summary"]["punctuation_only_repetition"]["count"], 0)
+        self.assertEqual(r["sft"]["classification_summary"]["near_duplicate_template_repetition"]["count"], 0)
         for name in ("sheets", "sft"):
             rep = r[name]
             self.assertEqual(rep["exact_overlap"]["count"], 0)
@@ -284,7 +285,7 @@ class AuditLeakageV08Tests(unittest.TestCase):
         # SFT 재구성 = sample_line 80 + 배정 chosen 8802 / 20 + 1838 (v1.3.1 relabel 반영)
         self.assertEqual(r["sft"]["train_count"], 8882)
         self.assertEqual(r["sft"]["eval_count"], 1858)
-        self.assertAlmostEqual(r["sft"]["max_similarity"], 0.9863, places=3)
+        self.assertAlmostEqual(r["sft"]["max_similarity"], 0.9630, places=3)
         self.assertIn("reconstructed_from_data", r["sft"]["source"])
 
     def test_threshold_crossing_flags_warning(self):
@@ -294,7 +295,7 @@ class AuditLeakageV08Tests(unittest.TestCase):
         # 0.90~0.95 범위 CLI 임계치도 동작한다
         rep90 = AL.build_report(DATA, threshold=0.90)
         self.assertEqual(rep90["threshold"], 0.90)
-        self.assertGreaterEqual(rep90["sft"]["flagged_count"], 32)
+        self.assertGreaterEqual(rep90["sft"]["flagged_count"], 19)  # v1.4.2: 0.90 기준 19쌍
 
     def test_audit_corpus_exact_and_ngram(self):
         rep = AL.audit_corpus(

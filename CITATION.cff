@@ -132,14 +132,33 @@ abstract: >-
   translationese variants each, leaving 117/102/102/106/105 (every ending frame
   otherwise capped at <=120, max 121 for a protected v0.9 keyword frame), with
   uniqueness 20,189 and max duplicate 2 preserved.
+  v1.4.2 is a naturalness and leakage-cleanup release (record count, file count
+  and provenance unchanged: 10,866 records, 39 data files, all synthetic_edited,
+  human 0). The awkward comma-laughter tails left by v1.4.1 (", 하하." style
+  filler in 113 spoken records: 87 single records + 26 multiturn turns) were
+  rewritten one by one in context (0 remaining). Residual situation/channel
+  mismatches were resolved: 14 group-chat/chatting situations (club group chat
+  greeting, dental appointment chat check) moved spoken -> chat, and 24
+  face-to-face/phone situations (elevator greeting, phone call to parents,
+  wrong-number apology, restaurant in-person order/receipt/menu talk) moved
+  chat -> spoken, with the four records that still carried messenger jamo
+  rewritten into spoken wording. Four informal email records (a first-greeting
+  mail to a new partner contact, a polite business-proposal rejection mail, and
+  two senior_blunt inquiry mails whose "방법 알려 줘라" wording was inappropriate)
+  were rewritten. The train/eval_unseen near-duplicate template pairs (20
+  near_duplicate + 3 punctuation_only) were rewritten with real situational
+  detail, lowering flagged pairs at threshold 0.92 from 30 to 7 (the 7 intended
+  parallel_style_variation pairs; max similarity 0.9863 -> 0.9630, char3
+  containment 92.07% -> 91.97%). The leakage report header/body was updated
+  from v1.0.0 to v1.4.2.
 authors:
   - family-names: Kim
     given-names: Jaehyeon
     alias: haideloong-cyber
     website: "https://github.com/haideloong-cyber"
 license: CC-BY-4.0
-version: 1.4.1
-date-released: 2026-12-28
+version: 1.4.2
+date-released: 2026-12-29
 url: "https://github.com/haideloong-cyber/ko-maltu-db"
 repository-code: "https://github.com/haideloong-cyber/ko-maltu-db"
 identifiers:
