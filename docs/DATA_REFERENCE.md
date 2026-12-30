@@ -1,12 +1,12 @@
-# ko-maltu-db 데이터 레퍼런스 (v1.6.0)
+# ko-maltu-db 데이터 레퍼런스 (v1.6.1)
 
 이 문서는 `README.md`에서 분리한 상세 데이터 레퍼런스입니다. 버전별 변경 기록은 [CHANGELOG.md](../CHANGELOG.md), 도구 사용법은 [TOOLS.md](TOOLS.md), 저장소 첫 안내는 [README.md](../README.md)를 참고하세요.
 
-- 현재 데이터: **v1.6.0** · **10,866건** · 데이터 JSONL **39개** · 캐릭터 시트 **100종** · 36종 말투 · 16개 도메인 · 299개 상황
+- 현재 데이터: **v1.6.1** (데이터 내용은 v1.6.0과 동일 — v1.6.1은 쇼케이스·스킬 번들 릴리즈) · **10,866건** · 데이터 JSONL **39개** · 캐릭터 시트 **100종** · 36종 말투 · 16개 도메인 · 299개 상황
 - `provenance`: `human` **108건 (1.0%)** · `synthetic_edited` **10,758건 (99.0%)** · `synthetic_raw` 0건 — 최초 36개 전 스타일 108건 사람 검수 골든셋 포함 (`human: 108 / synthetic_edited: 10,758`, 캐릭터 시트 100종은 전부 `synthetic_edited`)
 - 최신 품질 감사: [eval/QUALITY_AUDIT_v1.6.0.md](../eval/QUALITY_AUDIT_v1.6.0.md) · [eval/audit_v1_6_0_summary.json](../eval/audit_v1_6_0_summary.json) · [eval/release_diff_v1.6.0.md](../eval/release_diff_v1.6.0.md) · `scripts/migrate_v1_6_0.py`(`--check` 멱등) · `scripts/audit_v1_6_0.py` (이전 감사는 `eval/archive/`)
 
-## 데이터 현황 (v1.6.0)
+## 데이터 현황 (v1.6.1)
 
 ### 트랙 요약 (3트랙 + v1.1.0 신규 3트랙)
 

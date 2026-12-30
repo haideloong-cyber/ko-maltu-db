@@ -471,21 +471,21 @@ class ArtifactV144Tests(unittest.TestCase):
 class ReleaseV144Tests(unittest.TestCase):
     def test_version_bumped_to_1_4_4_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.6.0", citation)
+        self.assertIn("version: 1.6.1", citation)
         self.assertIn("date-released: 2026-12-30", citation)
         self.assertIn("v1.4.4 is a small-cleanup and HF-packaging release", citation)
         self.assertIn("v1.4.3 is a mode-collapse and avoid-frame redistribution release", citation)
         self.assertIn("v1.5.0 is the first human-reviewed golden-set release", citation)
         self.assertEqual(citation.count("v1.4.4 is a small-cleanup and HF-packaging release"), 1)
-        self.assertIn('version = "1.6.0"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.6.1"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
 
-        self.assertEqual(ko_maltu.__version__, "1.6.0")
+        self.assertEqual(ko_maltu.__version__, "1.6.1")
         import export_game_prompts as GP
 
-        self.assertEqual(GP.DATA_VERSION, "v1.6.0")
+        self.assertEqual(GP.DATA_VERSION, "v1.6.1")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.6.0")
+        self.assertEqual(sample["data_version"], "v1.6.1")
         self.assertEqual(sample["prompt_count"], 12)
         regenerated = GP.generate_presets(
             split="all", sheet_ids=GP.SAMPLE_SHEET_IDS.split(","), examples_count=4, seed=42
@@ -496,8 +496,8 @@ class ReleaseV144Tests(unittest.TestCase):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         for needle in (
             "v1.5.3",
-            "version-v1.6.0-blue",
-            "## 현재 규모 (v1.6.0)",
+            "version-v1.6.1-blue",
+            "## 현재 규모 (v1.6.1)",
             "QUALITY_AUDIT_v1.6.0.md",
             "release_diff_v1.6.0.md",
             "dpo_train_balanced.part1.jsonl",
@@ -506,7 +506,7 @@ class ReleaseV144Tests(unittest.TestCase):
             self.assertIn(needle, readme, needle)
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         headings = [ln for ln in changelog.splitlines() if ln.startswith("## ")]
-        self.assertTrue(headings[0].startswith("## v1.6.0"), headings[0])
+        self.assertTrue(headings[0].startswith("## v1.6.1"), headings[0])
         self.assertEqual(changelog.count("## v1.4.4 "), 1)
         self.assertEqual(changelog.count("## v1.6.0 "), 1)
         self.assertIn("최신 데이터 버전: **v1.6.0**", changelog)
@@ -522,9 +522,9 @@ class ReleaseV144Tests(unittest.TestCase):
         self.assertIn("dpo_train_balanced.part1.jsonl", tools)
         card = (ROOT / "dataset_card" / "README.md").read_text(encoding="utf-8")
         for needle in (
-            "(v1.6.0,",
-            "버전 `v1.6.0`",
-            "version = {v1.6.0}",
+            "(v1.6.1,",
+            "버전 `v1.6.1`",
+            "version = {v1.6.1}",
             "dpo_train_balanced.part1.jsonl",
             "cat dpo_train_balanced.part*.jsonl > dpo_train_balanced.jsonl",
             "## v1.4.4 방언 `region` 누락 보강",

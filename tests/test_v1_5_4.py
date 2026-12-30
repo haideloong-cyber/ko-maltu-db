@@ -421,10 +421,10 @@ class TestLeakageAndDocs(unittest.TestCase):
             self.assertIn(needle, readme, needle)
 
     def test_version_docs_155_current(self):
-        self.assertIn('version = "1.6.0"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-        self.assertIn('__version__ = "1.6.0"', (ROOT / "ko_maltu" / "__init__.py").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.6.1"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('__version__ = "1.6.1"', (ROOT / "ko_maltu" / "__init__.py").read_text(encoding="utf-8"))
         cit = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.6.0", cit)
+        self.assertIn("version: 1.6.1", cit)
         self.assertIn("v1.6.0 is a Cycle 9", cit)
         ch = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         self.assertEqual(ch.count("## v1.5.4 "), 1)
@@ -434,7 +434,7 @@ class TestLeakageAndDocs(unittest.TestCase):
         card = (ROOT / "dataset_card" / "README.md").read_text(encoding="utf-8")
         self.assertEqual(card.count("## v1.5.4 "), 1)
         self.assertEqual(card.count("## v1.5.5 "), 1)
-        for needle in ("(v1.6.0,", "버전 `v1.6.0`", "version = {v1.6.0}", "DPO_SHA", "human: 108 / synthetic_edited: 10,758"):
+        for needle in ("(v1.6.1,", "버전 `v1.6.1`", "version = {v1.6.1}", "DPO_SHA", "human: 108 / synthetic_edited: 10,758"):
             if needle == "DPO_SHA":
                 self.assertIn(DPO_SHA256[:12], card)
             else:
@@ -443,18 +443,18 @@ class TestLeakageAndDocs(unittest.TestCase):
             txt = (ROOT / fn).read_text(encoding="utf-8")
             self.assertIn("1.6.0", txt, fn)
         ref = (ROOT / "docs" / "DATA_REFERENCE.md").read_text(encoding="utf-8")
-        for needle in ("(v1.6.0)", "human: 108 / synthetic_edited: 10,758", "QUALITY_AUDIT_v1.5.4.md"):
+        for needle in ("(v1.6.1)", "human: 108 / synthetic_edited: 10,758", "QUALITY_AUDIT_v1.5.4.md"):
             self.assertIn(needle, ref, needle)
         tools = (ROOT / "docs" / "TOOLS.md").read_text(encoding="utf-8")
-        for needle in ("(v1.6.0)", "migrate_v1_5_4.py", "audit_v1_5_4.py", DPO_SHA256[:12], "92.22%", "80.48%", "22.31%", "12.03%"):
+        for needle in ("(v1.6.1)", "migrate_v1_5_4.py", "audit_v1_5_4.py", DPO_SHA256[:12], "92.22%", "80.48%", "22.31%", "12.03%"):
             self.assertIn(needle, tools, needle)
         ex = (ROOT / "examples" / "README.md").read_text(encoding="utf-8")
-        self.assertIn("data_version: v1.6.0", ex)
+        self.assertIn("data_version: v1.6.1", ex)
         nb = (ROOT / "examples" / "quickstart_colab.ipynb").read_text(encoding="utf-8")
         self.assertIn(DPO_SHA256, nb)
-        self.assertIn("v1.6.0", nb)
+        self.assertIn("v1.6.1", nb)
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample.get("data_version"), "v1.6.0")
+        self.assertEqual(sample.get("data_version"), "v1.6.1")
         self.assertEqual(sample.get("prompt_count"), 12)
 
     def test_charts_155(self):
@@ -462,9 +462,9 @@ class TestLeakageAndDocs(unittest.TestCase):
             svg = (ROOT / "docs" / "assets" / name).read_text(encoding="utf-8")
             self.assertIn("<svg", svg, name)
         for name in ("style_distribution.svg", "provenance_coverage.svg", "quality_trajectory.svg"):
-            self.assertIn("v1.6.0", (ROOT / "docs" / "assets" / name).read_text(encoding="utf-8"), name)
+            self.assertIn("v1.6.1", (ROOT / "docs" / "assets" / name).read_text(encoding="utf-8"), name)
         traj = (ROOT / "docs" / "assets" / "quality_trajectory.svg").read_text(encoding="utf-8")
-        self.assertIn("v1.3.2 → v1.6.0", traj)
+        self.assertIn("v1.3.2 → v1.6.1", traj)
         self.assertIn("734", traj)
         proc = subprocess.run([sys.executable, str(ROOT / "scripts" / "generate_charts.py"), "--check"], capture_output=True, text=True, cwd=str(ROOT))
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)

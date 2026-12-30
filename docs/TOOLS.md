@@ -1,9 +1,21 @@
-# ko-maltu-db 도구 가이드 (v1.6.0)
+# ko-maltu-db 도구 가이드 (v1.6.1)
 
 이 문서는 `README.md`에서 분리한 상세 도구 사용법입니다. 현재 데이터 규모·빠른 시작은 [README.md](../README.md), 데이터 구성·포맷은 [DATA_REFERENCE.md](DATA_REFERENCE.md), 버전별 변경 기록은 [CHANGELOG.md](../CHANGELOG.md)를 참고하세요.
 
 - 검증·테스트 기준: `python3 scripts/validate.py` → `OK: 10866 records across 39 file(s)` · `python3 -m unittest discover -s tests` · `sha256sum -c data/SHA256SUMS`(41개 파일)
 - 데이터 10,866건(데이터 JSONL 39개) + 캐릭터 시트 100종 · `human: 108` (36개 전 스타일 × 3건 · 원문 통과 94 + 직접 수정 14) / `synthetic_edited: 10,758` — 최초 36개 전 스타일 108건 사람 검수 골든셋 포함
+
+## 쇼케이스 · 스킬 번들 도구 (v1.6.1)
+
+```bash
+python3 scripts/build_showcase.py             # docs/assets/style_before_after_showcase.gif · style_gallery_36.png · docs/SHOWCASE.md
+python3 scripts/build_showcase.py --check     # 저장 산출물과 바이트 일치 확인 (Pillow·한글 폰트 필요, SHOWCASE.md만은 --md-only)
+python3 scripts/build_skill_bundle.py         # dist/skills/ko-maltu-db-skills-v1.6.1.zip (111엔트리 · 결정적 ZIP)
+python3 scripts/build_skill_bundle.py --check # 저장 ZIP과 바이트 일치 확인
+```
+
+- `scripts/build_showcase.py`: 사람 검수(`provenance: "human"`) 리라이트 36건(36말투 × 1건) 원문으로 GIF(대표 12말투 · 1000×600 · 60프레임) · 갤러리 PNG(36말투 전체 · 1800×4740) · `docs/SHOWCASE.md`를 생성합니다(`--md-only`는 표준 라이브러리만).
+- `scripts/build_skill_bundle.py`: `data/sheets/` 100시트 + 36말투 규칙 + 사람 검수 예시를 Claude(`SKILL.md`·`CLAUDE.md`·`sheets/cs001~cs100.md`) · ChatGPT(`INSTRUCTIONS.md`·`ko_maltu_100_sheets.md/.json`) · Cursor(`.cursorrules`·`.cursor/rules/ko-maltu-style.mdc`) + `styles/36_styles.md/.json` + `index.json`(100시트 × 36말투)로 묶은 결정적 ZIP을 만듭니다(표준 라이브러리만 · 고정 타임스탬프 2026-12-30).
 
 ## 얇은 Python 래퍼·CLI (v1.1.0)
 
@@ -38,7 +50,7 @@ print(bundle["taboo_words"], bundle["avoid_words"])
 
 ```bash
 python3 scripts/validate.py              # 6트랙 자동 라우팅 검증 · 0 errors면 통계 출력 (v1.2.0 경고는 비치명)
-python3 -m unittest discover -s tests -v # 단위 테스트 전체 (v1.6.0 tests/test_v1_6_0.py · tests/test_v1_5_9.py · tests/test_v1_5_8.py · tests/test_v1_5_7.py 포함 · tests/test_v1_5_6.py · tests/test_v1_5_5.py · tests/test_v1_5_4.py · tests/test_v1_5_3.py · tests/test_v1_5_2.py 포함)
+python3 -m unittest discover -s tests -v # 단위 테스트 전체 (v1.6.1 tests/test_showcase_and_skills.py · tests/test_v1_6_0.py · tests/test_v1_5_9.py · tests/test_v1_5_8.py · tests/test_v1_5_7.py 포함 · tests/test_v1_5_6.py · tests/test_v1_5_5.py · tests/test_v1_5_4.py · tests/test_v1_5_3.py · tests/test_v1_5_2.py 포함)
 ```
 
 `validate.py`는 3개 스키마의 `type`, `required`, `enum`, `minLength`, `maxLength`, `pattern`, `items`, `minItems`, `maxItems`, `uniqueItems`, `additionalProperties`를 모두 실제로 검증합니다. 트랙 A는 추가로 중복 `id`·`(group_id, style)`·`text`, `base_text == text`, 그룹 내 `domain`/`category`/`situation`/`base_text` 일관성을 검사합니다(`relationship` 가변성은 의도된 설계로 제외). 트랙 B·C는 중복 `id`·중복 `text`, 번역투 금지어, `verified: true`, 트랙 C의 턴 번호 연속성·화자 A/B 교대까지 검사하며, 트랙을 넘어 `id`·발화 `text`가 겹치지 않는지도 확인합니다. `validate.py`는 폴더 구조를 보고 자동으로 라우팅합니다(`data/generative/`→생성형, `data/multiturn/`→멀티턴, 그 외→리라이트). v1.0.0부터는 **교차 검증 규칙 3종**(반말 어미+높임 호칭 충돌, 금기어·허용/금지 어미 불일치, `max_sentence_chars` 초과)도 함께 검사합니다. 함수 단위: `find_informal_honorific_conflicts(text, style=)` · `find_ending_rule_conflicts(sheet)` · `validate_constrained_text(...)` · `validate_record_against_sheet(rec, sheet)`.
@@ -257,7 +269,7 @@ python3 scripts/export_game_prompts.py --sheet-ids cs001,cs006,cs016,cs025,cs031
 
 - 캐릭터 시트 렌더링 + 같은 `style`의 실제 대사 예시 3~5개(기본 4개; rewrite 트랙 우선, 서로 다른 상황 `group_id`에서 결정적 선택) + 출력 규칙(호칭·허용/금지 종결어미·금기어·최대 길이)을 하나의 `system_prompt`로 묶습니다.
 - 출력 JSON: `schema: "ko-maltu-db-game-prompts"`, `prompts[]`에 `sheet_id`·`split`·`style`·`rules`·`few_shot_examples`·`system_prompt`. `--md-out`으로 Markdown 미리보기도 가능합니다. Unity/Unreal/Godot의 system prompt 또는 LLM API에 파인튜닝 없이 바로 사용합니다.
-- 추적 샘플 `examples/game_prompts_sample.json`: 12시트(train/eval_unseen 혼합) × 4예시, 약 54KB(`prompt_count: 12`, `data_version: v1.6.0`). `dist/`는 `.gitignore` 대상이므로 샘플은 `examples/`에 둡니다. `--out` 기본값은 하위 호환을 위해 `dist/game_prompts.json`을 유지합니다.
+- 추적 샘플 `examples/game_prompts_sample.json`: 12시트(train/eval_unseen 혼합) × 4예시, 약 54KB(`prompt_count: 12`, `data_version: v1.6.1`). `dist/`는 `.gitignore` 대상이므로 샘플은 `examples/`에 둡니다. `--out` 기본값은 하위 호환을 위해 `dist/game_prompts.json`을 유지합니다.
 
 ### 릴리즈 diff 자동화 (`scripts/release_diff.py`, v1.0.0)
 
@@ -301,7 +313,7 @@ sft = load_dataset("haideloong-cyber/ko-maltu-db", "sft_openai")        # sft_op
 rub = load_dataset("haideloong-cyber/ko-maltu-db", "unseen_60_rubric")   # unseen_60_rubric.jsonl (eval)
 ```
 
-- **HF `configs` 16종 (v1.2.0 갱신, v1.6.0 기준 유지)**: `default` · `generative` · `multiturn` · `long_horizon_v11`(26대화 · 240턴) · `emotion_matrix_v11`(100) · `noise_oof_defense_v11`(100) · `character_sheets_train` · `character_sheets_eval_unseen` · `sft_openai` · `sft_sharegpt` · `sft_sheet_train_openai` · `sft_sheet_eval_unseen_openai` · `dpo_stage1_translationese` · `dpo_stage2_sheet_compliance` · `dpo_eval_unseen_balanced` · `unseen_60_rubric`. 실제 HF 저장소 루트에 올라가 있는 JSONL 16개와 1:1입니다. v1.4.4에서 추가한 `dpo_train_balanced.part1~3.jsonl`은 병합용 분할 조각이라 `configs`에 넣지 않았습니다(v1.5.1에서 역할 반전 978건, v1.5.2에서 잔여 95건 교정을 반영해 내용·SHA256을 갱신). 전체 표와 행 수는 `dataset_card/README.md`(→ `dist/README.md`)에 있습니다.
+- **HF `configs` 16종 (v1.2.0 갱신, v1.6.1 기준 유지)**: `default` · `generative` · `multiturn` · `long_horizon_v11`(26대화 · 240턴) · `emotion_matrix_v11`(100) · `noise_oof_defense_v11`(100) · `character_sheets_train` · `character_sheets_eval_unseen` · `sft_openai` · `sft_sharegpt` · `sft_sheet_train_openai` · `sft_sheet_eval_unseen_openai` · `dpo_stage1_translationese` · `dpo_stage2_sheet_compliance` · `dpo_eval_unseen_balanced` · `unseen_60_rubric`. 실제 HF 저장소 루트에 올라가 있는 JSONL 16개와 1:1입니다. v1.4.4에서 추가한 `dpo_train_balanced.part1~3.jsonl`은 병합용 분할 조각이라 `configs`에 넣지 않았습니다(v1.5.1에서 역할 반전 978건, v1.5.2에서 잔여 95건 교정을 반영해 내용·SHA256을 갱신). 전체 표와 행 수는 `dataset_card/README.md`(→ `dist/README.md`)에 있습니다.
 
 ### 인간 검수 골든 시트 & `provenance: human` 반영 (v1.0.1)
 

@@ -422,13 +422,24 @@ abstract: >-
   dpo_train_balanced.jsonl SHA256 is now f4a5effb... (23,694 pairs,
   36,888,906 bytes; three byte-exact parts 8,068/7,956/7,670 lines,
   MATCH: True).
+  v1.6.1 is a data-unchanged showcase and skill-bundle release (records,
+  files, sheets, provenance and checksums identical to v1.6.0: 10,866
+  records, 39 data files, 100 sheets, human 108 / synthetic_edited 10,758;
+  dpo_train_balanced.jsonl SHA256 f4a5effb... unchanged). It adds a 36-style
+  Before -> After showcase built verbatim from the 36 human-reviewed rewrite
+  records (docs/SHOWCASE.md, docs/assets/style_before_after_showcase.gif,
+  docs/assets/style_gallery_36.png) and a one-click skill bundle ZIP for
+  Claude, ChatGPT and Cursor (100 character-sheet prompt cards, 36 style
+  rules, index.json of 100 sheets x 36 styles; dist/skills/
+  ko-maltu-db-skills-v1.6.1.zip), generated deterministically by
+  scripts/build_showcase.py and scripts/build_skill_bundle.py.
 authors:
   - family-names: Kim
     given-names: Jaehyeon
     alias: haideloong-cyber
     website: "https://github.com/haideloong-cyber"
 license: CC-BY-4.0
-version: 1.6.0
+version: 1.6.1
 date-released: 2026-12-30
 url: "https://github.com/haideloong-cyber/ko-maltu-db"
 repository-code: "https://github.com/haideloong-cyber/ko-maltu-db"

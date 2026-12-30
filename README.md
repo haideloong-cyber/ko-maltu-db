@@ -4,7 +4,7 @@
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/haideloong-cyber/ko-maltu-db/blob/main/examples/quickstart_colab.ipynb)
 ![Validate Dataset](https://github.com/haideloong-cyber/ko-maltu-db/actions/workflows/validate.yml/badge.svg)
-![version](https://img.shields.io/badge/version-v1.6.0-blue)
+![version](https://img.shields.io/badge/version-v1.6.1-blue)
 ![license](https://img.shields.io/badge/data-CC--BY--4.0-green)
 ![code](https://img.shields.io/badge/code-MIT-blue)
 [![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97-Hugging%20Face-yellow)](https://huggingface.co/datasets/haideloong-cyber/ko-maltu-db)
@@ -13,9 +13,22 @@ LLM·챗봇·게임·창작 도구가 **번역투 없는 진짜 한국어 일상
 같은 의도를 36종 말투로 나란히 담은 **리라이트 5,000건**, 상황·의도에서 곧바로 대사를 만드는 **생성형 4,600건**, 감정·긴장에 따라 말투가 흔들리는 **멀티턴 1,040대화(3,312턴)**에 긴 호흡·감정 변주·거친 입력 방어 트랙과 **가상 캐릭터 시트 100종**을 더해 총 **10,866건 · 데이터 JSONL 39개**입니다.
 최초로 **36개 전 스타일 108건 사람 검수 골든셋**을 포함합니다 — 108건은 `provenance: "human"`(원문 통과 94건 + 직접 수정 14건, `reviewed_by_native: true`), 나머지 10,758건은 정직하게 `provenance: "synthetic_edited"`로 태깅되어 있습니다(**`human: 108 / synthetic_edited: 10,758`**). 데이터·문서 **CC-BY-4.0**, 코드·스키마 **MIT**로 상업적 이용도 가능합니다.
 
+### 36가지 말투 Before → After — 한눈에 보기
+
+![36가지 말투 Before → After](docs/assets/style_before_after_showcase.gif)
+
+사람이 직접 검수한 `human` 108건 골든셋에서 뽑은 **36개 말투 전부**의 Before(건조한 표준문) → After(말투 적용) 예시입니다. 같은 뜻이 말투에 따라 이렇게 달라집니다 — 전체 표: [docs/SHOWCASE.md](docs/SHOWCASE.md) · 전체 포스터: [docs/assets/style_gallery_36.png](docs/assets/style_gallery_36.png)
+
+### 바로 쓰기 — 100시트 원클릭 스킬 ZIP
+
+- **Claude · ChatGPT · Cursor**: [`ko-maltu-db-skills-v1.6.1.zip`](https://github.com/haideloong-cyber/ko-maltu-db/releases/download/v1.6.1/ko-maltu-db-skills-v1.6.1.zip) — 캐릭터 시트 100종(프롬프트 카드 100장) + 36개 말투 규칙 + 사람 검수 few-shot을 1분 만에 붙이는 번들(압축 255KB · 설치법은 번들 안 `README.md`)
+- 다시 만들기: `python3 scripts/build_skill_bundle.py` · 쇼케이스: `python3 scripts/build_showcase.py`
+
+> **v1.6.1**은 **데이터 무변경 쇼케이스 · 스킬 번들 릴리즈**입니다 — ① 36개 말투 Before → After 쇼케이스([docs/SHOWCASE.md](docs/SHOWCASE.md)): 대표 12말투 애니메이션 GIF + 36말투 전체 갤러리 PNG, ② 100시트 원클릭 스킬 ZIP(`dist/skills/ko-maltu-db-skills-v1.6.1.zip`): Claude `SKILL.md`·`CLAUDE.md`·시트 카드 100장 + ChatGPT `INSTRUCTIONS.md`·100시트 팩 + Cursor `.cursorrules`·`.mdc` + `index.json`(100시트 × 36말투), ③ `scripts/build_showcase.py`·`scripts/build_skill_bundle.py`(둘 다 `--check` 결정적). 데이터 10,866건 · JSONL 39개 · 시트 100종 · `human: 108 / synthetic_edited: 10,758` · SFT/DPO/HF 무변경.
+
 > v1.6.0은 **Cycle 9 감사 릴리즈**입니다 — ① DPO `rejected` 첫 글자 top-1 **`어` 574(2.42%)→`저` 424(1.79%)** · 첫 어절 top-1 **`내일` 220(0.93%)→`제가` 184(0.78%)** · 고유 첫 글자 425→**438** · 고유 첫 어절 2,506→**2,552** · `_HEAVY_FIRST_CHARS` +{어,주,다,내,우} · `_ENDING_PREPEND_EXTRAS_160`(§1), ② `taboo_word` **상황 인지 fallback 697(35.6%)→1,396쌍(71.2%)** · 장면 지점 2/5→**4/5** · 15장면 문장 252→**619종**(장면별 31~58종) · fallback 문장 **761→1,130종** · 최대 반복 **13→6** · 상황 인지 문장 807종 · 적격 시트 **78/78** · `마법`·`드래곤` 풀 123→**135종** · `과인` 44+30종(§2), ③ `avoid_examples` 첫 어절 top-1 **`약속` 163(0.80%)→`업무` 127(0.62%)** · 첫 글자 top-1 **`지`·`회` 342(1.67%)→`이` 279(1.36%)** · 고유 첫 어절 2,176→**2,232** · 고유 첫 글자 409→**421**(신규 12자) · `OPENING_RULES_160` 54규칙(§3). 레코드 10,866건·JSONL 39개·캐릭터 시트 100종·`human: 108 / synthetic_edited: 10,758` 그대로(human 108건 `text` 무수정), SFT·DPO·HF(`dpo_train_balanced.part1~3.jsonl` 포함) 재빌드(SHA256 `f4a5effb…`). 자세한 변경 기록은 [CHANGELOG.md](CHANGELOG.md) · [eval/QUALITY_AUDIT_v1.6.0.md](eval/QUALITY_AUDIT_v1.6.0.md) · [eval/release_diff_v1.6.0.md](eval/release_diff_v1.6.0.md).
 
-## 현재 규모 (v1.6.0)
+## 현재 규모 (v1.6.1)
 
 | 트랙 | 폴더 | 내용 | 건수 |
 | --- | --- | --- | ---: |
@@ -50,7 +63,7 @@ LLM·챗봇·게임·창작 도구가 **번역투 없는 진짜 한국어 일상
 
 ![provenance 구성](docs/assets/provenance_coverage.svg)
 
-![v1.3.2 → v1.6.0 품질 추이](docs/assets/quality_trajectory.svg)
+![v1.3.2 → v1.6.1 품질 추이](docs/assets/quality_trajectory.svg)
 
 생성 스크립트: `python3 scripts/generate_charts.py` (표준 라이브러리만, `--check` 지원).
 
@@ -124,8 +137,8 @@ sft = load_dataset("haideloong-cyber/ko-maltu-db", "sft_openai")  # sft_openai.j
 ```text
 ko-maltu-db/
 ├─ README.md                  # 이 문서 (개요·퀵스타트)
-├─ CHANGELOG.md               # v0.1.0~v1.6.0 버전별 패치노트 (구 README 상단 연혁 포함)
-├─ CITATION.cff               # CFF 1.2.0 인용 메타데이터 (version 1.6.0)
+├─ CHANGELOG.md               # v0.1.0~v1.6.1 버전별 패치노트 (구 README 상단 연혁 포함)
+├─ CITATION.cff               # CFF 1.2.0 인용 메타데이터 (version 1.6.1)
 ├─ CONTRIBUTING.md · taxonomy.md · LICENSE
 ├─ data/
 │  ├─ SHA256SUMS              # 41개 파일 체크섬
@@ -142,9 +155,9 @@ ko-maltu-db/
 ├─ eval/                      # RUBRIC·BENCHMARK(TBD)·LEAKAGE_REPORT·QUALITY_AUDIT_v1.6.0·audit_v1_6_0_summary·human_golden_*·release_diff_v1.6.0
 │  └─ archive/                # 과거 버전 감사 리포트(QUALITY_AUDIT v1.3.2~v1.5.9) · release_diff v1.0.0~v1.5.9
 ├─ dataset_card/README.md     # Hugging Face Dataset Card (configs 16종)
-├─ docs/                      # DATA_REFERENCE.md · TOOLS.md · assets/ (차트 SVG 4종)
+├─ docs/                      # DATA_REFERENCE.md · TOOLS.md · SHOWCASE.md · assets/ (차트 SVG 4종 + 쇼케이스 GIF·PNG)
 ├─ examples/                  # quickstart_colab.ipynb · python_style_prompt.py · game_prompts_sample.json · README.md · human_regression_template.jsonl
-├─ tests/                     # unittest 전체 (test_validate ~ test_v1_6_0)
+├─ tests/                     # unittest 전체 (test_validate ~ test_v1_6_1)
 └─ .github/                   # workflows/validate.yml · ISSUE_TEMPLATE/review-fix.yml
 ```
 
@@ -173,6 +186,8 @@ ko-maltu-db/
 | 외부 LLM 예측 채점 (GPU 불필요) | `python3 scripts/eval_predictions.py --predictions preds.jsonl` |
 | 릴리즈 diff | `python3 scripts/release_diff.py --prev-ref v1.5.9 --to-version v1.6.0 --out eval/release_diff_v1.6.0.md --json eval/release_diff_v1.6.0.json` |
 | 시각화 차트 4종 | `python3 scripts/generate_charts.py` · `--check` |
+| 쇼케이스(GIF·갤러리 PNG·SHOWCASE.md) | `python3 scripts/build_showcase.py` · `--check` (`--md-only`는 Pillow 불필요) |
+| 100시트 스킬 ZIP (Claude·ChatGPT·Cursor) | `python3 scripts/build_skill_bundle.py` · `--check` → `dist/skills/ko-maltu-db-skills-v1.6.1.zip` |
 | 골든 회귀 스냅샷 | `python3 scripts/build_human_golden_regression.py` · `--check` |
 | 인간 검수 승인 반영 | `python3 scripts/apply_human_golden.py --input eval/human_golden_quick30.csv --dry-run` |
 | 빠른 30건 검수 시트 재생성 | `python3 scripts/build_human_golden_quick30.py --check` |
@@ -205,8 +220,9 @@ ko-maltu-db/
 | --- | --- |
 | [README.en.md](README.en.md) | English README — overview, stats, quickstart, evaluation, license & citation |
 | [examples/README.md](examples/README.md) | Colab 원클릭 노트북 · 게임·LLM 연동 최소 예제 사용법 |
-| [CHANGELOG.md](CHANGELOG.md) | v0.1.0~v1.6.0 버전별 패치노트·로드맵 연혁 |
+| [CHANGELOG.md](CHANGELOG.md) | v0.1.0~v1.6.1 버전별 패치노트·로드맵 연혁 |
 | [docs/DATA_REFERENCE.md](docs/DATA_REFERENCE.md) | 트랙·파일별 현황, provenance, 분포, 레코드 포맷·스키마 |
+| [docs/SHOWCASE.md](docs/SHOWCASE.md) | 36개 말투 Before → After 쇼케이스 표·실측 지표·정직한 한계 (GIF·갤러리 PNG) |
 | [docs/TOOLS.md](docs/TOOLS.md) | 검증·변환·평가·감사·릴리즈 도구 상세 사용법 |
 | [taxonomy.md](taxonomy.md) · [CONTRIBUTING.md](CONTRIBUTING.md) | 36종 말투 분류 체계·작성 기준, 기여·검수 가이드 |
 | [dataset_card/README.md](dataset_card/README.md) | Hugging Face Dataset Card (YAML `configs` 16종·사용법) |
@@ -234,7 +250,7 @@ ko-maltu-db/
   author  = {Kim, Jaehyeon (haideloong-cyber) and ko-maltu-db contributors},
   title   = {ko-maltu-db: Korean Everyday Speech Style Parallel Dataset},
   year    = {2026},
-  version = {v1.6.0},
+  version = {v1.6.1},
   license = {CC-BY-4.0},
   url     = {https://github.com/haideloong-cyber/ko-maltu-db}
 }

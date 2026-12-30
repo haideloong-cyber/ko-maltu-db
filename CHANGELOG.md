@@ -2,7 +2,18 @@
 
 `ko-maltu-db`의 버전별 변경 기록입니다. v1.3.2에서 기존 `README.md` 상단·본문에 길게 쌓여 있던 v0.1.0~v1.3.1 패치노트와 로드맵 연혁을 원문 그대로 이 파일로 옮겼습니다. 현재 데이터 규모·사용법은 [README.md](README.md), 상세 데이터 레퍼런스는 [docs/DATA_REFERENCE.md](docs/DATA_REFERENCE.md), 도구 사용법은 [docs/TOOLS.md](docs/TOOLS.md)를 참고하세요.
 
+- 최신 릴리즈: **v1.6.1** (데이터 무변경 쇼케이스 · 스킬 번들 — 36개 말투 Before → After GIF·갤러리 PNG·`docs/SHOWCASE.md` · 100시트 원클릭 스킬 ZIP `ko-maltu-db-skills-v1.6.1.zip`(Claude/ChatGPT/Cursor) · 전체 955개 테스트 PASS)
 - 최신 데이터 버전: **v1.6.0** (10,866건 · 데이터 JSONL 39개 · 캐릭터 시트 100종 · `human: 108` / `synthetic_edited: 10,758` — Cycle 9 감사: DPO rejected 첫 글자 top-1 `어` 574(2.42%)→**`저` 424(1.79%)** · 첫 어절 top-1 `내일` 220(0.93%)→**`제가` 184(0.78%)** · `taboo_word` 상황 인지 fallback 697(35.6%)→**1,396쌍(71.2%)** · 장면 문장 15장면 **619종**(장면별 31~58종) · 문장 761→**1,130종** · 최대 반복 13→**6** · avoid 첫 어절 top-1 `약속` 163(0.80%)→**`업무` 127(0.62%)** · 첫 글자 top-1 `지`·`회` 342(1.67%)→**`이` 279(1.36%)** · 고유 첫 글자 409→**421**)
+
+
+## v1.6.1 (2026-12-30) — 36개 말투 Before → After 쇼케이스 · 100시트 원클릭 스킬 ZIP (Claude/ChatGPT/Cursor) · 데이터 무변경
+
+**데이터는 v1.6.0과 완전히 동일합니다** — 레코드 10,866건 · 데이터 JSONL 39개 · 캐릭터 시트 100종 · `human: 108 / synthetic_edited: 10,758` · `data/SHA256SUMS` 41/41 그대로(변경 0). SFT·DPO·HF 데이터 산출물도 재빌드하지 않았습니다(`dpo_train_balanced.jsonl` SHA256 `f4a5effb…` 유지). **문서·쇼케이스·스킬 번들만 추가한 릴리즈**입니다.
+
+- **① 36개 말투 Before → After 쇼케이스**: 사람 검수(`provenance: "human"`) 리라이트 레코드 **36건(36개 말투 × 1건)**을 원문 그대로 엮어 `docs/SHOWCASE.md`(36말투 표 + v1.6.0 실측 지표 + 정직한 한계 TBD) · `docs/assets/style_before_after_showcase.gif`(대표 12말투 · 1000×600 · 60프레임 · 1.4MB) · `docs/assets/style_gallery_36.png`(36개 말투 전체 포스터 · 1800×4740)를 생성. `scripts/build_showcase.py`(`--check` 결정적, SHOWCASE.md는 `--md-only`).
+- **② 100시트 원클릭 스킬 ZIP**: `scripts/build_skill_bundle.py` → `dist/skills/ko-maltu-db-skills-v1.6.1.zip`(255KB · 111엔트리 · 고정 타임스탬프 결정적 ZIP) — `README.md`(한/영 1분 설치) · `claude/SKILL.md`·`claude/CLAUDE.md`·`claude/sheets/cs001~cs100.md`(100장 프롬프트 카드, `ko_maltu.get_prompt_bundle` + 사람 검수 예시) · `chatgpt/INSTRUCTIONS.md`·`chatgpt/ko_maltu_100_sheets.md/.json` · `cursor/.cursorrules`·`cursor/.cursor/rules/ko-maltu-style.mdc` · `styles/36_styles.md/.json` · `index.json`(100시트 × 36말투).
+- **③ README 상단 · 버전 통일 · 차트**: `README.md`·`README.en.md` 첫 화면에 GIF·갤러리·SHOWCASE 링크와 스킬 ZIP 다운로드 안내 추가. 버전 **1.6.1** 통일(pyproject·ko_maltu·CITATION.cff·dataset_card·docs·examples·차트 4종 재생성 v1.3.2 → v1.6.1 · 테스트 441 → 955). `eval/BENCHMARK.md` TBD 유지 · `.github/workflows/validate.yml` 미수정.
+- **④ 검증**: `tests/test_showcase_and_skills.py` 신규 + 구 테스트 버전 핀 갱신 → 전체 **955개 PASS** · `validate.py` 하드 오류 0 · `data/SHA256SUMS` 41/41 OK · `build_showcase.py --check` · `build_skill_bundle.py --check` 통과.
 
 
 ## v1.6.0 (2026-12-30) — Cycle 9: DPO rejected 첫 글자/첫 어절 분산 · taboo_word 상황 인지 fallback 71.2%(문장 619종) · avoid 잔여 고정 접두·첫 글자 분산

@@ -524,7 +524,7 @@ class ChartsV152Tests(unittest.TestCase):
     def test_trajectory_has_v152(self):
         text = (ROOT / "docs" / "assets" / "quality_trajectory.svg").read_text(encoding="utf-8")
         self.assertIn("v1.5.3", text)
-        self.assertIn("v1.3.2 → v1.6.0", text)
+        self.assertIn("v1.3.2 → v1.6.1", text)
         self.assertIn(f"{GC.TESTS_V152:,}", text)
 
     def test_readmes_embed_all_charts(self):
@@ -537,16 +537,16 @@ class ChartsV152Tests(unittest.TestCase):
 class ReleaseV152Tests(unittest.TestCase):
     def test_version_bumped_to_1_5_2_everywhere(self):
         citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
-        self.assertIn("version: 1.6.0", citation)
+        self.assertIn("version: 1.6.1", citation)
         self.assertIn("date-released: 2026-12-30", citation)
         self.assertIn("v1.5.2 is", citation)
-        self.assertIn('version = "1.6.0"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        self.assertIn('version = "1.6.1"', (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
         import ko_maltu
-        self.assertEqual(ko_maltu.__version__, "1.6.0")
+        self.assertEqual(ko_maltu.__version__, "1.6.1")
         import export_game_prompts as GP
-        self.assertEqual(GP.DATA_VERSION, "v1.6.0")
+        self.assertEqual(GP.DATA_VERSION, "v1.6.1")
         sample = json.loads((ROOT / "examples" / "game_prompts_sample.json").read_text(encoding="utf-8"))
-        self.assertEqual(sample["data_version"], "v1.6.0")
+        self.assertEqual(sample["data_version"], "v1.6.1")
         self.assertEqual(sample["prompt_count"], 12)
         regenerated = GP.generate_presets(
             split="all", sheet_ids=GP.SAMPLE_SHEET_IDS.split(","), examples_count=4, seed=42
@@ -557,8 +557,8 @@ class ReleaseV152Tests(unittest.TestCase):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         for needle in (
             "v1.5.3",
-            "version-v1.6.0-blue",
-            "## 현재 규모 (v1.6.0)",
+            "version-v1.6.1-blue",
+            "## 현재 규모 (v1.6.1)",
             "golden_108_v1.5.1.jsonl",
             "human: 108 / synthetic_edited: 10,758",
             "QUALITY_AUDIT_v1.6.0.md",
@@ -572,8 +572,8 @@ class ReleaseV152Tests(unittest.TestCase):
         en = (ROOT / "README.en.md").read_text(encoding="utf-8")
         for needle in (
             "v1.5.3",
-            "version-v1.6.0-blue",
-            "## Current stats (v1.6.0)",
+            "version-v1.6.1-blue",
+            "## Current stats (v1.6.1)",
             "human: 108 / synthetic_edited: 10,758",
             DPO_SHA256,
             "golden_108_v1.5.1.jsonl",
@@ -587,7 +587,7 @@ class ReleaseV152Tests(unittest.TestCase):
     def test_changelog_head_and_v152_section(self):
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         headings = [ln for ln in changelog.splitlines() if ln.startswith("## ")]
-        self.assertTrue(headings[0].startswith("## v1.6.0"), headings[0])
+        self.assertTrue(headings[0].startswith("## v1.6.1"), headings[0])
         self.assertEqual(changelog.count("## v1.6.0 "), 1)
         self.assertEqual(changelog.count("## v1.5.1 "), 1)
         self.assertIn("최신 데이터 버전: **v1.6.0**", changelog)

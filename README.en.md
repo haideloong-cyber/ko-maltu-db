@@ -4,7 +4,7 @@
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/haideloong-cyber/ko-maltu-db/blob/main/examples/quickstart_colab.ipynb)
 ![Validate Dataset](https://github.com/haideloong-cyber/ko-maltu-db/actions/workflows/validate.yml/badge.svg)
-![version](https://img.shields.io/badge/version-v1.6.0-blue)
+![version](https://img.shields.io/badge/version-v1.6.1-blue)
 ![license](https://img.shields.io/badge/data-CC--BY--4.0-green)
 ![code](https://img.shields.io/badge/code-MIT-blue)
 [![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97-Hugging%20Face-yellow)](https://huggingface.co/datasets/haideloong-cyber/ko-maltu-db)
@@ -17,7 +17,20 @@
 - **Hugging Face**: <https://huggingface.co/datasets/haideloong-cyber/ko-maltu-db>
 - **License**: data & docs **CC-BY-4.0**, code & schema **MIT** (commercial use allowed with attribution)
 
-## Current stats (v1.6.0)
+## Showcase — 36 styles, Before → After
+
+![36 styles Before → After](docs/assets/style_before_after_showcase.gif)
+
+Every pair is verbatim from the human-reviewed `provenance: "human"` golden set (108 records): see [docs/SHOWCASE.md](docs/SHOWCASE.md) for all 36 styles and [docs/assets/style_gallery_36.png](docs/assets/style_gallery_36.png) for the full poster.
+
+## One-click skill ZIP — 100 sheets
+
+- **Claude · ChatGPT · Cursor**: [`ko-maltu-db-skills-v1.6.1.zip`](https://github.com/haideloong-cyber/ko-maltu-db/releases/download/v1.6.1/ko-maltu-db-skills-v1.6.1.zip) — 100 character-sheet prompt cards + 36 style rules + human-reviewed few-shots, ready in one minute (install guide in the bundle `README.md`).
+- Rebuild: `python3 scripts/build_skill_bundle.py` · showcase: `python3 scripts/build_showcase.py`
+
+> **v1.6.1** is a data-unchanged showcase & skill-bundle release — ① 36-style Before → After showcase ([docs/SHOWCASE.md](docs/SHOWCASE.md)): 12-style animated GIF + 36-style gallery PNG, ② 100-sheet one-click skill ZIP (`dist/skills/ko-maltu-db-skills-v1.6.1.zip`): Claude `SKILL.md`·`CLAUDE.md`·100 sheet cards, ChatGPT `INSTRUCTIONS.md`·100-sheet pack, Cursor `.cursorrules`·`.mdc`, `index.json` (100 sheets × 36 styles), ③ `scripts/build_showcase.py` and `scripts/build_skill_bundle.py` (deterministic, `--check`). Records 10,866 · JSONL 39 · 100 sheets · `human: 108 / synthetic_edited: 10,758` · SFT/DPO/HF unchanged.
+
+## Current stats (v1.6.1)
 
 | Item | Value |
 | --- | ---: |
@@ -43,7 +56,7 @@
 
 ![Provenance coverage](docs/assets/provenance_coverage.svg)
 
-![Quality trajectory v1.3.2 → v1.6.0](docs/assets/quality_trajectory.svg)
+![Quality trajectory v1.3.2 → v1.6.1](docs/assets/quality_trajectory.svg)
 
 Generated with `python3 scripts/generate_charts.py` (standard library only, `--check` supported).
 
@@ -161,7 +174,7 @@ More detail: [`docs/DATA_REFERENCE.md`](docs/DATA_REFERENCE.md) · [`docs/TOOLS.
   author  = {Kim, Jaehyeon (haideloong-cyber) and ko-maltu-db contributors},
   title   = {ko-maltu-db: Korean Everyday Speech Style Parallel Dataset},
   year    = {2026},
-  version = {v1.6.0},
+  version = {v1.6.1},
   license = {CC-BY-4.0},
   url     = {https://github.com/haideloong-cyber/ko-maltu-db}
 }
